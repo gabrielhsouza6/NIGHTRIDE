@@ -38,20 +38,18 @@ As tabelas são criadas pelo Hibernate ao subir a API (`spring.jpa.hibernate.ddl
 
 ### 2. Backend
 
-Defina as variáveis de ambiente (no PowerShell):
-
-```powershell
-$env:DB_URL = "jdbc:postgresql://localhost:5432/musica"
-$env:DB_USER = "postgres"
-$env:DB_PASSWORD = "sua-senha"
-$env:JWT_SECRET = "uma-frase-longa-com-pelo-menos-32-caracteres"
-$env:JAMENDO_CLIENT_ID = "seu-client-id"
-```
-
-Depois:
+Copie o modelo de configuração e preencha com seus dados (senha do PostgreSQL, segredo do JWT, `client_id` da Jamendo):
 
 ```powershell
 cd backend
+Copy-Item .env.example .env
+```
+
+O `backend/.env` fica fora do git e é lido toda vez que a API sobe, então não é preciso definir variáveis no terminal. Formato `CHAVE=valor`, sem aspas. Uma variável de ambiente definida no terminal (`$env:DB_PASSWORD = "..."`) tem prioridade sobre o valor do `.env`.
+
+Depois, ainda em `backend/`:
+
+```powershell
 ./mvnw spring-boot:run
 ```
 
@@ -76,7 +74,7 @@ cd backend; ./mvnw test
 cd ..\frontend; npm test
 ```
 
-As variáveis `$env:` valem só para a janela do PowerShell em que foram definidas: defina-as no mesmo terminal que roda o `mvnw`. Se faltar alguma, aparece "Could not resolve placeholder".
+Se faltar alguma variável no `backend/.env`, a API não sobe e aparece "Could not resolve placeholder". O `.env` só é procurado na pasta de onde o `mvnw` é executado, por isso rode-o de dentro de `backend/`.
 
 Os testes do backend usam um banco H2 em memória; não precisam do PostgreSQL.
 

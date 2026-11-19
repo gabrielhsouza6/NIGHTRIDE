@@ -101,4 +101,4 @@ Formato único, gerado pelo `ErroHandler`:
   ```
 
 - Tipos: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `style`.
-- `.gitignore` inclui: `backend/target/`, `backend/storage/`, `frontend/node_modules/`, `frontend/dist/`, `.idea/` e `.env*`.
+- `.gitignore` inclui: `backend/target/`, `backend/storage/`, `frontend/node_modules/`, `frontend/dist/`, `.idea/` e `.env*` (exceto `.env.example`).
