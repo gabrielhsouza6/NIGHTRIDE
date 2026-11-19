@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { ErroApi } from '../../api/cliente'
 import { buscarMusicas, listarGeneros } from '../../api/musicas'
 import { buscarPlaylistsPublicas } from '../../api/playlists'
-import type { Genero, MusicaResumo, OpcaoResponse, Pagina, PlaylistResumo } from '../../api/tipos'
+import type { Genero, MusicaResumo, OpcaoResponse, OrdemBusca, Pagina, PlaylistResumo } from '../../api/tipos'
 import Campo from '../../components/Campo'
 import Carregando from '../../components/Carregando'
 import EsqueletoMusicas from '../../components/EsqueletoMusicas'
@@ -25,8 +25,13 @@ const ABAS: { id: Aba; rotulo: string }[] = [
 ]
 type Situacao = 'carregando' | 'ok' | 'erro'
 
-type SecaoPublicadas = { itens: MusicaResumo[]; pagina: number; totalPaginas: number }
-type SecaoPopulares = { itens: MusicaResumo[]; pagina: number; temMais: boolean }
+// "Mais tocadas" primeiro: é a ordem padrão do servidor.
+const ORDENS: { id: OrdemBusca; rotulo: string }[] = [
+  { id: 'MAIS_TOCADAS', rotulo: 'Mais tocadas' },
+  { id: 'RELEVANCIA', rotulo: 'Relevância' },
+  { id: 'NOME', rotulo: 'Nome' },
+  { id: 'RECENTES', rotulo: 'Mais recentes' },
+]
 
 function mensagemDe(e: unknown): string {
   return e instanceof ErroApi && e.message ? e.message : MENSAGEM_ERRO
@@ -43,6 +48,7 @@ export default function Buscar() {
   const [entrada, setEntrada] = useState('')
   const [termo, setTermo] = useState('')
   const [genero, setGenero] = useState<Genero | null>(null)
+  const [ordem, setOrdem] = useState<OrdemBusca>('MAIS_TOCADAS')
   const [aba, setAba] = useState<Aba>('musicas')
   const [generos, setGeneros] = useState<OpcaoResponse[]>([])
 
@@ -74,6 +80,7 @@ export default function Buscar() {
 
   const rotulos = useMemo(() => Object.fromEntries(generos.map((g) => [g.valor, g.rotulo])), [generos])
   const curto = termo.length === 1
+  const buscando = (termo !== '' && !curto) || genero !== null
 
   // Limpa na hora (sem esperar o debounce) e devolve o foco ao campo para digitar outra coisa.
   const limparBusca = useCallback(() => {
@@ -131,21 +138,38 @@ export default function Buscar() {
         ))}
       </div>
 
-      {aba === 'musicas' && generos.length > 0 && (
-        <ul className={estilos.chips} aria-label="Gênero">
-          {generos.map((g) => (
-            <li key={g.valor}>
-              <button
-                type="button"
-                className={estilos.chip}
-                aria-pressed={genero === g.valor}
-                onClick={() => setGenero(genero === g.valor ? null : (g.valor as Genero))}
-              >
-                {g.rotulo}
-              </button>
-            </li>
-          ))}
-        </ul>
+      {aba === 'musicas' && (generos.length > 0 || buscando) && (
+        <div className={estilos.filtros}>
+          {generos.length > 0 && (
+            <ul className={estilos.chips} aria-label="Gênero">
+              {generos.map((g) => (
+                <li key={g.valor}>
+                  <button
+                    type="button"
+                    className={estilos.chip}
+                    aria-pressed={genero === g.valor}
+                    onClick={() => setGenero(genero === g.valor ? null : (g.valor as Genero))}
+                  >
+                    {g.rotulo}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {/* Sem termo nem gênero a lista é sempre "mais tocadas aqui"; a ordem só vale numa busca. */}
+          {buscando && (
+            <label className={estilos.ordem}>
+              <span>Ordenar por</span>
+              <select value={ordem} onChange={(e) => setOrdem(e.target.value as OrdemBusca)}>
+                {ORDENS.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.rotulo}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
       )}
 
       {ABAS.map((item) => (
@@ -165,6 +189,7 @@ export default function Buscar() {
             <PainelMusicas
               termo={termo}
               genero={genero}
+              ordem={ordem}
               rotulos={rotulos}
               rotuloGenero={genero ? rotulos[genero] : undefined}
               aoLimparBusca={limparBusca}
@@ -182,41 +207,41 @@ export default function Buscar() {
 type PropsMusicas = {
   termo: string
   genero: Genero | null
+  ordem: OrdemBusca
   rotulos: Record<string, string>
   rotuloGenero?: string
   aoLimparBusca: () => void
   aoLimparGenero: () => void
 }
 
-function PainelMusicas({ termo, genero, rotulos, rotuloGenero, aoLimparBusca, aoLimparGenero }: PropsMusicas) {
+/** De onde cada fonte continua no "Mostrar mais" (devolvido pelo servidor a cada página). */
+type Cursor = { local: number; jamendo: number; temMais: boolean }
+
+function PainelMusicas({ termo, genero, ordem, rotulos, rotuloGenero, aoLimparBusca, aoLimparGenero }: PropsMusicas) {
   const [situacao, setSituacao] = useState<Situacao>('carregando')
   const [erro, setErro] = useState('')
-  const [publicadas, setPublicadas] = useState<SecaoPublicadas>({ itens: [], pagina: 0, totalPaginas: 0 })
-  const [populares, setPopulares] = useState<SecaoPopulares>({ itens: [], pagina: 0, temMais: false })
+  const [itens, setItens] = useState<MusicaResumo[]>([])
+  const [cursor, setCursor] = useState<Cursor>({ local: 0, jamendo: 0, temMais: false })
   const [externoIndisponivel, setExternoIndisponivel] = useState(false)
-  const [maisPublicadas, setMaisPublicadas] = useState(false)
-  const [maisPopulares, setMaisPopulares] = useState(false)
+  const [carregandoMais, setCarregandoMais] = useState(false)
   const [erroMais, setErroMais] = useState('')
-  const [avisoMais, setAvisoMais] = useState(false)
 
   // Cada busca nova ganha um número; resposta de número antigo é descartada.
   const ultima = useRef(0)
 
-  const filtros = useMemo(() => ({ q: termo, genero: genero ?? undefined }), [termo, genero])
+  const filtros = useMemo(() => ({ q: termo, genero: genero ?? undefined, ordem }), [termo, genero, ordem])
 
   useEffect(() => {
     const numero = ++ultima.current
     setSituacao('carregando')
     setErro('')
     setErroMais('')
-    setAvisoMais(false)
-    setMaisPublicadas(false)
-    setMaisPopulares(false)
+    setCarregandoMais(false)
     buscarMusicas(filtros)
       .then((r) => {
         if (numero !== ultima.current) return
-        setPublicadas({ itens: r.publicadas.conteudo, pagina: r.publicadas.pagina, totalPaginas: r.publicadas.totalPaginas })
-        setPopulares({ itens: r.jamendo.itens, pagina: r.jamendo.pagina, temMais: r.jamendo.temMais })
+        setItens(r.itens)
+        setCursor({ local: r.proximoLocal, jamendo: r.proximoJamendo, temMais: r.temMais })
         setExternoIndisponivel(r.externoIndisponivel)
         setSituacao('ok')
       })
@@ -227,53 +252,25 @@ function PainelMusicas({ termo, genero, rotulos, rotuloGenero, aoLimparBusca, ao
       })
   }, [filtros])
 
-  const carregarMaisPublicadas = useCallback(() => {
+  const carregarMais = useCallback(() => {
     const numero = ultima.current
-    setMaisPublicadas(true)
+    setCarregandoMais(true)
     setErroMais('')
-    buscarMusicas({ ...filtros, page: publicadas.pagina + 1 })
+    buscarMusicas({ ...filtros, local: cursor.local, jamendo: cursor.jamendo })
       .then((r) => {
         if (numero !== ultima.current) return
-        setPublicadas((s) => ({
-          itens: unirPorId(s.itens, r.publicadas.conteudo),
-          pagina: r.publicadas.pagina,
-          totalPaginas: r.publicadas.totalPaginas,
-        }))
-        setMaisPublicadas(false)
+        setItens((atuais) => unirPorId(atuais, r.itens))
+        setCursor({ local: r.proximoLocal, jamendo: r.proximoJamendo, temMais: r.temMais })
+        // Se o Jamendo cair no meio, o que já veio fica; o aviso diz por que só chegam publicadas.
+        if (r.externoIndisponivel) setExternoIndisponivel(true)
+        setCarregandoMais(false)
       })
       .catch((e: unknown) => {
         if (numero !== ultima.current) return
         setErroMais(mensagemDe(e))
-        setMaisPublicadas(false)
+        setCarregandoMais(false)
       })
-  }, [filtros, publicadas.pagina])
-
-  const carregarMaisPopulares = useCallback(() => {
-    const numero = ultima.current
-    setMaisPopulares(true)
-    setErroMais('')
-    buscarMusicas({ ...filtros, paginaJamendo: populares.pagina + 1 })
-      .then((r) => {
-        if (numero !== ultima.current) return
-        if (r.externoIndisponivel) {
-          // Mantém o que já carregou; só avisa e some o botão.
-          setPopulares((s) => ({ ...s, temMais: false }))
-          setAvisoMais(true)
-        } else {
-          setPopulares((s) => ({
-            itens: unirPorId(s.itens, r.jamendo.itens),
-            pagina: r.jamendo.pagina,
-            temMais: r.jamendo.temMais,
-          }))
-        }
-        setMaisPopulares(false)
-      })
-      .catch((e: unknown) => {
-        if (numero !== ultima.current) return
-        setErroMais(mensagemDe(e))
-        setMaisPopulares(false)
-      })
-  }, [filtros, populares.pagina])
+  }, [filtros, cursor])
 
   if (situacao === 'carregando') return <EsqueletoMusicas rotulo="Buscando músicas…" />
   if (situacao === 'erro') {
@@ -284,9 +281,13 @@ function PainelMusicas({ termo, genero, rotulos, rotuloGenero, aoLimparBusca, ao
     )
   }
 
-  const semResultado = publicadas.itens.length === 0 && populares.itens.length === 0 && !externoIndisponivel
+  const aviso = externoIndisponivel && (
+    <p className={estilos.aviso} role="status">
+      O Jamendo não respondeu. Mostrando só as músicas publicadas aqui.
+    </p>
+  )
   const buscando = termo !== '' || genero !== null
-  if (semResultado) {
+  if (itens.length === 0 && !externoIndisponivel) {
     if (!buscando) {
       return (
         <EstadoVazio
@@ -327,60 +328,22 @@ function PainelMusicas({ termo, genero, rotulos, rotuloGenero, aoLimparBusca, ao
     )
   }
 
-  const temMaisPublicadas = publicadas.pagina + 1 < publicadas.totalPaginas
-  const mostraPopulares = populares.itens.length > 0
-
   return (
-    <div className={estilos.secoes}>
-      <section aria-labelledby="titulo-publicadas" className={estilos.secao}>
-        <h2 id="titulo-publicadas" className={estilos.tituloSecao}>
-          Publicadas Aqui
-        </h2>
-        <ListaMusicas
-          musicas={publicadas.itens}
-          rotulos={rotulos}
-          vazio={
-            <div className={estilos.semPublicadas}>
-              <p className={estilos.dica}>
-                {buscando ? 'Nenhuma música publicada aqui bate com a busca.' : 'Ainda não há músicas publicadas aqui.'}
-              </p>
-              <Link to="/publicar" className={estilos.link}>
-                Publicar música
-              </Link>
-            </div>
-          }
-        />
-        {temMaisPublicadas && (
-          <button type="button" className={estilos.mais} onClick={carregarMaisPublicadas} disabled={maisPublicadas}>
-            {maisPublicadas ? 'Carregando…' : 'Mostrar mais'}
-          </button>
-        )}
-      </section>
-
-      {externoIndisponivel && (
-        <p className={estilos.aviso} role="status">
-          O Jamendo não respondeu. Mostrando só as músicas publicadas aqui.
-        </p>
-      )}
-
-      {avisoMais && (
-        <p className={estilos.aviso} role="status">
-          O Jamendo não respondeu. Não foi possível carregar mais músicas populares.
-        </p>
-      )}
-
-      {!externoIndisponivel && mostraPopulares && (
-        <section aria-labelledby="titulo-populares" className={estilos.secao}>
-          <h2 id="titulo-populares" className={estilos.tituloSecao}>
-            Músicas Populares
-          </h2>
-          <ListaMusicas musicas={populares.itens} rotulos={rotulos} vazio={null} />
-          {populares.temMais && (
-            <button type="button" className={estilos.mais} onClick={carregarMaisPopulares} disabled={maisPopulares}>
-              {maisPopulares ? 'Carregando…' : 'Mostrar mais'}
-            </button>
-          )}
-        </section>
+    <div className={estilos.secao}>
+      {aviso}
+      <ListaMusicas
+        musicas={itens}
+        rotulos={rotulos}
+        vazio={
+          <EstadoVazio
+            texto={buscando ? 'Nenhuma música publicada aqui bate com a busca.' : 'Ainda não há músicas publicadas aqui.'}
+          />
+        }
+      />
+      {cursor.temMais && (
+        <button type="button" className={estilos.mais} onClick={carregarMais} disabled={carregandoMais}>
+          {carregandoMais ? 'Carregando…' : 'Mostrar mais'}
+        </button>
       )}
 
       {erroMais && (

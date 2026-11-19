@@ -39,13 +39,52 @@
   border-bottom-color: var(--cor-texto);
 }
 
+/* Gêneros à esquerda, ordem à direita; no celular a ordem desce para baixo dos chips. */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--esp-md) var(--esp-lg);
+  margin-top: var(--esp-md);
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--esp-sm);
-  margin: var(--esp-md) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Rótulo visível acima, como todo campo do app (DESIGN.md, Campos). */
+.ordem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-xs);
+  font-size: var(--tam-pequeno);
+  font-weight: 600;
+}
+
+.ordem select {
+  box-sizing: border-box;
+  min-width: 12rem;
+  min-height: var(--alt-controle);
+  padding: 0 14px;
+  background: var(--cor-painel);
+  color: var(--cor-texto);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  font: inherit;
+  font-weight: 400;
+  font-size: var(--tam-corpo);
+  cursor: pointer;
+  transition: border-color 0.15s ease-out;
+}
+
+.ordem select:hover {
+  border-color: var(--cor-texto-sub);
 }
 
 .chip {
@@ -83,12 +122,6 @@
   margin-top: var(--esp-xl);
 }
 
-.secoes {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-xxl);
-}
-
 .secao {
   display: flex;
   flex-direction: column;
@@ -98,10 +131,6 @@
 
 .secao > ul {
   align-self: stretch;
-}
-
-.tituloSecao {
-  composes: tituloSecao from '../../components/Pagina.module.css';
 }
 
 .mais {
@@ -123,18 +152,6 @@
 
 .erro {
   composes: alerta from '../../components/Controles.module.css';
-}
-
-/* Linha curta sob "Publicadas Aqui" quando só o Jamendo achou algo: texto e o convite para publicar. */
-.semPublicadas {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--esp-md);
-}
-
-.link {
-  composes: link from '../../components/Controles.module.css';
 }
 
 .primario {

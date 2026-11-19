@@ -48,6 +48,13 @@ class MusicaControllerTest {
     }
 
     @Test
+    void ordemInvalidaDa400() throws Exception {
+        mvc.perform(get("/api/musicas/busca").param("q", "mar").param("ordem", "ALEATORIA")
+                        .header("Authorization", "Bearer " + token()))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void listaGenerosEInstrumentos() throws Exception {
         String t = "Bearer " + token();
         mvc.perform(get("/api/generos").header("Authorization", t))

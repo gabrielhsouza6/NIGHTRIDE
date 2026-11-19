@@ -35,6 +35,7 @@ public class CatalogoService {
         m.setCapaUrl(f.capaUrl());
         m.setLicencaUrl(f.licencaUrl());
         m.setGenero(f.genero() == null ? Genero.OUTRO : f.genero());
+        m.setLancadaEm(f.lancadaEm());
         return musicas.save(m);
     }
 

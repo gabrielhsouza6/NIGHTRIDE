@@ -91,7 +91,7 @@ export default function Inicio() {
   )
   const [playlists, repetirPlaylists] = useSecao<PlaylistResumo[]>(minhasPlaylists)
   const [tocadas, repetirTocadas] = useSecao<MusicaResumo[]>(() =>
-    buscarMusicas({ q: '' }).then((r) => r.publicadas.conteudo),
+    buscarMusicas({ q: '' }).then((r) => r.itens),
   )
 
   const tudoVazio = vazia(recentes) && vazia(playlists) && vazia(tocadas)

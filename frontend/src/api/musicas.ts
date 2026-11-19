@@ -1,5 +1,14 @@
 import { requisitar } from './cliente'
-import type { BuscaResponse, Genero, LetraResponse, MusicaDetalhe, MusicaResumo, OpcaoResponse, Pagina } from './tipos'
+import type {
+  BuscaResponse,
+  Genero,
+  LetraResponse,
+  MusicaDetalhe,
+  MusicaResumo,
+  OpcaoResponse,
+  OrdemBusca,
+  Pagina,
+} from './tipos'
 
 /** Endereço do áudio (público, aceita Range). O <audio> chama direto, sem passar por requisitar. */
 export function urlAudio(id: number): string {
@@ -19,17 +28,21 @@ export async function registrarReproducao(id: number): Promise<void> {
 export type ParametrosBusca = {
   q: string
   genero?: Genero
-  page?: number
-  paginaJamendo?: number
+  /** Sem ordem, o servidor usa MAIS_TOCADAS. */
+  ordem?: OrdemBusca
+  /** De onde continuar em cada fonte: os `proximoLocal`/`proximoJamendo` da resposta anterior. */
+  local?: number
+  jamendo?: number
 }
 
-/** Busca nas duas seções (publicadas aqui e Jamendo). Parâmetros vazios ficam fora da consulta. */
+/** Busca numa lista só (publicadas aqui e Jamendo intercaladas). Parâmetros vazios ficam fora da consulta. */
 export function buscarMusicas(p: ParametrosBusca): Promise<BuscaResponse> {
   const params = new URLSearchParams()
   if (p.q) params.set('q', p.q)
   if (p.genero) params.set('genero', p.genero)
-  if (p.page) params.set('page', String(p.page))
-  if (p.paginaJamendo) params.set('paginaJamendo', String(p.paginaJamendo))
+  if (p.ordem) params.set('ordem', p.ordem)
+  if (p.local) params.set('local', String(p.local))
+  if (p.jamendo) params.set('jamendo', String(p.jamendo))
   const consulta = params.toString()
   return requisitar<BuscaResponse>(`/musicas/busca${consulta ? `?${consulta}` : ''}`)
 }

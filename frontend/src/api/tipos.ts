@@ -44,15 +44,14 @@ export interface Pagina<T> {
   totalItens: number
 }
 
-export interface SecaoJamendo {
-  itens: MusicaResumo[]
-  pagina: number
-  temMais: boolean
-}
+export type OrdemBusca = 'MAIS_TOCADAS' | 'RELEVANCIA' | 'NOME' | 'RECENTES'
 
+/** Uma lista só (publicadas e Jamendo intercaladas). Os dois "proximo" voltam no "Mostrar mais". */
 export interface BuscaResponse {
-  publicadas: Pagina<MusicaResumo>
-  jamendo: SecaoJamendo
+  itens: MusicaResumo[]
+  proximoLocal: number
+  proximoJamendo: number
+  temMais: boolean
   externoIndisponivel: boolean
 }
 

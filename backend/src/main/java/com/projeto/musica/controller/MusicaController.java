@@ -6,6 +6,7 @@ import com.projeto.musica.dto.MusicaDadosRequest;
 import com.projeto.musica.dto.MusicaDetalhe;
 import com.projeto.musica.integracao.StreamExterno;
 import com.projeto.musica.model.Genero;
+import com.projeto.musica.model.OrdemBusca;
 import com.projeto.musica.service.BuscaService;
 import com.projeto.musica.service.Midia;
 import com.projeto.musica.service.MidiaService;
@@ -55,10 +56,11 @@ public class MusicaController {
     @GetMapping("/busca")
     public BuscaResponse buscar(@RequestParam(required = false) String q,
                                 @RequestParam(required = false) Genero genero,
-                                @RequestParam(defaultValue = "0") int page,
-                                @RequestParam(defaultValue = "0") int paginaJamendo,
+                                @RequestParam(defaultValue = "MAIS_TOCADAS") OrdemBusca ordem,
+                                @RequestParam(defaultValue = "0") int local,
+                                @RequestParam(defaultValue = "0") int jamendo,
                                 @AuthenticationPrincipal Jwt jwt) {
-        return buscaService.buscar(q, genero, page, paginaJamendo, Autenticacao.idDe(jwt));
+        return buscaService.buscar(q, genero, ordem, local, jamendo, Autenticacao.idDe(jwt));
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

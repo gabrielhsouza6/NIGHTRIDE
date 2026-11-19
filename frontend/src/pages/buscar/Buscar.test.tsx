@@ -21,18 +21,18 @@ function musica(id: number, titulo: string, origem: 'PUBLICADA' | 'JAMENDO' = 'P
   return { id, titulo, artista: 'Artista', genero: 'POP', duracaoSegundos: 100, capaUrl: null, origem, favorita: null }
 }
 
-function publicadas(...itens: MusicaResumo[]) {
-  return { conteudo: itens, pagina: 0, totalPaginas: 1, totalItens: itens.length }
-}
-
 function resposta(parcial: Partial<BuscaResponse> = {}): BuscaResponse {
   return {
-    publicadas: publicadas(musica(1, 'Maré de Março')),
-    jamendo: { itens: [musica(2, 'Mar Aberto', 'JAMENDO')], pagina: 0, temMais: true },
+    itens: [musica(1, 'Maré de Março'), musica(2, 'Mar Aberto', 'JAMENDO')],
+    proximoLocal: 1,
+    proximoJamendo: 1,
+    temMais: true,
     externoIndisponivel: false,
     ...parcial,
   }
 }
+
+const VAZIA: Partial<BuscaResponse> = { itens: [], proximoLocal: 0, proximoJamendo: 0, temMais: false }
 
 async function abrir() {
   render(
@@ -63,7 +63,7 @@ describe('Buscar', () => {
     vi.useRealTimers()
   })
 
-  it('digitar "mar" busca uma vez após 300 ms e mostra as duas seções', async () => {
+  it('digitar "mar" busca uma vez após 300 ms e mostra uma lista só, sem títulos de seção', async () => {
     await abrir()
     vi.mocked(buscarMusicas).mockClear()
     fireEvent.change(screen.getByLabelText('Buscar músicas'), { target: { value: 'mar' } })
@@ -75,53 +75,67 @@ describe('Buscar', () => {
       vi.advanceTimersByTime(1)
     })
     expect(buscarMusicas).toHaveBeenCalledTimes(1)
-    expect(buscarMusicas).toHaveBeenCalledWith(expect.objectContaining({ q: 'mar' }))
-    expect(screen.getByRole('heading', { name: 'Publicadas Aqui' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Músicas Populares' })).toBeInTheDocument()
+    expect(buscarMusicas).toHaveBeenCalledWith(expect.objectContaining({ q: 'mar', ordem: 'MAIS_TOCADAS' }))
+    expect(screen.queryByRole('heading', { name: 'Publicadas Aqui' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Músicas Populares' })).not.toBeInTheDocument()
+    const painel = screen.getByRole('tabpanel')
+    expect(within(painel).getAllByRole('list')).toHaveLength(1)
     expect(screen.getByText('Maré de Março')).toBeInTheDocument()
     expect(screen.getByText('Mar Aberto')).toBeInTheDocument()
     // o rótulo do gênero vem de /api/generos
     expect(screen.getAllByText('Pop').length).toBeGreaterThan(0)
   })
 
-  it('externoIndisponivel troca "Músicas Populares" pela frase do Jamendo', async () => {
+  it('trocar a ordem refaz a busca com a ordem nova', async () => {
+    await abrir()
+    await digitar('mar')
+    const ordem = screen.getByRole('combobox', { name: 'Ordenar por' })
+    expect(ordem).toHaveValue('MAIS_TOCADAS')
+    await act(async () => {
+      fireEvent.change(ordem, { target: { value: 'NOME' } })
+    })
+    expect(buscarMusicas).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'mar', ordem: 'NOME' }))
+  })
+
+  it('sem termo nem gênero não mostra a escolha de ordem', async () => {
+    await abrir()
+    expect(screen.queryByRole('combobox', { name: 'Ordenar por' })).not.toBeInTheDocument()
+  })
+
+  it('externoIndisponivel avisa e mostra só as publicadas', async () => {
     vi.mocked(buscarMusicas).mockResolvedValue(
-      resposta({ externoIndisponivel: true, jamendo: { itens: [], pagina: 0, temMais: false } }),
+      resposta({ externoIndisponivel: true, itens: [musica(1, 'Maré de Março')], temMais: false }),
     )
     await abrir()
     await digitar('mar')
     expect(screen.getByText('O Jamendo não respondeu. Mostrando só as músicas publicadas aqui.')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Músicas Populares' })).not.toBeInTheDocument()
+    expect(screen.getByText('Maré de Março')).toBeInTheDocument()
   })
 
-  it('"Mostrar mais" em Músicas Populares pede paginaJamendo 1 e mantém os itens', async () => {
+  it('"Mostrar mais" manda de onde cada fonte parou e junta à lista', async () => {
+    vi.mocked(buscarMusicas).mockResolvedValue(resposta({ proximoLocal: 7, proximoJamendo: 13 }))
     await abrir()
     await digitar('mar')
     vi.mocked(buscarMusicas).mockResolvedValueOnce(
-      resposta({ jamendo: { itens: [musica(3, 'Maresia', 'JAMENDO')], pagina: 1, temMais: false } }),
+      resposta({ itens: [musica(3, 'Maresia', 'JAMENDO')], proximoLocal: 7, proximoJamendo: 14, temMais: false }),
     )
-    const secao = screen.getByRole('region', { name: 'Músicas Populares' })
     await act(async () => {
-      fireEvent.click(within(secao).getByRole('button', { name: 'Mostrar mais' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Mostrar mais' }))
     })
-    expect(buscarMusicas).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'mar', paginaJamendo: 1 }))
+    expect(buscarMusicas).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'mar', local: 7, jamendo: 13 }))
     expect(screen.getByText('Mar Aberto')).toBeInTheDocument()
     expect(screen.getByText('Maresia')).toBeInTheDocument()
-    expect(within(secao).queryByRole('button', { name: 'Mostrar mais' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Mostrar mais' })).not.toBeInTheDocument()
   })
 
   it('"Mostrar mais" com Jamendo fora do ar mantém os itens e avisa', async () => {
     await abrir()
     await digitar('mar')
-    vi.mocked(buscarMusicas).mockResolvedValueOnce(
-      resposta({ externoIndisponivel: true, jamendo: { itens: [], pagina: 0, temMais: false } }),
-    )
-    const secao = screen.getByRole('region', { name: 'Músicas Populares' })
+    vi.mocked(buscarMusicas).mockResolvedValueOnce(resposta({ ...VAZIA, externoIndisponivel: true }))
     await act(async () => {
-      fireEvent.click(within(secao).getByRole('button', { name: 'Mostrar mais' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Mostrar mais' }))
     })
     expect(screen.getByText('Mar Aberto')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Músicas Populares' })).toBeInTheDocument()
     expect(screen.getByText(/O Jamendo não respondeu/)).toBeInTheDocument()
   })
 
@@ -165,9 +179,7 @@ describe('Buscar', () => {
   })
 
   it('sem resultados mostra a frase de vazio com o termo', async () => {
-    vi.mocked(buscarMusicas).mockResolvedValue(
-      resposta({ publicadas: publicadas(), jamendo: { itens: [], pagina: 0, temMais: false } }),
-    )
+    vi.mocked(buscarMusicas).mockResolvedValue(resposta(VAZIA))
     await abrir()
     await digitar('zzz')
     expect(screen.getByRole('heading', { name: 'Nada encontrado para “zzz”' })).toBeInTheDocument()
@@ -175,9 +187,7 @@ describe('Buscar', () => {
   })
 
   it('no vazio, Limpar busca esvazia o campo e devolve o foco a ele', async () => {
-    vi.mocked(buscarMusicas).mockResolvedValue(
-      resposta({ publicadas: publicadas(), jamendo: { itens: [], pagina: 0, temMais: false } }),
-    )
+    vi.mocked(buscarMusicas).mockResolvedValue(resposta(VAZIA))
     await abrir()
     await digitar('zzz')
     fireEvent.click(screen.getByRole('button', { name: 'Limpar busca' }))
@@ -191,11 +201,11 @@ describe('Buscar', () => {
     vi.mocked(buscarMusicas)
       .mockReset()
       .mockImplementationOnce(() => new Promise<BuscaResponse>((r) => (resolverPrimeira = r)))
-      .mockResolvedValue(resposta({ publicadas: publicadas(musica(9, 'Nova')) }))
+      .mockResolvedValue(resposta({ itens: [musica(9, 'Nova')] }))
     await abrir()
     await digitar('mar')
     await act(async () => {
-      resolverPrimeira(resposta({ publicadas: publicadas(musica(8, 'Velha')) }))
+      resolverPrimeira(resposta({ itens: [musica(8, 'Velha')] }))
     })
     expect(screen.getByText('Nova')).toBeInTheDocument()
     expect(screen.queryByText('Velha')).not.toBeInTheDocument()

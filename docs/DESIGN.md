@@ -147,7 +147,7 @@ Página da música do Jamendo mostra "Música de {artista} no Jamendo, licença 
 |---|---|
 | Entrar / Cadastrar | Formulário central com a placa de LED logo acima, na largura dele |
 | Início | Recomendações para você, Ouvidas recentemente, Novidades de quem você segue, Suas playlists |
-| Busca | Campo grande, filtro por gênero, abas Músicas / Playlists; na aba Músicas, seções "Publicadas Aqui" e "Músicas Populares" (Jamendo) |
+| Busca | Campo grande, filtro por gênero, "Ordenar por" (Mais tocadas, Relevância, Nome, Mais recentes), abas Músicas / Playlists; na aba Músicas, uma grade só com publicadas e Jamendo intercaladas, sem títulos de seção nem marca de origem |
 | Música | Capa, título, artista, publicador, ações (tocar, favoritar, adicionar à playlist, compartilhar, baixar), abas Letra/Cifra/Partitura, clipe quando houver, créditos |
 | Tocando agora | Janela + coluna de letra/cifra/partitura + próximas paradas (esboço aprovado) |
 | Playlist | Nome, dono, pública/privada, linha com as músicas como paradas, reordenar arrastando ou por teclado |

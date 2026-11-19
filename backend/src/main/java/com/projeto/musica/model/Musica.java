@@ -2,6 +2,7 @@ package com.projeto.musica.model;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import java.time.LocalDate;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -78,6 +79,10 @@ public class Musica {
 
     @Column(name = "criado_em", nullable = false)
     private Instant criadoEm;
+
+    /** Data de lançamento informada pelo Jamendo; nula nas publicadas (a data delas é {@code criadoEm}). */
+    @Column(name = "lancada_em")
+    private LocalDate lancadaEm;
 
     @PrePersist
     void aoCriar() {

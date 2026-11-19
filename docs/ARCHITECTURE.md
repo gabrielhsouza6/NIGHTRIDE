@@ -157,7 +157,8 @@ erDiagram
 | permiteDownload | boolean | `PUBLICADA`: escolhido por quem publicou (padrão true). `JAMENDO`: `audiodownload_allowed` |
 | downloadUrl | String | só `JAMENDO` |
 | licencaUrl | String | só `JAMENDO` (link Creative Commons) |
-| criadoEm | Instant | |
+| criadoEm | Instant | nas publicadas, a data de publicação (ordem "Mais recentes") |
+| lancadaEm | LocalDate | só `JAMENDO`: `releasedate` da faixa (ordem "Mais recentes") |
 
 **`Material`** (`materiais`): cifra ou partitura de uma música.
 
@@ -203,7 +204,7 @@ Exclusão: apagar uma música publicada apaga seus arquivos, materiais, itens de
 
 **Jamendo** (`JamendoClient`, base `https://api.jamendo.com/v3.0`, `client_id` de `JAMENDO_CLIENT_ID`)
 
-- Busca: `GET /tracks/?client_id=…&format=json&limit=20&offset=…&search=<termo>&include=musicinfo&audioformat=mp32`.
+- Busca: `GET /tracks/?client_id=…&format=json&limit=20&offset=…&search=<termo>&include=musicinfo&audioformat=mp32&order=…`. O `offset` é livre (a busca intercalada avança só o que usou) e `order` segue a ordem pedida (`popularity_total`, `name`, `releasedate_desc`; relevância usa a ordem padrão, porque `order=relevance` volta vazio).
 - Por gênero (recomendação): `GET /tracks/?…&tags=<tag>&order=popularity_week&limit=20`.
 - Campos usados: `id`, `name`, `artist_name`, `duration`, `audio`, `audiodownload`, `audiodownload_allowed`, `image`, `license_ccurl`, `musicinfo.tags.genres`.
 - **Importação na busca:** cada faixa retornada é gravada ou atualizada em `musicas` (`origem = JAMENDO`, chave `idExterno`) antes de responder. Assim toda música tem um `id` nosso, e favoritos, playlists, reproduções e recomendação tratam as duas origens do mesmo jeito.
@@ -234,7 +235,7 @@ Todos sob `/api`, JSON em pt-BR. Listas paginadas usam `?page=` (tamanho fixo de
 | `PUT` / `DELETE /usuarios/{username}/seguir` | JWT | seguir / deixar de seguir | [follow](flow-follow.md) |
 | `GET /usuarios/{username}/seguidores`, `/seguindo` | JWT | listas | [follow](flow-follow.md) |
 | `GET /feed` | JWT | publicações recentes de quem eu sigo | [follow](flow-follow.md) |
-| `GET /musicas/busca?q=&genero=&page=&paginaJamendo=` | JWT | busca em duas seções: publicadas aqui + Jamendo | [search](flow-search.md) |
+| `GET /musicas/busca?q=&genero=&ordem=&local=&jamendo=` | JWT | lista única: publicadas aqui e Jamendo intercaladas na ordem pedida | [search](flow-search.md) |
 | `GET /generos`, `GET /instrumentos` | JWT | listas com rótulos | [publish](flow-publish.md) |
 | `GET /musicas/{id}` | público | detalhes (com estado de favorito e material preferido quando há token) | [player](flow-player.md) |
 | `POST /musicas` | JWT | publica (multipart) | [publish](flow-publish.md) |

@@ -11,8 +11,10 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import com.projeto.musica.config.AppProperties;
 import com.projeto.musica.exception.ServicoExternoException;
 import com.projeto.musica.model.Genero;
+import com.projeto.musica.model.OrdemBusca;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,10 +55,11 @@ class JamendoClientTest {
 				.andExpect(queryParam("include", "musicinfo"))
 				.andExpect(queryParam("audioformat", "mp32"))
 				.andExpect(queryParam("fullcount", "true"))
+				.andExpect(queryParam("order", "popularity_total"))
 				.andExpect(request -> assertThat(request.getURI().getQuery()).doesNotContain("tags="))
 				.andRespond(withSuccess(json("busca.json"), MediaType.APPLICATION_JSON));
 
-		PaginaJamendo pagina = cliente.buscar("mar", null, 0);
+		PaginaJamendo pagina = cliente.buscar("mar", null, OrdemBusca.MAIS_TOCADAS, 0);
 
 		assertThat(pagina.faixas()).hasSize(2);
 		assertThat(pagina.temMais()).isTrue();
@@ -69,7 +72,9 @@ class JamendoClientTest {
 		assertThat(a.downloadPermitido()).isTrue();
 		assertThat(a.capaUrl()).isEqualTo("https://img.example/123.jpg");
 		assertThat(a.licencaUrl()).isEqualTo("https://creativecommons.org/licenses/by-nc-sa/3.0/");
+		assertThat(a.lancadaEm()).isEqualTo(LocalDate.of(2012, 7, 4));
 		FaixaJamendo b = pagina.faixas().get(1);
+		assertThat(b.lancadaEm()).isNull();
 		assertThat(b.capaUrl()).isNull();
 		assertThat(b.genero()).isEqualTo(Genero.OUTRO);
 		assertThat(b.licencaUrl()).isNull();
@@ -79,17 +84,28 @@ class JamendoClientTest {
 	}
 
 	@Test
-	void buscaPorGeneroUsaTagEOffsetDaPagina() throws IOException {
+	void buscaPorGeneroUsaTagEOffsetLivre() throws IOException {
 		servidor.expect(ExpectedCount.once(), method(HttpMethod.GET))
 				.andExpect(queryParam("tags", "jazz"))
-				.andExpect(queryParam("offset", "40"))
+				.andExpect(queryParam("offset", "37"))
+				.andExpect(queryParam("order", "name"))
 				.andExpect(request -> assertThat(request.getURI().getQuery()).doesNotContain("search="))
 				.andRespond(withSuccess(json("busca.json"), MediaType.APPLICATION_JSON));
 
-		PaginaJamendo pagina = cliente.buscar(null, Genero.JAZZ, 2);
+		PaginaJamendo pagina = cliente.buscar(null, Genero.JAZZ, OrdemBusca.NOME, 37);
 
 		assertThat(pagina.faixas()).hasSize(2);
 		assertThat(pagina.temMais()).isTrue();
+		servidor.verify();
+	}
+
+	@Test
+	void relevanciaNaoMandaOrderEUsaAOrdemPadraoDoJamendo() throws IOException {
+		servidor.expect(ExpectedCount.once(), method(HttpMethod.GET))
+				.andExpect(request -> assertThat(request.getURI().getQuery()).doesNotContain("order="))
+				.andRespond(withSuccess(json("busca.json"), MediaType.APPLICATION_JSON));
+
+		assertThat(cliente.buscar("mar", null, OrdemBusca.RELEVANCIA, 0).faixas()).hasSize(2);
 		servidor.verify();
 	}
 
@@ -103,7 +119,7 @@ class JamendoClientTest {
 				})
 				.andRespond(withSuccess(json("busca.json"), MediaType.APPLICATION_JSON));
 
-		assertThat(cliente.buscar("rock & roll+{x}", null, 0).faixas()).hasSize(2);
+		assertThat(cliente.buscar("rock & roll+{x}", null, OrdemBusca.MAIS_TOCADAS, 0).faixas()).hasSize(2);
 		servidor.verify();
 	}
 
@@ -112,7 +128,7 @@ class JamendoClientTest {
 		servidor.expect(ExpectedCount.once(), method(HttpMethod.GET))
 				.andRespond(withSuccess(json("falha.json"), MediaType.APPLICATION_JSON));
 
-		assertThatThrownBy(() -> cliente.buscar("x", null, 0))
+		assertThatThrownBy(() -> cliente.buscar("x", null, OrdemBusca.MAIS_TOCADAS, 0))
 				.isInstanceOf(ServicoExternoException.class)
 				.hasMessage("O Jamendo não respondeu.");
 	}
@@ -121,8 +137,98 @@ class JamendoClientTest {
 	void status500ViraServicoExterno() {
 		servidor.expect(ExpectedCount.once(), method(HttpMethod.GET)).andRespond(withServerError());
 
-		assertThatThrownBy(() -> cliente.buscar("x", null, 0))
+		assertThatThrownBy(() -> cliente.buscar("x", null, OrdemBusca.MAIS_TOCADAS, 0))
 				.isInstanceOf(ServicoExternoException.class);
+	}
+
+	private static final String VAZIO_SEM_CONTAGEM =
+			"{\"headers\":{\"status\":\"success\",\"code\":0,\"results_count\":0},\"results\":[]}";
+
+	@Test
+	void respostaSemResultsFullcountNaoQuebraEUsaPaginaCheiaParaTemMais() throws IOException {
+		String semContagem = json("busca.json").replace("\"results_fullcount\":45", "\"results_count\":2");
+		servidor.expect(ExpectedCount.once(), method(HttpMethod.GET))
+				.andRespond(withSuccess(semContagem, MediaType.APPLICATION_JSON));
+
+		PaginaJamendo pagina = cliente.buscar("mar", null, OrdemBusca.MAIS_TOCADAS, 0);
+
+		assertThat(pagina.faixas()).hasSize(2);
+		// 2 de 20: página incompleta, então não há mais.
+		assertThat(pagina.temMais()).isFalse();
+		servidor.verify();
+	}
+
+	@Test
+	void vazioSemContagemTentaDeNovoEFicaComAPaginaQueVeio() throws IOException {
+		servidor.expect(ExpectedCount.once(), method(HttpMethod.GET))
+				.andRespond(withSuccess(VAZIO_SEM_CONTAGEM, MediaType.APPLICATION_JSON));
+		servidor.expect(ExpectedCount.once(), method(HttpMethod.GET))
+				.andRespond(withSuccess(json("busca.json"), MediaType.APPLICATION_JSON));
+
+		PaginaJamendo pagina = cliente.buscar("amor", null, OrdemBusca.MAIS_TOCADAS, 0);
+
+		assertThat(pagina.faixas()).hasSize(2);
+		assertThat(pagina.temMais()).isTrue();
+		servidor.verify();
+	}
+
+	@Test
+	void vazioSemContagemTresVezesDevolveVazioSemErro() {
+		servidor.expect(ExpectedCount.times(3), method(HttpMethod.GET))
+				.andRespond(withSuccess(VAZIO_SEM_CONTAGEM, MediaType.APPLICATION_JSON));
+
+		PaginaJamendo pagina = cliente.buscar("qxzvjwkpq", null, OrdemBusca.MAIS_TOCADAS, 0);
+
+		assertThat(pagina.faixas()).isEmpty();
+		assertThat(pagina.temMais()).isFalse();
+		servidor.verify();
+	}
+
+	@Test
+	void vazioComContagemZeroNaoRepete() {
+		servidor.expect(ExpectedCount.once(), method(HttpMethod.GET))
+				.andRespond(withSuccess("{\"headers\":{\"status\":\"success\",\"results_fullcount\":0},\"results\":[]}",
+						MediaType.APPLICATION_JSON));
+
+		assertThat(cliente.buscar("qxzvjwkpq", null, OrdemBusca.MAIS_TOCADAS, 0).faixas()).isEmpty();
+		servidor.verify();
+	}
+
+	@Test
+	void duracaoEDownloadNulosNaFaixaNaoDerrubamAPagina() {
+		String corpo = "{\"headers\":{\"status\":\"success\",\"results_fullcount\":1},\"results\":[{\"id\":\"9\","
+				+ "\"name\":\"Sem dados\",\"artist_name\":\"X\",\"duration\":null,\"audiodownload_allowed\":null}]}";
+		servidor.expect(ExpectedCount.once(), method(HttpMethod.GET))
+				.andRespond(withSuccess(corpo, MediaType.APPLICATION_JSON));
+
+		FaixaJamendo f = cliente.buscar("x", null, OrdemBusca.MAIS_TOCADAS, 0).faixas().get(0);
+
+		assertThat(f.duracaoSegundos()).isZero();
+		assertThat(f.downloadPermitido()).isFalse();
+		servidor.verify();
+	}
+
+	@Test
+	void paginaHtmlNoLugarDoJsonViraServicoExterno() {
+		// O que um proxy ou VPN devolve quando corta a conexão: 200 com HTML.
+		servidor.expect(ExpectedCount.once(), method(HttpMethod.GET))
+				.andRespond(withSuccess("<html><body>bloqueado</body></html>", MediaType.TEXT_HTML));
+
+		assertThatThrownBy(() -> cliente.buscar("x", null, OrdemBusca.MAIS_TOCADAS, 0))
+				.isInstanceOf(ServicoExternoException.class);
+	}
+
+	@Test
+	void descreverMostraACausaRaizESemOClientId() {
+		Exception e = new org.springframework.web.client.RestClientException(
+				"Error while extracting response for https://api.jamendo.com/v3.0/tracks/?client_id=segredo123&q=x",
+				new java.io.UncheckedIOException(new java.net.http.HttpTimeoutException("request timed out")));
+
+		String texto = JamendoClient.descrever(e);
+
+		assertThat(texto).isEqualTo("RestClientException (causa: HttpTimeoutException: request timed out)");
+		assertThat(JamendoClient.descrever(new IllegalStateException("GET ?client_id=segredo123&x=1")))
+				.isEqualTo("IllegalStateException: GET ?client_id=***&x=1");
 	}
 
 }

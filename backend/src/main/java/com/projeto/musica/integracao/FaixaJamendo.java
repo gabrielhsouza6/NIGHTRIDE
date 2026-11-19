@@ -1,6 +1,7 @@
 package com.projeto.musica.integracao;
 
 import com.projeto.musica.model.Genero;
+import java.time.LocalDate;
 
 public record FaixaJamendo(
 		String idExterno,
@@ -12,5 +13,6 @@ public record FaixaJamendo(
 		boolean downloadPermitido,
 		String capaUrl,
 		String licencaUrl,
-		Genero genero) {
+		Genero genero,
+		LocalDate lancadaEm) {
 }

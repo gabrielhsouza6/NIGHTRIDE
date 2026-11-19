@@ -137,7 +137,7 @@ class FavoritoControllerIT {
 
     @Test
     void buscaTrazFavoritaMarcada() throws Exception {
-        when(jamendoClient.buscar(any(), any(), anyInt())).thenReturn(new PaginaJamendo(List.of(), false));
+        when(jamendoClient.buscar(any(), any(), any(), anyInt())).thenReturn(new PaginaJamendo(List.of(), false));
         Usuario u = usuario();
         String titulo = "favbusca" + System.nanoTime();
         Musica a = musica(titulo);
@@ -145,7 +145,7 @@ class FavoritoControllerIT {
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/musicas/busca").param("q", titulo).header("Authorization", bearer(u)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.publicadas.conteudo[0].id").value(a.getId()))
-                .andExpect(jsonPath("$.publicadas.conteudo[0].favorita").value(true));
+                .andExpect(jsonPath("$.itens[0].id").value(a.getId()))
+                .andExpect(jsonPath("$.itens[0].favorita").value(true));
     }
 }

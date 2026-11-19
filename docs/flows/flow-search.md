@@ -1,6 +1,6 @@
 # Fluxo: busca
 
-**Ciclo 1.** Busca de músicas no acervo local e no Jamendo, e busca de playlists públicas.
+**Ciclo 1, revisto depois.** Busca de músicas numa lista única (acervo local e Jamendo intercalados) e busca de playlists públicas.
 
 ## Busca de músicas
 
@@ -13,43 +13,54 @@ sequenceDiagram
     participant R as MusicaRepository
     participant J as JamendoClient
     U->>FE: digita termo (espera 300 ms sem digitar)
-    FE->>API: GET /api/musicas/busca?q=mar&genero=POP&page=0
-    API->>S: buscar(q, genero, page)
-    S->>J: tracks?search=mar&tags=pop&include=musicinfo
+    FE->>API: GET /api/musicas/busca?q=mar&genero=POP&ordem=NOME&local=0&jamendo=0
+    API->>S: buscar(q, genero, ordem, local, jamendo)
+    S->>R: até 21 PUBLICADAS que batem, na ordem pedida, a partir de "local"
+    S->>J: tracks?search=mar&tags=pop&order=name&offset=0
     alt Jamendo respondeu
-        J-->>S: faixas
+        J-->>S: até 20 faixas
         S->>R: upsert por (JAMENDO, idExterno)
     else falhou ou passou de 5 s
         S->>S: externoIndisponivel = true
     end
-    S->>R: músicas PUBLICADAS que batem (título ou artista contém q, gênero)
-    S-->>API: BuscaResponse (duas seções)
+    S->>S: intercala as duas fatias, fica com 20
+    S-->>API: BuscaResponse (lista única + de onde cada fonte continua)
     API-->>FE: 200
 ```
 
-**Resposta** `BuscaResponse`, em duas seções independentes:
+**Resposta** `BuscaResponse`:
 
 ```json
 {
-  "publicadas": { "conteudo": [MusicaResumo], "pagina": 0, "totalPaginas": 3, "totalItens": 47 },
-  "jamendo":    { "itens": [MusicaResumo], "pagina": 0, "temMais": true },
+  "itens": [MusicaResumo],
+  "proximoLocal": 7,
+  "proximoJamendo": 13,
+  "temMais": true,
   "externoIndisponivel": false
 }
 ```
 
 `MusicaResumo`: `id`, `titulo`, `artista`, `genero`, `duracaoSegundos`, `capaUrl` (sempre a nossa rota `/api/musicas/{id}/capa`), `origem`, `favorita`.
 
+## Ordens (`?ordem=`)
+
+| Valor | Publicadas (banco) | Jamendo (`order=`) | Entre as duas |
+|---|---|---|---|
+| `MAIS_TOCADAS` (padrão) | reproduções aqui, depois título | `popularity_total` | mais reproduções aqui primeiro; empate: a publicada vem antes |
+| `RELEVANCIA` | título igual ao termo, começa com, contém, artista igual, resto | sem `order` (padrão do Jamendo; `order=relevance` volta vazio) | a mesma pontuação, calculada no `BuscaService` |
+| `NOME` | título | `name` | título, comparado com `Collator` pt-BR |
+| `RECENTES` | `criadoEm` (publicação) | `releasedate_desc` | data de publicação aqui contra data de lançamento no Jamendo (`lancadaEm`); sem data fica por último |
+
 ## Regras
 
-- Termo vazio e sem gênero: devolve em `publicadas` as músicas mais tocadas da plataforma (qualquer origem, ordem por número de reproduções) e `jamendo` vazio, sem chamar o Jamendo.
+- Termo vazio e sem gênero: as mais tocadas da plataforma (qualquer origem, por número de reproduções), sem chamar o Jamendo; `ordem` é ignorada.
 - Termo com menos de 2 caracteres: 400 com mensagem "Digite pelo menos 2 letras."
-- **`publicadas`**: só `origem = PUBLICADA`, `LOWER(titulo) LIKE` ou `LOWER(artista) LIKE`, filtrando por gênero; paginada pelo banco (`?page=`, 20 por página), ordem por título. Busca fonética e sem acento não são objetivo.
-- **`jamendo`**: a página do Jamendo correspondente (`?paginaJamendo=`, `limit=20`, `offset = paginaJamendo × 20`, `fullcount=true`). Cada faixa é gravada ou atualizada no banco (upsert por `idExterno`) antes de responder, para ganhar `id` local. `temMais` vem da contagem total do Jamendo.
-- As duas seções paginam separadamente, cada uma com seu "Mostrar mais". A primeira chamada traz a página 0 das duas.
-- Uma música importada antes aparece só na seção `jamendo` (nunca nas duas).
-- Upsert do Jamendo atualiza título, artista, duração, URLs, licença e permissão de download; nunca apaga.
+- **Intercalação:** cada fonte já vem ordenada. O serviço pega a próxima fatia de cada uma (21 publicadas, 20 do Jamendo) e junta como dois montes ordenados, comparando só a cabeça de cada monte, até ter 20. Se a fatia do Jamendo acabar e ele tiver mais, para antes, para nenhuma publicada passar na frente de faixas que ainda nem vieram.
+- **"Mostrar mais":** a resposta diz quanto foi usado de cada fonte (`proximoLocal`, `proximoJamendo`) e o frontend devolve esses números em `?local=&jamendo=`. Nada se repete nem é pulado. O offset do Jamendo conta faixas cruas, inclusive as descartadas na importação.
+- **Exatidão:** em `NOME` e `RECENTES` as duas fontes ordenam pelo mesmo critério e a ordem é exata entre páginas. Em `MAIS_TOCADAS` e `RELEVANCIA` o Jamendo ordena pelo critério dele (popularidade, relevância própria), então a intercalação é aproximada.
+- Cada faixa do Jamendo é gravada ou atualizada no banco (upsert por `idExterno`) antes de responder, para ganhar `id` local; o upsert também grava `lancadaEm`. A consulta das publicadas só traz `origem = PUBLICADA`, então nada aparece duas vezes.
+- Jamendo fora do ar: a lista vem só com publicadas, `externoIndisponivel: true` e `proximoJamendo` igual ao pedido.
 - Gênero do Jamendo: primeira tag reconhecida em `Genero`, senão `OUTRO`.
-- Esta divisão em duas seções é a solução atual e pode ser revista num ciclo futuro.
 
 ## Busca de playlists públicas
 
@@ -58,13 +69,17 @@ sequenceDiagram
 ## Tela `/buscar`
 
 - Campo grande com o foco ao abrir a tela; chips de gênero; abas Músicas / Playlists.
-- Duas seções na aba Músicas: **"Publicadas Aqui"** (`publicadas`) e **"Músicas Populares"** (`jamendo`), cada uma com seu "Mostrar mais".
-- `externoIndisponivel`: no lugar da seção "Músicas Populares", "O Jamendo não respondeu. Mostrando só as músicas publicadas aqui."
-- Vazio: "Nada encontrado para “{termo}”. Tente outro nome ou outro gênero."
+- Aba Músicas: uma grade só, sem títulos de seção e sem marcar a origem no cartão (as duas origens se comportam igual para quem ouve). A página da música continua com o crédito do Jamendo.
+- "Ordenar por" (seletor nativo, à direita dos chips; no celular, embaixo): Mais tocadas, Relevância, Nome, Mais recentes. Só aparece quando há termo ou gênero. Trocar a ordem refaz a busca do começo.
+- Carregando: cartões-esqueleto. `externoIndisponivel`: aviso "O Jamendo não respondeu. Mostrando só as músicas publicadas aqui." acima da lista.
+- Vazio: "Nada encontrado para “{termo}”" com "Limpar busca" e, se houver gênero, "Tirar filtro de {gênero}".
 - Clicar no cartão abre `/musica/:id`; o botão de tocar toca na hora, com a lista de resultados como fila.
 
 ## Testes mínimos
 
-- Busca com Jamendo simulado devolve faixas importadas com `id` local na seção `jamendo` e não duplica numa segunda busca; `publicadas` não traz músicas do Jamendo.
-- Jamendo lançando exceção → resposta 200 com `externoIndisponivel: true` e só resultados locais.
-- Termo de 1 letra → 400.
+- Intercala publicadas e Jamendo por nome numa lista só, com os cursores certos.
+- "Mostrar mais" continua de onde cada fonte parou, sem repetir nem pular.
+- Não põe publicada na frente de faixa do Jamendo que ainda não veio.
+- Cada ordem compara as duas origens como na tabela acima.
+- Jamendo lançando exceção → resposta 200 com `externoIndisponivel: true`, só publicadas e `proximoJamendo` inalterado.
+- Termo de 1 letra → 400; `ordem` inválida → 400.

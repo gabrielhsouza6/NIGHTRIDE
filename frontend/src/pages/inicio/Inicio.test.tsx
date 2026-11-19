@@ -32,7 +32,7 @@ function playlist(id: number, nome: string, publica = false): PlaylistResumo {
 }
 
 function busca(...itens: MusicaResumo[]) {
-  return { publicadas: pagina(...itens), jamendo: { itens: [], pagina: 0, temMais: false }, externoIndisponivel: false }
+  return { itens, proximoLocal: itens.length, proximoJamendo: 0, temMais: false, externoIndisponivel: false }
 }
 
 function abrir() {
