@@ -14,7 +14,7 @@ Conteúdo, serviços e software de terceiros usados pela plataforma. Atualize es
 
 | Fonte | Uso | Licença |
 |---|---|---|
-| [Doto](https://fonts.google.com/specimen/Doto) | Letreiro de LED | SIL Open Font License 1.1 |
+| [Doto](https://fonts.google.com/specimen/Doto) | Placa de LED | SIL Open Font License 1.1 |
 | [Hanken Grotesk](https://fonts.google.com/specimen/Hanken+Grotesk) | Todo o resto da interface | SIL Open Font License 1.1 |
 
 ## Ícones

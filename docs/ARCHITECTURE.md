@@ -43,7 +43,7 @@ flowchart LR
 │       ├── auth/         contexto de sessão (token, usuário)
 │       ├── player/       contexto do player, fila, elemento <audio>, visualizador
 │       ├── pages/        uma pasta por tela
-│       ├── components/   componentes compartilhados (letreiro, barra do player, cartões)
+│       ├── components/   componentes compartilhados (placa de LED, barra do player, cartões, controles)
 │       ├── styles/       tokens.css (DESIGN.md) e estilos globais
 │       └── main.tsx, App.tsx (rotas)
 └── docs/

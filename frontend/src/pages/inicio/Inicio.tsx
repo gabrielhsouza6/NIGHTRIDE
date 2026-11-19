@@ -3,10 +3,11 @@ import { Link } from 'react-router'
 import { buscarMusicas, historico } from '../../api/musicas'
 import { minhasPlaylists } from '../../api/playlists'
 import type { MusicaResumo, PlaylistResumo } from '../../api/tipos'
-import { useAuth } from '../../auth/AuthContext'
 import Carregando from '../../components/Carregando'
+import EsqueletoMusicas from '../../components/EsqueletoMusicas'
+import EstadoVazio from '../../components/EstadoVazio'
 import ListaMusicas from '../../components/ListaMusicas'
-import { useLetreiro } from '../../components/letreiroContexto'
+import { useTituloPagina } from '../../components/tituloPagina'
 import estilosPagina from '../../components/Pagina.module.css'
 import estilos from './Inicio.module.css'
 
@@ -55,9 +56,11 @@ type PropsSecao<T> = {
   vazio: ReactNode
   children: (dados: T[]) => ReactNode
   acao?: ReactNode
+  /** O que mostrar enquanto carrega; listas de música usam cartões-esqueleto. */
+  carregando?: ReactNode
 }
 
-function Secao<T>({ id, titulo, estado, aoRepetir, vazio, children, acao }: PropsSecao<T>) {
+function Secao<T>({ id, titulo, estado, aoRepetir, vazio, children, acao, carregando = <Carregando /> }: PropsSecao<T>) {
   return (
     <section aria-labelledby={id} className={estilos.secao}>
       <div className={estilos.cabecalho}>
@@ -66,7 +69,7 @@ function Secao<T>({ id, titulo, estado, aoRepetir, vazio, children, acao }: Prop
         </h2>
         {acao}
       </div>
-      {estado.situacao === 'carregando' && <Carregando />}
+      {estado.situacao === 'carregando' && carregando}
       {estado.situacao === 'erro' && (
         <div className={estilos.erro} role="alert">
           <p>Não foi possível carregar.</p>
@@ -81,8 +84,7 @@ function Secao<T>({ id, titulo, estado, aoRepetir, vazio, children, acao }: Prop
 }
 
 export default function Inicio() {
-  const { usuario } = useAuth()
-  useLetreiro('INÍCIO', usuario ? `Olá, ${usuario.nomeExibicao}` : 'Músicas para ouvir')
+  useTituloPagina('Início')
 
   const [recentes, repetirRecentes] = useSecao<MusicaResumo[]>(() =>
     historico(0).then((p) => p.conteudo.slice(0, LIMITE_HISTORICO)),
@@ -100,11 +102,15 @@ export default function Inicio() {
 
       {tudoVazio ? (
         <section className={estilos.primeiro}>
-          <h2 className={estilos.tituloSecao}>Comece buscando uma música.</h2>
-          <p className={estilos.texto}>Ouça algo e o histórico aparece aqui; crie playlists para guardar o que você gosta.</p>
-          <Link to="/buscar" className={estilos.link}>
-            Buscar músicas
-          </Link>
+          <EstadoVazio
+            titulo="Comece buscando uma música"
+            texto="Ouça algo e o histórico aparece aqui. Crie playlists para guardar o que você gosta."
+            acao={
+              <Link to="/buscar" className={estilos.primario}>
+                Buscar músicas
+              </Link>
+            }
+          />
         </section>
       ) : (
         <div className={estilos.secoes}>
@@ -113,7 +119,17 @@ export default function Inicio() {
             titulo="Ouvidas recentemente"
             estado={recentes}
             aoRepetir={repetirRecentes}
-            vazio={<p className={estilos.texto}>Você ainda não ouviu nenhuma música.</p>}
+            carregando={<EsqueletoMusicas quantidade={4} />}
+            vazio={
+              <EstadoVazio
+                texto="Você ainda não ouviu nenhuma música."
+                acao={
+                  <Link to="/buscar" className={estilos.link}>
+                    Buscar músicas
+                  </Link>
+                }
+              />
+            }
           >
             {(itens) => <ListaMusicas musicas={itens} vazio={null} />}
           </Secao>
@@ -128,7 +144,7 @@ export default function Inicio() {
                 Criar playlist
               </Link>
             }
-            vazio={<p className={estilos.texto}>Você ainda não criou nenhuma playlist.</p>}
+            vazio={<EstadoVazio texto="Você ainda não criou nenhuma playlist. Use Criar playlist, ao lado do título." />}
           >
             {(itens) => (
               <ul className={estilos.playlists}>
@@ -151,7 +167,17 @@ export default function Inicio() {
             titulo="Mais tocadas"
             estado={tocadas}
             aoRepetir={repetirTocadas}
-            vazio={<p className={estilos.texto}>Ainda não há músicas tocadas.</p>}
+            carregando={<EsqueletoMusicas quantidade={4} />}
+            vazio={
+              <EstadoVazio
+                texto="Ainda não há músicas publicadas aqui."
+                acao={
+                  <Link to="/publicar" className={estilos.link}>
+                    Publicar música
+                  </Link>
+                }
+              />
+            }
           >
             {(itens) => <ListaMusicas musicas={itens} vazio={null} />}
           </Secao>

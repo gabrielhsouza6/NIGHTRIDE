@@ -7,6 +7,12 @@
   max-width: 440px;
 }
 
+/* A placa fica em cima do formulário, alinhada à esquerda dele. */
+.placa {
+  composes: placa from '../entrar/Entrar.module.css';
+  width: min(100%, 440px);
+}
+
 .titulo {
   composes: titulo from '../entrar/Entrar.module.css';
 }

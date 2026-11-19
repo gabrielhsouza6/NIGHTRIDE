@@ -1,0 +1,66 @@
+/* Mesmas proporções do CartaoMusica (capa quadrada, título, meta), para nada pular quando a lista chega. */
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-sm);
+  min-width: 0;
+  /* Pulsa por 4,8 s e para: a espera longa fica estática, sem movimento infinito na tela. */
+  animation: pulsar 0.8s ease-in-out 6 alternate;
+}
+
+.capa,
+.linhaTitulo,
+.linhaMeta {
+  display: block;
+  background: var(--cor-superficie);
+}
+
+.capa {
+  aspect-ratio: 1;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+}
+
+.linhaTitulo,
+.linhaMeta {
+  height: 0.75em;
+  border-radius: var(--raio-sm);
+}
+
+.linhaTitulo {
+  width: 80%;
+  margin-top: var(--esp-xs);
+}
+
+.linhaMeta {
+  width: 55%;
+}
+
+/* Cartões vizinhos fora de fase: a grade respira em vez de piscar inteira. */
+.cartao:nth-child(even) {
+  animation-delay: 0.2s;
+}
+
+@keyframes pulsar {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cartao {
+    animation: none;
+  }
+}
+
+.somenteLeitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

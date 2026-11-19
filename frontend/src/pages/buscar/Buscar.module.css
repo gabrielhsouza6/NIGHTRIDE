@@ -18,7 +18,7 @@
 }
 
 .aba {
-  min-height: 44px;
+  min-height: var(--alt-controle);
   padding: 0 var(--esp-xs);
   background: none;
   color: var(--cor-texto-sub);
@@ -49,7 +49,7 @@
 }
 
 .chip {
-  min-height: 44px;
+  min-height: var(--alt-controle);
   padding: 0 var(--esp-md);
   background: none;
   color: var(--cor-texto);
@@ -78,7 +78,8 @@
   font-weight: 600;
 }
 
-#painel-busca {
+/* Separa resultados, vazio e esqueleto dos filtros acima. */
+.painel {
   margin-top: var(--esp-xl);
 }
 
@@ -100,37 +101,11 @@
 }
 
 .tituloSecao {
-  margin: 0;
-  font-size: var(--tam-titulo-3);
-  font-weight: 700;
-  line-height: 1.3;
+  composes: tituloSecao from '../../components/Pagina.module.css';
 }
 
 .mais {
-  min-height: 44px;
-  padding: 0 var(--esp-lg);
-  background: none;
-  color: var(--cor-texto);
-  border: 1px solid var(--cor-borda);
-  border-radius: var(--raio-sm);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
-}
-
-.mais:hover {
-  background: var(--cor-superficie);
-  border-color: var(--cor-texto-sub);
-}
-
-.mais:active {
-  background: var(--cor-borda);
-}
-
-.mais:disabled {
-  color: var(--cor-texto-sub);
-  cursor: not-allowed;
+  composes: secundario from '../../components/Controles.module.css';
 }
 
 .dica,
@@ -147,8 +122,23 @@
 }
 
 .erro {
-  margin: 0;
-  color: var(--cor-erro);
+  composes: alerta from '../../components/Controles.module.css';
+}
+
+/* Linha curta sob "Publicadas Aqui" quando só o Jamendo achou algo: texto e o convite para publicar. */
+.semPublicadas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--esp-md);
+}
+
+.link {
+  composes: link from '../../components/Controles.module.css';
+}
+
+.primario {
+  composes: primario from '../../components/Controles.module.css';
 }
 
 .playlists {
@@ -165,7 +155,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--esp-xs);
-  min-height: 44px;
+  min-height: var(--alt-controle);
   padding: var(--esp-md) var(--esp-lg);
   background: var(--cor-superficie);
   color: var(--cor-texto);

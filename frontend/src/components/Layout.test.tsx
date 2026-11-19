@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Layout from './Layout'
-import { useLetreiro } from './letreiroContexto'
+import { NOME_APP } from '../config'
 import { PlayerProvider } from '../player/PlayerContext'
 
 const sair = vi.fn()
@@ -14,7 +14,6 @@ vi.mock('../auth/AuthContext', () => ({
 }))
 
 function Busca() {
-  useLetreiro('BUSCA', 'Buscar músicas')
   return <h1>Tela de busca</h1>
 }
 
@@ -50,10 +49,12 @@ describe('Layout', () => {
     expect(within(nav).getByRole('link', { name: 'Início' })).not.toHaveAttribute('aria-current')
   })
 
-  it('mostra no letreiro o que a tela define', () => {
+  it('mostra a tela sem letreiro no topo e a placa com o nome do app no trilho', () => {
     renderizar('/buscar')
-    expect(screen.getByText('BUSCA')).toBeInTheDocument()
-    expect(screen.getByText('Buscar músicas')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Tela de busca' })).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Principal' })
+    expect(within(nav).getByText(NOME_APP)).toBeInTheDocument()
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
   })
 
   it('Sair encerra a sessão e leva para a entrada', async () => {

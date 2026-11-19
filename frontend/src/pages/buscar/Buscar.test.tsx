@@ -170,7 +170,20 @@ describe('Buscar', () => {
     )
     await abrir()
     await digitar('zzz')
-    expect(screen.getByText('Nada encontrado para “zzz”. Tente outro nome ou outro gênero.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Nada encontrado para “zzz”' })).toBeInTheDocument()
+    expect(screen.getByText('Tente outro nome ou outro gênero.')).toBeInTheDocument()
+  })
+
+  it('no vazio, Limpar busca esvazia o campo e devolve o foco a ele', async () => {
+    vi.mocked(buscarMusicas).mockResolvedValue(
+      resposta({ publicadas: publicadas(), jamendo: { itens: [], pagina: 0, temMais: false } }),
+    )
+    await abrir()
+    await digitar('zzz')
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar busca' }))
+    const campo = screen.getByRole('searchbox', { name: 'Buscar músicas' })
+    expect(campo).toHaveValue('')
+    expect(campo).toHaveFocus()
   })
 
   it('ignora a resposta atrasada de uma busca anterior', async () => {

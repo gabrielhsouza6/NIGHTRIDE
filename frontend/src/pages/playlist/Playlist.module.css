@@ -56,91 +56,21 @@
   margin-top: var(--esp-lg);
 }
 
-.primario,
-.secundario,
-.perigo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--esp-sm);
-  box-sizing: border-box;
-  min-height: 44px;
-  padding: 10px 20px;
-  border-radius: var(--raio-sm);
-  font: inherit;
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
-}
-
 .primario {
-  background: var(--cor-texto);
-  color: var(--cor-noite);
-  border: 1px solid var(--cor-texto);
+  composes: primario from '../../components/Controles.module.css';
 }
 
-.primario:hover {
-  background: color-mix(in srgb, var(--cor-texto) 85%, var(--cor-noite));
-}
-
-.primario:active {
-  background: var(--cor-texto-sub);
-}
-
-.secundario,
-.perigo {
-  background: none;
-  color: var(--cor-texto);
-  border: 1px solid var(--cor-borda);
-}
-
-.secundario:hover {
-  border-color: var(--cor-texto-sub);
-}
-
-.secundario:active {
-  background: var(--cor-borda);
+.secundario {
+  composes: secundario from '../../components/Controles.module.css';
 }
 
 .perigo {
-  color: var(--cor-erro);
-  border-color: color-mix(in srgb, var(--cor-erro) 55%, var(--cor-borda));
-}
-
-.perigo:hover {
-  border-color: var(--cor-erro);
-}
-
-.perigo:active {
-  background: color-mix(in srgb, var(--cor-erro) 18%, transparent);
-}
-
-.primario[aria-disabled='true'],
-.secundario[aria-disabled='true'],
-.perigo[aria-disabled='true'] {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.vazia {
-  max-width: 60ch;
-  margin: 0;
-  padding: var(--esp-lg);
-  background: var(--cor-superficie);
-  border-radius: var(--raio-md);
-  color: var(--cor-texto-sub);
+  composes: perigo from '../../components/Controles.module.css';
 }
 
 .erro {
-  max-width: 70ch;
-  margin: 0 0 var(--esp-md);
-  padding: 12px 14px;
-  border: 1px solid var(--cor-erro);
-  border-radius: var(--raio-sm);
-  color: var(--cor-erro);
-  font-size: var(--tam-pequeno);
-  font-weight: 600;
+  composes: alerta from '../../components/Controles.module.css';
+  margin-bottom: var(--esp-md);
 }
 
 .aviso {

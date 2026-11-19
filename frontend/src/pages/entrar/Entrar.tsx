@@ -4,11 +4,12 @@ import { ErroApi } from '../../api/cliente'
 import { useAuth } from '../../auth/AuthContext'
 import { destinoDepoisDeEntrar } from '../../auth/voltar'
 import Campo from '../../components/Campo'
-import { useLetreiro } from '../../components/letreiroContexto'
+import { useTituloPagina } from '../../components/tituloPagina'
+import Placa from '../../components/Placa'
 import estilos from './Entrar.module.css'
 
 export default function Entrar() {
-  useLetreiro('BEM-VINDO', 'ENTRAR')
+  useTituloPagina('Entrar')
   const { usuario, entrar } = useAuth()
   const [params] = useSearchParams()
   const voltar = params.get('voltar')
@@ -63,6 +64,7 @@ export default function Entrar() {
 
   return (
     <main className={estilos.pagina}>
+      <Placa className={estilos.placa} />
       <form ref={formRef} className={estilos.formulario} onSubmit={enviar} noValidate aria-busy={enviando}>
         <h1 className={estilos.titulo}>Entrar</h1>
         {aviso && !erro && (

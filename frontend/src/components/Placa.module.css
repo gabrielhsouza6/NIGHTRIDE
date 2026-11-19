@@ -1,0 +1,21 @@
+/* A placa é a única coisa que brilha fora do "tocando agora": é uma fonte de luz do mundo (DESIGN.md). */
+.placa {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 0;
+  padding: 10px 14px 8px;
+  overflow: hidden;
+  background: var(--cor-letreiro-fundo);
+  border: 2px solid var(--cor-moldura);
+  border-radius: var(--raio-sm);
+  color: var(--cor-led);
+  font-family: var(--fonte-letreiro);
+  font-size: var(--tam-placa);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  text-shadow: 0 0 8px color-mix(in srgb, var(--cor-led) 55%, transparent);
+  text-transform: uppercase;
+  white-space: nowrap;
+}

@@ -6,7 +6,7 @@ import type { PlaylistResumo } from '../../api/tipos'
 import Campo from '../../components/Campo'
 import Carregando from '../../components/Carregando'
 import EstadoVazio from '../../components/EstadoVazio'
-import { useLetreiro } from '../../components/letreiroContexto'
+import { useTituloPagina } from '../../components/tituloPagina'
 import estilosPagina from '../../components/Pagina.module.css'
 import estilos from './Playlists.module.css'
 
@@ -20,7 +20,7 @@ function mensagemDe(e: unknown): string {
 }
 
 export default function Playlists() {
-  useLetreiro('PLAYLISTS', 'Suas playlists')
+  useTituloPagina('Suas playlists')
   const [situacao, setSituacao] = useState<Situacao>('carregando')
   const [playlists, setPlaylists] = useState<PlaylistResumo[]>([])
   const [mensagemCarga, setMensagemCarga] = useState('')
@@ -105,7 +105,7 @@ export default function Playlists() {
       )}
       {situacao === 'ok' &&
         (playlists.length === 0 ? (
-          <EstadoVazio titulo="Nenhuma playlist ainda." texto="Dê um nome acima para criar a primeira." />
+          <EstadoVazio titulo="Nenhuma playlist ainda" texto="Dê um nome acima para criar a primeira." />
         ) : (
           <ul className={estilos.lista}>
             {playlists.map((p) => (

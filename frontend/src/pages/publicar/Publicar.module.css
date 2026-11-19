@@ -24,10 +24,7 @@
 }
 
 .secaoTitulo {
-  margin: 0;
-  font-size: var(--tam-titulo-3);
-  font-weight: 700;
-  line-height: 1.2;
+  composes: tituloSecao from '../../components/Pagina.module.css';
 }
 
 .secaoTexto {
@@ -77,7 +74,7 @@
 .arquivo::file-selector-button {
   margin-right: var(--esp-md);
   padding: 8px 14px;
-  min-height: 44px;
+  min-height: var(--alt-controle);
   background: transparent;
   color: var(--cor-texto);
   border: 1px solid var(--cor-borda);
@@ -144,7 +141,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 44px;
+  min-height: var(--alt-controle);
   cursor: pointer;
   font-weight: 600;
 }
@@ -178,75 +175,20 @@
   gap: var(--esp-sm);
 }
 
-.primario,
-.secundario,
-.perigo,
-.perigoCheio {
-  min-height: 44px;
-  padding: 12px 20px;
-  border-radius: var(--raio-sm);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
-}
-
 .primario {
-  background: var(--cor-texto);
-  color: var(--cor-noite);
-  border: 0;
-}
-
-.primario:hover:not([aria-disabled='true']) {
-  background: color-mix(in srgb, var(--cor-texto) 85%, var(--cor-noite));
-}
-
-.primario:active:not([aria-disabled='true']) {
-  background: var(--cor-texto-sub);
+  composes: primario from '../../components/Controles.module.css';
 }
 
 .secundario {
-  background: transparent;
-  color: var(--cor-texto);
-  border: 1px solid var(--cor-borda);
-}
-
-.secundario:hover:not(:disabled) {
-  border-color: var(--cor-texto-sub);
+  composes: secundario from '../../components/Controles.module.css';
 }
 
 .perigo {
-  background: transparent;
-  color: var(--cor-erro);
-  border: 1px solid color-mix(in srgb, var(--cor-erro) 55%, var(--cor-noite));
-}
-
-.perigo:hover:not([aria-disabled='true']) {
-  border-color: var(--cor-erro);
-  background: color-mix(in srgb, var(--cor-erro) 10%, transparent);
+  composes: perigo from '../../components/Controles.module.css';
 }
 
 .perigoCheio {
-  background: var(--cor-erro);
-  color: var(--cor-noite);
-  border: 0;
-}
-
-.perigoCheio:hover:not([aria-disabled='true']) {
-  background: color-mix(in srgb, var(--cor-erro) 85%, var(--cor-texto));
-}
-
-.primario[aria-disabled='true'],
-.perigo[aria-disabled='true'],
-.perigoCheio[aria-disabled='true'],
-.secundario:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+  composes: perigoCheio from '../../components/Controles.module.css';
 }
 
 .progresso {
@@ -318,13 +260,8 @@
 }
 
 .alerta {
-  margin: 0 0 var(--esp-md);
-  padding: 12px 14px;
-  border: 1px solid var(--cor-erro);
-  border-radius: var(--raio-sm);
-  color: var(--cor-erro);
-  font-size: var(--tam-pequeno);
-  font-weight: 600;
+  composes: alerta from '../../components/Controles.module.css';
+  margin-bottom: var(--esp-md);
 }
 
 .falha {

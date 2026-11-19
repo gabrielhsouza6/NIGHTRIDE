@@ -1,18 +1,11 @@
 .casca {
   --margem-lateral: var(--esp-md);
-  --alt-letreiro: 64px;
   --alt-barra-nav: 64px;
   /* Altura que a BarraPlayer (4.4) ocupa: compacta no celular, 96px + margens no desktop. */
   --reserva-player: 92px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-height: 100dvh;
-}
-
-.topo {
-  position: sticky;
-  top: 0;
-  z-index: 20;
 }
 
 .conteudo {
@@ -34,13 +27,8 @@
 @media (min-width: 640px) {
   .casca {
     --margem-lateral: var(--esp-lg);
-    --alt-letreiro: 88px;
     --reserva-player: 152px;
     grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .topo {
-    grid-column: 1 / -1;
   }
 
   .conteudo {

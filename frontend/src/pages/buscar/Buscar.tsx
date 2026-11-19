@@ -6,9 +6,10 @@ import { buscarPlaylistsPublicas } from '../../api/playlists'
 import type { Genero, MusicaResumo, OpcaoResponse, Pagina, PlaylistResumo } from '../../api/tipos'
 import Campo from '../../components/Campo'
 import Carregando from '../../components/Carregando'
+import EsqueletoMusicas from '../../components/EsqueletoMusicas'
 import EstadoVazio from '../../components/EstadoVazio'
 import ListaMusicas from '../../components/ListaMusicas'
-import { useLetreiro } from '../../components/letreiroContexto'
+import { useTituloPagina } from '../../components/tituloPagina'
 import estilosPagina from '../../components/Pagina.module.css'
 import estilos from './Buscar.module.css'
 
@@ -37,7 +38,7 @@ function unirPorId(atuais: MusicaResumo[], novas: MusicaResumo[]): MusicaResumo[
 }
 
 export default function Buscar() {
-  useLetreiro('BUSCA', 'Buscar músicas')
+  useTituloPagina('Buscar músicas')
 
   const [entrada, setEntrada] = useState('')
   const [termo, setTermo] = useState('')
@@ -73,6 +74,13 @@ export default function Buscar() {
 
   const rotulos = useMemo(() => Object.fromEntries(generos.map((g) => [g.valor, g.rotulo])), [generos])
   const curto = termo.length === 1
+
+  // Limpa na hora (sem esperar o debounce) e devolve o foco ao campo para digitar outra coisa.
+  const limparBusca = useCallback(() => {
+    setEntrada('')
+    setTermo('')
+    campoRef.current?.querySelector('input')?.focus()
+  }, [])
 
   // Padrão ARIA de abas: setas, Home e End movem foco e seleção juntos.
   function aoTeclarAba(e: KeyboardEvent<HTMLButtonElement>) {
@@ -147,15 +155,23 @@ export default function Buscar() {
           role="tabpanel"
           aria-labelledby={`aba-${item.id}`}
           hidden={aba !== item.id}
+          className={estilos.painel}
         >
           {aba !== item.id ? null : curto ? (
             <p className={estilos.dica} role="status">
               {DICA_CURTA}
             </p>
           ) : item.id === 'musicas' ? (
-            <PainelMusicas termo={termo} genero={genero} rotulos={rotulos} rotuloGenero={genero ? rotulos[genero] : undefined} />
+            <PainelMusicas
+              termo={termo}
+              genero={genero}
+              rotulos={rotulos}
+              rotuloGenero={genero ? rotulos[genero] : undefined}
+              aoLimparBusca={limparBusca}
+              aoLimparGenero={() => setGenero(null)}
+            />
           ) : (
-            <PainelPlaylists termo={termo} />
+            <PainelPlaylists termo={termo} aoLimparBusca={limparBusca} />
           )}
         </div>
       ))}
@@ -168,9 +184,11 @@ type PropsMusicas = {
   genero: Genero | null
   rotulos: Record<string, string>
   rotuloGenero?: string
+  aoLimparBusca: () => void
+  aoLimparGenero: () => void
 }
 
-function PainelMusicas({ termo, genero, rotulos, rotuloGenero }: PropsMusicas) {
+function PainelMusicas({ termo, genero, rotulos, rotuloGenero, aoLimparBusca, aoLimparGenero }: PropsMusicas) {
   const [situacao, setSituacao] = useState<Situacao>('carregando')
   const [erro, setErro] = useState('')
   const [publicadas, setPublicadas] = useState<SecaoPublicadas>({ itens: [], pagina: 0, totalPaginas: 0 })
@@ -257,7 +275,7 @@ function PainelMusicas({ termo, genero, rotulos, rotuloGenero }: PropsMusicas) {
       })
   }, [filtros, populares.pagina])
 
-  if (situacao === 'carregando') return <Carregando />
+  if (situacao === 'carregando') return <EsqueletoMusicas rotulo="Buscando músicas…" />
   if (situacao === 'erro') {
     return (
       <p className={estilos.erro} role="alert">
@@ -269,14 +287,41 @@ function PainelMusicas({ termo, genero, rotulos, rotuloGenero }: PropsMusicas) {
   const semResultado = publicadas.itens.length === 0 && populares.itens.length === 0 && !externoIndisponivel
   const buscando = termo !== '' || genero !== null
   if (semResultado) {
+    if (!buscando) {
+      return (
+        <EstadoVazio
+          titulo="Nenhuma música ainda"
+          texto="Quando alguém publicar uma música, ela aparece aqui."
+          acao={
+            <Link to="/publicar" className={estilos.primario}>
+              Publicar música
+            </Link>
+          }
+        />
+      )
+    }
     const alvo = termo ? `“${termo}”` : (rotuloGenero ?? 'este gênero')
     return (
       <EstadoVazio
-        titulo="Nada por aqui"
+        titulo={`Nada encontrado para ${alvo}`}
         texto={
-          buscando
-            ? `Nada encontrado para ${alvo}. Tente outro nome ou outro gênero.`
-            : 'Ainda não há músicas para mostrar. Publique a primeira ou busque por um nome.'
+          termo && genero
+            ? `Tente outro nome ou tire o filtro de ${rotuloGenero ?? 'gênero'}.`
+            : 'Tente outro nome ou outro gênero.'
+        }
+        acao={
+          <>
+            {termo && (
+              <button type="button" className={estilos.mais} onClick={aoLimparBusca}>
+                Limpar busca
+              </button>
+            )}
+            {genero && (
+              <button type="button" className={estilos.mais} onClick={aoLimparGenero}>
+                Tirar filtro de {rotuloGenero ?? 'gênero'}
+              </button>
+            )}
+          </>
         }
       />
     )
@@ -294,7 +339,16 @@ function PainelMusicas({ termo, genero, rotulos, rotuloGenero }: PropsMusicas) {
         <ListaMusicas
           musicas={publicadas.itens}
           rotulos={rotulos}
-          vazio={<p className={estilos.dica}>Nenhuma música publicada aqui bate com a busca.</p>}
+          vazio={
+            <div className={estilos.semPublicadas}>
+              <p className={estilos.dica}>
+                {buscando ? 'Nenhuma música publicada aqui bate com a busca.' : 'Ainda não há músicas publicadas aqui.'}
+              </p>
+              <Link to="/publicar" className={estilos.link}>
+                Publicar música
+              </Link>
+            </div>
+          }
         />
         {temMaisPublicadas && (
           <button type="button" className={estilos.mais} onClick={carregarMaisPublicadas} disabled={maisPublicadas}>
@@ -338,7 +392,7 @@ function PainelMusicas({ termo, genero, rotulos, rotuloGenero }: PropsMusicas) {
   )
 }
 
-function PainelPlaylists({ termo }: { termo: string }) {
+function PainelPlaylists({ termo, aoLimparBusca }: { termo: string; aoLimparBusca: () => void }) {
   const [situacao, setSituacao] = useState<Situacao>('carregando')
   const [erro, setErro] = useState('')
   const [itens, setItens] = useState<PlaylistResumo[]>([])
@@ -393,7 +447,27 @@ function PainelPlaylists({ termo }: { termo: string }) {
     )
   }
   if (itens.length === 0) {
-    return <EstadoVazio titulo="Nada por aqui" texto="Nenhuma playlist pública com esse nome." />
+    return termo ? (
+      <EstadoVazio
+        titulo={`Nenhuma playlist chamada “${termo}”`}
+        texto="A busca mostra só playlists públicas. Tente outro nome."
+        acao={
+          <button type="button" className={estilos.mais} onClick={aoLimparBusca}>
+            Limpar busca
+          </button>
+        }
+      />
+    ) : (
+      <EstadoVazio
+        titulo="Nenhuma playlist pública ainda"
+        texto="Crie uma playlist e deixe-a pública para que outras pessoas a encontrem aqui."
+        acao={
+          <Link to="/playlists" className={estilos.primario}>
+            Criar playlist
+          </Link>
+        }
+      />
+    )
   }
 
   return (

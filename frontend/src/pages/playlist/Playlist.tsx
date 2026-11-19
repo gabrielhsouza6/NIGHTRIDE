@@ -8,7 +8,7 @@ import Campo from '../../components/Campo'
 import Carregando from '../../components/Carregando'
 import EstadoVazio from '../../components/EstadoVazio'
 import LinhaParadas from '../../components/LinhaParadas'
-import { useLetreiro } from '../../components/letreiroContexto'
+import { useTituloPagina } from '../../components/tituloPagina'
 import estilosPagina from '../../components/Pagina.module.css'
 import { usePlayer } from '../../player/PlayerContext'
 import estilos from './Playlist.module.css'
@@ -31,10 +31,7 @@ export default function Playlist() {
   const { id: idParam } = useParams()
   const id = Number(idParam)
   const [situacao, setSituacao] = useState<Situacao>({ tipo: 'carregando' })
-  useLetreiro(
-    situacao.tipo === 'ok' ? `LINHA ${situacao.playlist.id}` : 'PLAYLIST',
-    situacao.tipo === 'ok' ? situacao.playlist.nome : 'Playlist',
-  )
+  useTituloPagina(situacao.tipo === 'ok' ? situacao.playlist.nome : 'Playlist')
 
   useEffect(() => {
     if (!Number.isInteger(id) || id <= 0) {
@@ -331,7 +328,18 @@ function Detalhe({ inicial }: { inicial: PlaylistDetalhe }) {
       </p>
 
       {itens.length === 0 ? (
-        <p className={estilos.vazia}>Playlist vazia. Use “Adicionar à playlist” em qualquer música.</p>
+        dono ? (
+          <EstadoVazio
+            texto="Playlist vazia. Use “Adicionar à playlist” em qualquer música."
+            acao={
+              <Link to="/buscar" className={estilos.secundario}>
+                Buscar músicas
+              </Link>
+            }
+          />
+        ) : (
+          <EstadoVazio texto="Esta playlist ainda não tem músicas." />
+        )
       ) : (
         <LinhaParadas
           itens={itens}

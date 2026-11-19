@@ -48,7 +48,7 @@
 
 .titulo {
   margin: 0;
-  font-size: 2.25rem;
+  font-size: var(--tam-titulo-1-compacto);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.02em;
@@ -59,7 +59,7 @@
 /* Cresce com a largura da tela, sem passar do teto do tema: a coluna do título é estreita a ~800px. */
 @media (min-width: 720px) {
   .titulo {
-    font-size: clamp(2.25rem, 1rem + 4vw, var(--tam-titulo-1));
+    font-size: clamp(var(--tam-titulo-1-compacto), 1rem + 4vw, var(--tam-titulo-1));
   }
 }
 
@@ -86,49 +86,12 @@
   margin-top: var(--esp-lg);
 }
 
-.primario,
-.secundario {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--esp-sm);
-  box-sizing: border-box;
-  min-height: 44px;
-  padding: 10px 20px;
-  border-radius: var(--raio-sm);
-  font: inherit;
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
-}
-
 .primario {
-  background: var(--cor-texto);
-  color: var(--cor-noite);
-  border: 1px solid var(--cor-texto);
-}
-
-.primario:hover {
-  background: color-mix(in srgb, var(--cor-texto) 85%, var(--cor-noite));
-}
-
-.primario:active {
-  background: var(--cor-texto-sub);
+  composes: primario from '../../components/Controles.module.css';
 }
 
 .secundario {
-  background: none;
-  color: var(--cor-texto);
-  border: 1px solid var(--cor-borda);
-}
-
-.secundario:hover {
-  border-color: var(--cor-texto-sub);
-}
-
-.secundario:active {
-  background: var(--cor-borda);
+  composes: secundario from '../../components/Controles.module.css';
 }
 
 .credito {
@@ -175,11 +138,5 @@
 }
 
 .erro {
-  margin: 0;
-  padding: 12px 14px;
-  border: 1px solid var(--cor-erro);
-  border-radius: var(--raio-sm);
-  color: var(--cor-erro);
-  font-size: var(--tam-pequeno);
-  font-weight: 600;
+  composes: alerta from '../../components/Controles.module.css';
 }

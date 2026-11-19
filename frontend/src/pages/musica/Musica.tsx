@@ -8,7 +8,7 @@ import BotaoFavorito from '../../components/BotaoFavorito'
 import Carregando from '../../components/Carregando'
 import DialogoAdicionarPlaylist from '../../components/DialogoAdicionarPlaylist'
 import EstadoVazio from '../../components/EstadoVazio'
-import { useLetreiro } from '../../components/letreiroContexto'
+import { useTituloPagina } from '../../components/tituloPagina'
 import estilosPagina from '../../components/Pagina.module.css'
 import { useAuth } from '../../auth/AuthContext'
 import { usePlayer } from '../../player/PlayerContext'
@@ -55,7 +55,7 @@ export default function Musica() {
   const id = Number(idParam)
   const [situacao, setSituacao] = useState<Situacao>({ tipo: 'carregando' })
   const titulo = situacao.tipo === 'ok' ? situacao.musica.titulo : 'Música'
-  useLetreiro('MÚSICA', titulo)
+  useTituloPagina(titulo)
 
   useEffect(() => {
     if (!Number.isInteger(id) || id <= 0) {

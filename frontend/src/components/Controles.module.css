@@ -1,0 +1,123 @@
+/* Controles compartilhados. As telas usam `composes` para herdar daqui e só acrescentam posição.
+   Todo botão tem a mesma altura (--alt-controle), o mesmo recuo e a mesma borda de 1px,
+   para primário e secundário ficarem alinhados lado a lado. */
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-sm);
+  box-sizing: border-box;
+  min-height: var(--alt-controle);
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: var(--raio-sm);
+  font: inherit;
+  font-size: var(--tam-corpo);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out;
+}
+
+.botao:disabled,
+.botao[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Claro sobre a noite: a ação principal da tela. Âmbar fica reservado ao que está tocando. */
+.primario {
+  composes: botao;
+  background: var(--cor-texto);
+  color: var(--cor-noite);
+  border-color: var(--cor-texto);
+}
+
+.primario:hover:not(:disabled, [aria-disabled='true']) {
+  background: color-mix(in srgb, var(--cor-texto) 85%, var(--cor-noite));
+}
+
+.primario:active:not(:disabled, [aria-disabled='true']) {
+  background: var(--cor-texto-sub);
+}
+
+.secundario {
+  composes: botao;
+  background: none;
+  color: var(--cor-texto);
+  border-color: var(--cor-borda);
+}
+
+.secundario:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--cor-superficie);
+  border-color: var(--cor-texto-sub);
+}
+
+.secundario:active:not(:disabled, [aria-disabled='true']) {
+  background: var(--cor-borda);
+}
+
+.perigo {
+  composes: botao;
+  background: none;
+  color: var(--cor-erro);
+  border-color: color-mix(in srgb, var(--cor-erro) 55%, var(--cor-borda));
+}
+
+.perigo:hover:not(:disabled, [aria-disabled='true']) {
+  background: color-mix(in srgb, var(--cor-erro) 10%, transparent);
+  border-color: var(--cor-erro);
+}
+
+.perigo:active:not(:disabled, [aria-disabled='true']) {
+  background: color-mix(in srgb, var(--cor-erro) 18%, transparent);
+}
+
+.perigoCheio {
+  composes: botao;
+  background: var(--cor-erro);
+  color: var(--cor-noite);
+  border-color: var(--cor-erro);
+}
+
+.perigoCheio:hover:not(:disabled, [aria-disabled='true']) {
+  background: color-mix(in srgb, var(--cor-erro) 85%, var(--cor-texto));
+}
+
+/* Link de texto com área de toque de botão: para ações que levam a outra tela. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alt-controle);
+  color: var(--cor-texto);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--cor-texto-sub);
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition: text-decoration-color 0.15s ease-out;
+}
+
+.link:hover {
+  text-decoration-color: var(--cor-texto);
+}
+
+.link:active {
+  color: var(--cor-texto-sub);
+}
+
+/* Caixa de erro: borda e texto `erro`, sempre com a frase explicando. */
+.alerta {
+  box-sizing: border-box;
+  max-width: 70ch;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--cor-erro);
+  border-radius: var(--raio-sm);
+  color: var(--cor-erro);
+  font-size: var(--tam-pequeno);
+  font-weight: 600;
+}

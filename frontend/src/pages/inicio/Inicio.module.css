@@ -24,49 +24,19 @@
 }
 
 .tituloSecao {
-  margin: 0;
-  font-size: var(--tam-titulo-3);
-  font-weight: 700;
-  line-height: 1.3;
-  text-wrap: balance;
-}
-
-.texto {
-  margin: 0;
-  max-width: 70ch;
-  color: var(--cor-texto-sub);
+  composes: tituloSecao from '../../components/Pagina.module.css';
 }
 
 .link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--cor-texto);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-color: var(--cor-texto-sub);
-  transition: text-decoration-color 0.15s ease-out;
+  composes: link from '../../components/Controles.module.css';
 }
 
-.link:hover {
-  text-decoration-color: var(--cor-texto);
-}
-
-.link:active {
-  color: var(--cor-texto-sub);
+.primario {
+  composes: primario from '../../components/Controles.module.css';
 }
 
 .primeiro {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--esp-sm);
-  max-width: 70ch;
   margin-top: var(--esp-xl);
-  padding: var(--esp-lg);
-  background: var(--cor-superficie);
-  border-radius: var(--raio-md);
 }
 
 .playlists {
@@ -112,17 +82,11 @@
 }
 
 .erro {
+  composes: alerta from '../../components/Controles.module.css';
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--esp-sm) var(--esp-md);
-  max-width: 70ch;
-  padding: 12px 14px;
-  border: 1px solid var(--cor-erro);
-  border-radius: var(--raio-sm);
-  color: var(--cor-erro);
-  font-size: var(--tam-pequeno);
-  font-weight: 600;
 }
 
 .erro p {
@@ -130,23 +94,5 @@
 }
 
 .repetir {
-  min-height: 44px;
-  padding: 0 var(--esp-lg);
-  background: none;
-  color: var(--cor-texto);
-  border: 1px solid var(--cor-borda);
-  border-radius: var(--raio-sm);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
-}
-
-.repetir:hover {
-  background: var(--cor-superficie);
-  border-color: var(--cor-texto-sub);
-}
-
-.repetir:active {
-  background: var(--cor-borda);
+  composes: secundario from '../../components/Controles.module.css';
 }

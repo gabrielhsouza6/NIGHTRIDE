@@ -11,3 +11,12 @@
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
+
+/* Título de seção dentro da tela (titulo-3). Todas as telas usam este. */
+.tituloSecao {
+  margin: 0;
+  font-size: var(--tam-titulo-3);
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}

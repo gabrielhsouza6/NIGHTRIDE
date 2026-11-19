@@ -16,7 +16,7 @@ import Campo from '../../components/Campo'
 import campoEstilos from '../../components/Campo.module.css'
 import Carregando from '../../components/Carregando'
 import EstadoVazio from '../../components/EstadoVazio'
-import { useLetreiro } from '../../components/letreiroContexto'
+import { useTituloPagina } from '../../components/tituloPagina'
 import paginaEstilos from '../../components/Pagina.module.css'
 import { lerDuracao } from './lerDuracao'
 import estilos from './Publicar.module.css'
@@ -49,7 +49,7 @@ export default function Publicar() {
   const [carga, setCarga] = useState<Carga>({ tipo: 'carregando' })
   const [tentativa, setTentativa] = useState(0)
   const titulo = carga.tipo === 'ok' && carga.detalhe ? carga.detalhe.titulo : 'Editar música'
-  useLetreiro(editando ? 'EDITAR' : 'PUBLICAR', editando ? titulo : 'Publicar música')
+  useTituloPagina(editando ? titulo : 'Publicar música')
 
   useEffect(() => {
     if (editando && (!Number.isInteger(id) || id <= 0)) {

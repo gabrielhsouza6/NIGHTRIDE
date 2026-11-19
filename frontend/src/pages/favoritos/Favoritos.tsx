@@ -1,12 +1,13 @@
 import { Play } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { ErroApi } from '../../api/cliente'
 import { listarFavoritas } from '../../api/favoritos'
 import type { MusicaResumo } from '../../api/tipos'
 import Carregando from '../../components/Carregando'
 import EstadoVazio from '../../components/EstadoVazio'
 import ListaMusicas from '../../components/ListaMusicas'
-import { useLetreiro } from '../../components/letreiroContexto'
+import { useTituloPagina } from '../../components/tituloPagina'
 import estilosPagina from '../../components/Pagina.module.css'
 import { usePlayer } from '../../player/PlayerContext'
 import estilos from './Favoritos.module.css'
@@ -14,7 +15,7 @@ import estilos from './Favoritos.module.css'
 type Situacao = 'carregando' | 'ok' | 'erro'
 
 export default function Favoritos() {
-  useLetreiro('FAVORITAS', 'Músicas favoritas')
+  useTituloPagina('Músicas favoritas')
   const { tocar } = usePlayer()
   const [situacao, setSituacao] = useState<Situacao>('carregando')
   const [musicas, setMusicas] = useState<MusicaResumo[]>([])
@@ -89,8 +90,13 @@ export default function Favoritos() {
             musicas={musicas}
             vazio={
               <EstadoVazio
-                titulo="Nenhuma favorita ainda."
+                titulo="Nenhuma favorita ainda"
                 texto="Toque no coração de uma música para guardá-la aqui."
+                acao={
+                  <Link to="/buscar" className={estilos.primario}>
+                    Buscar músicas
+                  </Link>
+                }
               />
             }
           />

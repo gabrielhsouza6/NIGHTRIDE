@@ -94,7 +94,7 @@ describe('Inicio', () => {
     vi.mocked(buscarMusicas).mockResolvedValue(busca())
     abrir()
 
-    expect(await screen.findByText('Comece buscando uma música.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Comece buscando uma música' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Buscar músicas' })).toHaveAttribute('href', '/buscar')
   })
 
@@ -105,6 +105,6 @@ describe('Inicio', () => {
     abrir()
 
     await waitFor(() => expect(screen.getByText('Não foi possível carregar.')).toBeInTheDocument())
-    expect(screen.queryByText('Comece buscando uma música.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Comece buscando uma música' })).not.toBeInTheDocument()
   })
 })

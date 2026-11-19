@@ -1,6 +1,7 @@
 import { Heart, House, ListMusic, LogIn, LogOut, Search, Upload, type LucideIcon } from 'lucide-react'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
+import Placa from './Placa'
 import estilos from './Navegacao.module.css'
 
 const ITENS: { para: string; rotulo: string; Icone: LucideIcon }[] = [
@@ -27,6 +28,7 @@ export default function Navegacao() {
 
   return (
     <nav className={estilos.navegacao} aria-label="Principal">
+      <Placa className={estilos.placa} />
       <ul className={estilos.lista}>
         {usuario ? (
           <>

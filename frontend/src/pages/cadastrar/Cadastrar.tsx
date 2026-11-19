@@ -4,14 +4,15 @@ import { ErroApi } from '../../api/cliente'
 import { ContaCriadaSemLogin, useAuth } from '../../auth/AuthContext'
 import { destinoDepoisDeEntrar } from '../../auth/voltar'
 import Campo from '../../components/Campo'
-import { useLetreiro } from '../../components/letreiroContexto'
+import { useTituloPagina } from '../../components/tituloPagina'
+import Placa from '../../components/Placa'
 import estilos from './Cadastrar.module.css'
 
 const CAMPOS = ['nomeExibicao', 'username', 'email', 'senha'] as const
 type NomeCampo = (typeof CAMPOS)[number]
 
 export default function Cadastrar() {
-  useLetreiro('BEM-VINDO', 'CRIAR CONTA')
+  useTituloPagina('Criar conta')
   const { usuario, cadastrar } = useAuth()
   const [params] = useSearchParams()
   const voltar = params.get('voltar')
@@ -89,6 +90,7 @@ export default function Cadastrar() {
 
   return (
     <main className={estilos.pagina}>
+      <Placa className={estilos.placa} />
       <form ref={formRef} className={estilos.formulario} onSubmit={enviar} noValidate aria-busy={enviando}>
         <h1 className={estilos.titulo}>Criar conta</h1>
         {erro && (

@@ -1,9 +1,18 @@
 .pagina {
-  min-height: calc(100dvh - var(--alt-letreiro, 0px));
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-lg);
+  min-height: 100dvh;
   padding: var(--esp-lg) var(--esp-md);
   box-sizing: border-box;
+}
+
+/* Mesma largura do formulário, para a placa e o cartão formarem uma coluna só. */
+.placa {
+  align-self: center;
+  width: min(100%, 400px);
 }
 
 .formulario {
@@ -37,40 +46,12 @@
 }
 
 .alerta {
-  margin: 0;
-  padding: 12px 14px;
-  border: 1px solid var(--cor-erro);
-  border-radius: var(--raio-sm);
-  color: var(--cor-erro);
-  font-size: var(--tam-pequeno);
-  font-weight: 600;
+  composes: alerta from '../../components/Controles.module.css';
 }
 
 .primario {
+  composes: primario from '../../components/Controles.module.css';
   margin-top: var(--esp-sm);
-  padding: 12px 20px;
-  min-height: 44px;
-  background: var(--cor-texto);
-  color: var(--cor-noite);
-  border: 0;
-  border-radius: var(--raio-sm);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.15s ease-out;
-}
-
-.primario:hover:not([aria-disabled='true']) {
-  background: color-mix(in srgb, var(--cor-texto) 85%, var(--cor-noite));
-}
-
-.primario:active:not([aria-disabled='true']) {
-  background: var(--cor-texto-sub);
-}
-
-.primario[aria-disabled='true'] {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .troca {
