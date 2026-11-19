@@ -1,0 +1,28 @@
+.pagina {
+  composes: pagina from '../entrar/Entrar.module.css';
+}
+
+.formulario {
+  composes: formulario from '../entrar/Entrar.module.css';
+  max-width: 440px;
+}
+
+.titulo {
+  composes: titulo from '../entrar/Entrar.module.css';
+}
+
+.alerta {
+  composes: alerta from '../entrar/Entrar.module.css';
+}
+
+.aviso {
+  composes: aviso from '../entrar/Entrar.module.css';
+}
+
+.primario {
+  composes: primario from '../entrar/Entrar.module.css';
+}
+
+.troca {
+  composes: troca from '../entrar/Entrar.module.css';
+}

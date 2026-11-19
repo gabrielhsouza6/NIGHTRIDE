@@ -1,0 +1,5 @@
+{"headers":{"status":"success","code":0,"error_message":"","results_count":2,"results_fullcount":45},
+"results":[
+{"id":"123","name":"Mar Aberto","artist_name":"Banda Azul","duration":215,"audio":"https://audio.example/123.mp3","audiodownload":"https://audio.example/dl/123.mp3","audiodownload_allowed":true,"image":"https://img.example/123.jpg","license_ccurl":"https://creativecommons.org/licenses/by-nc-sa/3.0/","musicinfo":{"tags":{"genres":["rock"]}}},
+{"id":"456","name":"Sem Capa","artist_name":"Solo","duration":98,"audio":"https://audio.example/456.mp3","audiodownload":"","audiodownload_allowed":false,"image":"","license_ccurl":"","musicinfo":{"tags":{"genres":[]}}}
+]}

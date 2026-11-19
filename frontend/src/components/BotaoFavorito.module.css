@@ -1,0 +1,53 @@
+.botao {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--cor-texto-sub);
+  border: 0;
+  border-radius: var(--raio-pill);
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, color 0.15s ease-out;
+}
+
+.botao:hover {
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+}
+
+.botao:active {
+  background: var(--cor-borda);
+}
+
+.botao[aria-pressed='true'] {
+  color: var(--cor-texto);
+}
+
+/* Aviso acima do coração, alinhado à direita; some sozinho depois de alguns segundos. */
+.caixa {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.aviso {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  z-index: 3;
+  width: max-content;
+  max-width: 180px;
+}
+
+.visivel {
+  padding: var(--esp-sm) var(--esp-md);
+  background: var(--cor-painel);
+  color: var(--cor-erro);
+  border: 1px solid var(--cor-erro);
+  border-radius: var(--raio-sm);
+  font-size: var(--tam-pequeno);
+  line-height: 1.3;
+}

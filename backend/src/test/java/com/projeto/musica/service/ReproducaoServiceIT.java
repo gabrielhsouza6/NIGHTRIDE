@@ -1,0 +1,113 @@
+package com.projeto.musica.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.projeto.musica.dto.MusicaResumo;
+import com.projeto.musica.dto.Pagina;
+import com.projeto.musica.model.Genero;
+import com.projeto.musica.model.Musica;
+import com.projeto.musica.model.Origem;
+import com.projeto.musica.model.Usuario;
+import com.projeto.musica.repository.FavoritoRepository;
+import com.projeto.musica.repository.MusicaRepository;
+import com.projeto.musica.repository.ReproducaoRepository;
+import com.projeto.musica.repository.UsuarioRepository;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class ReproducaoServiceIT {
+
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    ReproducaoService servico;
+    @Autowired
+    ReproducaoRepository reproducoes;
+    @Autowired
+    MusicaRepository musicas;
+    @Autowired
+    UsuarioRepository usuarios;
+    @Autowired
+    FavoritoRepository favoritos;
+    @Autowired
+    TokenService tokens;
+
+    @BeforeEach
+    void limpar() {
+        favoritos.deleteAll();
+        reproducoes.deleteAll();
+    }
+
+    private Usuario usuario() {
+        Usuario u = new Usuario();
+        u.setUsername("rep" + System.nanoTime());
+        u.setEmail(u.getUsername() + "@x.com");
+        u.setSenhaHash("x");
+        u.setNomeExibicao("Rep");
+        return usuarios.save(u);
+    }
+
+    private Musica musica(String titulo) {
+        Musica m = new Musica();
+        m.setOrigem(Origem.PUBLICADA);
+        m.setTitulo(titulo);
+        m.setArtista("Artista");
+        m.setGenero(Genero.POP);
+        return musicas.save(m);
+    }
+
+    @Test
+    void registrarSemTokenDa401() throws Exception {
+        Musica m = musica("A");
+        mvc.perform(post("/api/musicas/" + m.getId() + "/reproducoes")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void registrarComTokenCria201EUmaReproducao() throws Exception {
+        Usuario u = usuario();
+        Musica m = musica("A");
+        mvc.perform(post("/api/musicas/" + m.getId() + "/reproducoes")
+                        .header("Authorization", "Bearer " + tokens.gerar(u).token()))
+                .andExpect(status().isCreated());
+        assertEquals(1, reproducoes.count());
+    }
+
+    @Test
+    void registrarMusicaInexistenteDa404() throws Exception {
+        Usuario u = usuario();
+        mvc.perform(post("/api/musicas/999999/reproducoes")
+                        .header("Authorization", "Bearer " + tokens.gerar(u).token()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void historicoTemUmaEntradaPorMusicaPelaMaisRecente() throws Exception {
+        Usuario u = usuario();
+        Musica a = musica("A");
+        Musica b = musica("B");
+        servico.registrar(u.getId(), a.getId());
+        Thread.sleep(5);
+        servico.registrar(u.getId(), b.getId());
+        Thread.sleep(5);
+        servico.registrar(u.getId(), a.getId());
+        Pagina<MusicaResumo> h = servico.historico(u.getId(), 0);
+        assertEquals(List.of(a.getId(), b.getId()), h.conteudo().stream().map(MusicaResumo::id).toList());
+        assertEquals(2, h.totalItens());
+
+        mvc.perform(get("/api/historico").header("Authorization", "Bearer " + tokens.gerar(u).token()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo[0].id").value(a.getId()))
+                .andExpect(jsonPath("$.conteudo[0].favorita").value(false));
+    }
+}

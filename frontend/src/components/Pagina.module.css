@@ -1,0 +1,13 @@
+/* Moldura das telas dentro do Layout: as margens laterais vêm do Layout. */
+.pagina {
+  padding: var(--esp-lg) var(--margem-lateral);
+}
+
+.titulo {
+  margin: 0;
+  font-size: var(--tam-titulo-2);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}

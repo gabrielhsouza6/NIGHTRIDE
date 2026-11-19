@@ -1,0 +1,185 @@
+.topo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--esp-lg);
+  align-items: end;
+}
+
+@media (min-width: 720px) {
+  .topo {
+    grid-template-columns: minmax(240px, 360px) minmax(0, 1fr);
+    gap: var(--esp-xl);
+  }
+}
+
+.capaCaixa {
+  width: min(100%, 360px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+}
+
+.capa {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.iniciais {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-titulo-1);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* Cresce com a largura da tela, sem passar do teto do tema: a coluna do título é estreita a ~800px. */
+@media (min-width: 720px) {
+  .titulo {
+    font-size: clamp(2.25rem, 1rem + 4vw, var(--tam-titulo-1));
+  }
+}
+
+.artista {
+  margin: var(--esp-sm) 0 0;
+  font-size: var(--tam-titulo-3);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  margin: var(--esp-xs) 0 0;
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+  font-weight: 600;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-sm) var(--esp-md);
+  margin-top: var(--esp-lg);
+}
+
+.primario,
+.secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-sm);
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: var(--raio-sm);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
+}
+
+.primario {
+  background: var(--cor-texto);
+  color: var(--cor-noite);
+  border: 1px solid var(--cor-texto);
+}
+
+.primario:hover {
+  background: color-mix(in srgb, var(--cor-texto) 85%, var(--cor-noite));
+}
+
+.primario:active {
+  background: var(--cor-texto-sub);
+}
+
+.secundario {
+  background: none;
+  color: var(--cor-texto);
+  border: 1px solid var(--cor-borda);
+}
+
+.secundario:hover {
+  border-color: var(--cor-texto-sub);
+}
+
+.secundario:active {
+  background: var(--cor-borda);
+}
+
+.credito {
+  max-width: 60ch;
+  margin: var(--esp-lg) 0 0;
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+}
+
+.linkLicenca {
+  color: var(--cor-texto);
+  text-underline-offset: 3px;
+}
+
+.linkLicenca:hover {
+  text-decoration-thickness: 2px;
+}
+
+.letraSecao {
+  margin-top: var(--esp-xxl);
+}
+
+.tituloSecao {
+  margin: 0 0 var(--esp-md);
+  padding-bottom: var(--esp-sm);
+  border-bottom: 1px solid var(--cor-borda);
+  font-size: var(--tam-pequeno);
+  font-weight: 600;
+  color: var(--cor-texto-sub);
+}
+
+.letra {
+  max-width: 34em;
+  margin: 0;
+  font-size: var(--tam-letra);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.semLetra {
+  margin: 0;
+  color: var(--cor-texto-sub);
+}
+
+.erro {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--cor-erro);
+  border-radius: var(--raio-sm);
+  color: var(--cor-erro);
+  font-size: var(--tam-pequeno);
+  font-weight: 600;
+}

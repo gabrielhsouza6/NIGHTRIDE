@@ -1,0 +1,123 @@
+// Espelho dos records de backend/.../dto (ciclo 1). Instant vira string ISO-8601.
+
+export type Genero =
+  | 'POP' | 'ROCK' | 'ELETRONICA' | 'HIPHOP' | 'JAZZ' | 'CLASSICA' | 'FOLK'
+  | 'METAL' | 'REGGAE' | 'BLUES' | 'SOUL' | 'LATINA' | 'AMBIENTE'
+  | 'TRILHA_SONORA' | 'OUTRO'
+
+export type Origem = 'PUBLICADA' | 'JAMENDO'
+
+export type Instrumento =
+  | 'VIOLAO' | 'GUITARRA' | 'BAIXO' | 'TECLADO' | 'PIANO' | 'BATERIA'
+  | 'VOZ' | 'UKULELE' | 'CAVAQUINHO' | 'SAXOFONE' | 'FLAUTA' | 'VIOLINO'
+
+export type LetraOrigem = 'PUBLICADOR' | 'LRCLIB'
+
+export interface UsuarioResponse {
+  id: number
+  username: string
+  nomeExibicao: string
+  instrumentoPrincipal: Instrumento | null
+}
+
+export interface LoginResponse {
+  token: string
+  expiraEm: string
+  usuario: UsuarioResponse
+}
+
+export interface MusicaResumo {
+  id: number
+  titulo: string
+  artista: string
+  genero: Genero
+  duracaoSegundos: number | null
+  capaUrl: string | null
+  origem: Origem
+  favorita: boolean | null
+}
+
+export interface Pagina<T> {
+  conteudo: T[]
+  pagina: number
+  totalPaginas: number
+  totalItens: number
+}
+
+export interface SecaoJamendo {
+  itens: MusicaResumo[]
+  pagina: number
+  temMais: boolean
+}
+
+export interface BuscaResponse {
+  publicadas: Pagina<MusicaResumo>
+  jamendo: SecaoJamendo
+  externoIndisponivel: boolean
+}
+
+export interface OpcaoResponse {
+  valor: string
+  rotulo: string
+}
+
+export interface PublicadorResumo {
+  username: string
+  nomeExibicao: string
+}
+
+export interface MusicaDetalhe {
+  id: number
+  titulo: string
+  artista: string
+  genero: Genero
+  duracaoSegundos: number | null
+  capaUrl: string | null
+  origem: Origem
+  favorita: boolean | null
+  publicador: PublicadorResumo | null
+  licencaUrl: string | null
+  licencaNome: string | null
+  permiteDownload: boolean
+  podeBaixar: boolean
+  temCapa: boolean
+  temVideo: boolean
+  temLetra: boolean | null
+  souPublicador: boolean
+}
+
+export interface LetraResponse {
+  letra: string | null
+  origem: LetraOrigem | null
+}
+
+export interface PlaylistResumo {
+  id: number
+  nome: string
+  publica: boolean
+  donoUsername: string
+  totalMusicas: number
+}
+
+export interface PlaylistItemResponse {
+  itemId: number
+  posicao: number
+  musica: MusicaResumo
+}
+
+export interface PlaylistDetalhe {
+  id: number
+  nome: string
+  descricao: string | null
+  publica: boolean
+  dono: PublicadorResumo
+  souDono: boolean
+  itens: PlaylistItemResponse[]
+}
+
+export interface ErroResponse {
+  status: number
+  erro: string
+  mensagem: string
+  campos: Record<string, string> | null
+}

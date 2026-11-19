@@ -1,0 +1,18 @@
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--esp-lg) var(--esp-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .grade {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  }
+}

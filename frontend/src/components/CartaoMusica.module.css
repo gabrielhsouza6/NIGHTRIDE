@@ -1,0 +1,162 @@
+.cartao {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-sm);
+  min-width: 0;
+}
+
+.capaCaixa {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+}
+
+.capa {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.iniciais {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-titulo-2);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* Fica acima do link esticado do título. Aparece no hover e no foco; sem hover (toque) fica sempre visível. */
+.tocar {
+  position: absolute;
+  right: var(--esp-sm);
+  bottom: var(--esp-sm);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  background: var(--cor-painel);
+  color: var(--cor-texto);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-pill);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.15s ease-out, transform 0.15s ease-out, background-color 0.15s ease-out;
+}
+
+.cartao:hover .tocar,
+.cartao:focus-within .tocar,
+.tocar:focus-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: none) {
+  .tocar {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.tocar:hover {
+  background: var(--cor-superficie);
+}
+
+.tocar:active {
+  background: var(--cor-borda);
+}
+
+.rodape {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--esp-xs);
+}
+
+.textos {
+  min-width: 0;
+}
+
+.titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-xs);
+  margin: 0;
+  font-size: var(--tam-corpo);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Âmbar só na música atual; o equalizador repete a informação quando está tocando. */
+.ativo {
+  color: var(--cor-led);
+}
+
+.equalizador {
+  flex: none;
+}
+
+.link {
+  min-width: 0;
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Link esticado: o cartão inteiro leva à página da música. */
+.link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.cartao:has(.link:focus-visible) .capaCaixa {
+  outline: 3px solid var(--cor-led);
+  outline-offset: 3px;
+}
+
+.artista,
+.genero {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--tam-pequeno);
+  line-height: 1.35;
+}
+
+.artista {
+  color: var(--cor-texto);
+}
+
+.genero {
+  color: var(--cor-texto-sub);
+}
+
+/* O coração fica acima do link esticado. */
+.rodape > button {
+  position: relative;
+  z-index: 2;
+}

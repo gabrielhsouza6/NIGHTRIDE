@@ -1,0 +1,85 @@
+import { requisitar } from './cliente'
+import type { BuscaResponse, Genero, LetraResponse, MusicaDetalhe, MusicaResumo, OpcaoResponse, Pagina } from './tipos'
+
+/** Endereço do áudio (público, aceita Range). O <audio> chama direto, sem passar por requisitar. */
+export function urlAudio(id: number): string {
+  return `/api/musicas/${id}/audio`
+}
+
+/** capaUrl já vem do backend como caminho do app (ex.: /api/musicas/7/capa) ou nulo. */
+export function urlCapa(musica: { capaUrl: string | null }): string | null {
+  return musica.capaUrl
+}
+
+/** Registra uma reprodução (exige sessão). O backend responde 201 sem corpo. */
+export async function registrarReproducao(id: number): Promise<void> {
+  await requisitar<void>(`/musicas/${id}/reproducoes`, { metodo: 'POST' })
+}
+
+export type ParametrosBusca = {
+  q: string
+  genero?: Genero
+  page?: number
+  paginaJamendo?: number
+}
+
+/** Busca nas duas seções (publicadas aqui e Jamendo). Parâmetros vazios ficam fora da consulta. */
+export function buscarMusicas(p: ParametrosBusca): Promise<BuscaResponse> {
+  const params = new URLSearchParams()
+  if (p.q) params.set('q', p.q)
+  if (p.genero) params.set('genero', p.genero)
+  if (p.page) params.set('page', String(p.page))
+  if (p.paginaJamendo) params.set('paginaJamendo', String(p.paginaJamendo))
+  const consulta = params.toString()
+  return requisitar<BuscaResponse>(`/musicas/busca${consulta ? `?${consulta}` : ''}`)
+}
+
+/** Últimas músicas ouvidas pelo usuário, uma por música, da mais nova para a mais antiga. */
+export function historico(page = 0): Promise<Pagina<MusicaResumo>> {
+  return requisitar<Pagina<MusicaResumo>>(`/historico?page=${page}`)
+}
+
+export function listarGeneros(): Promise<OpcaoResponse[]> {
+  return requisitar<OpcaoResponse[]>('/generos')
+}
+
+export function obterMusica(id: number): Promise<MusicaDetalhe> {
+  return requisitar<MusicaDetalhe>(`/musicas/${id}`, { publico: true })
+}
+
+/** Responde 200 com letra e origem nulas quando a música não tem letra; 404 só se a música não existe. */
+export function obterLetra(id: number): Promise<LetraResponse> {
+  return requisitar<LetraResponse>(`/musicas/${id}/letra`, { publico: true })
+}
+
+export type DadosMusica = {
+  titulo: string
+  artista?: string
+  genero: Genero
+  letra?: string
+  permiteDownload: boolean
+  duracaoSegundos: number
+  removerCapa: boolean
+}
+
+function montarFormulario(dados: DadosMusica, audio?: File, capa?: File): FormData {
+  const form = new FormData()
+  form.append('dados', new Blob([JSON.stringify(dados)], { type: 'application/json' }))
+  if (audio) form.append('audio', audio)
+  if (capa) form.append('capa', capa)
+  return form
+}
+
+/** Publica uma música (multipart: dados + audio + capa opcional). Responde 201 com o detalhe. */
+export function publicarMusica(dados: DadosMusica, audio: File, capa?: File): Promise<MusicaDetalhe> {
+  return requisitar<MusicaDetalhe>('/musicas', { metodo: 'POST', formData: montarFormulario(dados, audio, capa) })
+}
+
+/** Edita uma música do próprio usuário; áudio e capa só vão se forem trocados. */
+export function editarMusica(id: number, dados: DadosMusica, audio?: File, capa?: File): Promise<MusicaDetalhe> {
+  return requisitar<MusicaDetalhe>(`/musicas/${id}`, { metodo: 'PUT', formData: montarFormulario(dados, audio, capa) })
+}
+
+export async function apagarMusica(id: number): Promise<void> {
+  await requisitar<void>(`/musicas/${id}`, { metodo: 'DELETE' })
+}

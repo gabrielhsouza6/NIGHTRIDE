@@ -1,0 +1,63 @@
+.casca {
+  --margem-lateral: var(--esp-md);
+  --alt-letreiro: 64px;
+  --alt-barra-nav: 64px;
+  /* Altura que a BarraPlayer (4.4) ocupa: compacta no celular, 96px + margens no desktop. */
+  --reserva-player: 92px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.topo {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.conteudo {
+  min-width: 0;
+  /* Nunca deixa o conteúdo escondido sob a barra de navegação nem sob o player. */
+  padding-bottom: calc(var(--alt-barra-nav) + var(--reserva-player) + env(safe-area-inset-bottom));
+}
+
+.slotPlayer {
+  /* A BarraPlayer é fixa; o slot não ocupa espaço no fluxo. */
+  height: 0;
+}
+
+/* Telas de entrada: sem navegação nem player, então nada a reservar. */
+.semNavegacao .conteudo {
+  padding-bottom: 0;
+}
+
+@media (min-width: 640px) {
+  .casca {
+    --margem-lateral: var(--esp-lg);
+    --alt-letreiro: 88px;
+    --reserva-player: 152px;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .topo {
+    grid-column: 1 / -1;
+  }
+
+  .conteudo {
+    padding-bottom: var(--reserva-player);
+  }
+
+  .semNavegacao {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .semNavegacao .conteudo {
+    padding-bottom: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .casca {
+    --margem-lateral: var(--esp-xl);
+  }
+}

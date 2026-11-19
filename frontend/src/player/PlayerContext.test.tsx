@@ -1,0 +1,215 @@
+import { act, fireEvent, render } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { MusicaResumo } from '../api/tipos'
+import { PlayerProvider, usePlayer } from './PlayerContext'
+
+const registrarReproducao = vi.fn<(id: number) => Promise<void>>()
+let comSessao = true
+
+vi.mock('../api/musicas', async (original) => ({
+  ...(await original<typeof import('../api/musicas')>()),
+  registrarReproducao: (id: number) => registrarReproducao(id),
+}))
+vi.mock('../api/sessao', () => ({
+  lerSessao: () => (comSessao ? { token: 't' } : null),
+}))
+
+function musica(id: number): MusicaResumo {
+  return {
+    id,
+    titulo: `Música ${id}`,
+    artista: 'Artista',
+    genero: 'POP',
+    duracaoSegundos: 200,
+    capaUrl: null,
+    origem: 'PUBLICADA',
+    favorita: null,
+  }
+}
+
+const A = musica(1)
+const B = musica(2)
+
+let player: ReturnType<typeof usePlayer>
+
+function Espiao() {
+  player = usePlayer()
+  return null
+}
+
+function montar() {
+  render(
+    <PlayerProvider>
+      <Espiao />
+    </PlayerProvider>,
+  )
+  return document.querySelector('audio') as HTMLAudioElement
+}
+
+function definirTempo(audio: HTMLAudioElement, atual: number, duracao: number) {
+  Object.defineProperty(audio, 'currentTime', { configurable: true, writable: true, value: atual })
+  Object.defineProperty(audio, 'duration', { configurable: true, value: duracao })
+}
+
+describe('PlayerProvider', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    comSessao = true
+    registrarReproducao.mockReset().mockResolvedValue(undefined)
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve())
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('tocar(A, [A, B]) coloca o áudio de A no elemento', () => {
+    const audio = montar()
+    act(() => player.tocar(A, [A, B]))
+    expect(audio.src.endsWith('/api/musicas/1/audio')).toBe(true)
+    expect(player.atual?.id).toBe(1)
+    expect(player.fila?.itens).toHaveLength(2)
+    expect(player.estado).toBe('carregando')
+  })
+
+  it('mantém um único <audio>, com preload de metadados', () => {
+    montar()
+    expect(document.querySelectorAll('audio')).toHaveLength(1)
+    expect(document.querySelector('audio')).toHaveAttribute('preload', 'metadata')
+  })
+
+  it('erro de áudio mostra a mensagem e, após 3 s, toca a próxima', () => {
+    const audio = montar()
+    act(() => player.tocar(A, [A, B]))
+    fireEvent.error(audio)
+    expect(player.estado).toBe('erro')
+    expect(player.mensagemErro).toBe('Não foi possível tocar esta música agora.')
+    act(() => {
+      vi.advanceTimersByTime(2999)
+    })
+    expect(audio.src.endsWith('/api/musicas/1/audio')).toBe(true)
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(audio.src.endsWith('/api/musicas/2/audio')).toBe(true)
+    expect(player.atual?.id).toBe(2)
+  })
+
+  it('erro na última da fila para, sem novo src e sem laço', () => {
+    const audio = montar()
+    act(() => player.tocar(B, [A, B]))
+    const antes = audio.src
+    fireEvent.error(audio)
+    act(() => {
+      vi.advanceTimersByTime(3000)
+    })
+    expect(player.estado).toBe('parado')
+    expect(audio.src).toBe(antes)
+    act(() => {
+      vi.advanceTimersByTime(10000)
+    })
+    expect(audio.src).toBe(antes)
+  })
+
+  it('play() rejeitado após o erro de carga não esconde o estado de erro', async () => {
+    vi.mocked(HTMLMediaElement.prototype.play).mockImplementation(() =>
+      Promise.reject(new DOMException('sem suporte', 'NotSupportedError')),
+    )
+    const audio = montar()
+    act(() => player.tocar(A, [A, B]))
+    fireEvent.error(audio)
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(player.estado).toBe('erro')
+    expect(player.mensagemErro).toBe('Não foi possível tocar esta música agora.')
+    act(() => {
+      vi.advanceTimersByTime(3000)
+    })
+    expect(player.atual?.id).toBe(2)
+  })
+
+  it('tocar outra música durante a espera cancela o pulo pendente', () => {
+    const C = musica(3)
+    const audio = montar()
+    act(() => player.tocar(A, [A, B, C]))
+    fireEvent.error(audio)
+    act(() => {
+      vi.advanceTimersByTime(1000)
+    })
+    act(() => player.tocar(C, [A, B, C]))
+    act(() => {
+      vi.advanceTimersByTime(5000)
+    })
+    expect(player.atual?.id).toBe(3)
+    expect(audio.src.endsWith('/api/musicas/3/audio')).toBe(true)
+  })
+
+  it('registra a reprodução uma única vez aos 30 s', () => {
+    const audio = montar()
+    act(() => player.tocar(A, [A, B]))
+    definirTempo(audio, 29, 200)
+    fireEvent.timeUpdate(audio)
+    expect(registrarReproducao).not.toHaveBeenCalled()
+    definirTempo(audio, 30, 200)
+    fireEvent.timeUpdate(audio)
+    definirTempo(audio, 31, 200)
+    fireEvent.timeUpdate(audio)
+    definirTempo(audio, 60, 200)
+    fireEvent.timeUpdate(audio)
+    expect(registrarReproducao).toHaveBeenCalledTimes(1)
+    expect(registrarReproducao).toHaveBeenCalledWith(1)
+  })
+
+  it('visitante sem sessão ouve mas não registra', () => {
+    comSessao = false
+    const audio = montar()
+    act(() => player.tocar(A))
+    definirTempo(audio, 45, 200)
+    fireEvent.timeUpdate(audio)
+    expect(registrarReproducao).not.toHaveBeenCalled()
+  })
+
+  it('falha ao registrar não interrompe a reprodução', async () => {
+    registrarReproducao.mockRejectedValue(new Error('rede'))
+    const audio = montar()
+    act(() => player.tocar(A))
+    fireEvent.playing(audio)
+    definirTempo(audio, 30, 200)
+    await act(async () => {
+      fireEvent.timeUpdate(audio)
+    })
+    expect(player.estado).toBe('tocando')
+  })
+
+  it('o fim da música avança para a próxima e, no fim da fila, para', () => {
+    const audio = montar()
+    act(() => player.tocar(A, [A, B]))
+    fireEvent.ended(audio)
+    expect(player.atual?.id).toBe(2)
+    fireEvent.ended(audio)
+    expect(player.estado).toBe('parado')
+  })
+
+  it('o evento sessao:saiu pausa e limpa a fila', () => {
+    const audio = montar()
+    act(() => player.tocar(A, [A, B]))
+    act(() => {
+      window.dispatchEvent(new Event('sessao:saiu'))
+    })
+    expect(player.atual).toBeNull()
+    expect(player.fila).toBeNull()
+    expect(player.estado).toBe('parado')
+    expect(audio.getAttribute('src')).toBeNull()
+    expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled()
+  })
+
+  it('tocar uma música fora da lista a coloca na frente da fila', () => {
+    montar()
+    act(() => player.tocar(A, [B]))
+    expect(player.fila?.itens.map((m) => m.id)).toEqual([1, 2])
+    expect(player.fila?.indice).toBe(0)
+  })
+})

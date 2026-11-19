@@ -1,0 +1,52 @@
+body {
+  margin: 0;
+  background: var(--cor-noite);
+  color: var(--cor-texto);
+  font-family: var(--fonte-texto);
+  font-size: var(--tam-corpo);
+  line-height: 1.55;
+  color-scheme: dark;
+}
+
+::selection {
+  background: var(--cor-led);
+  color: var(--cor-noite);
+}
+
+:focus-visible {
+  outline: 3px solid var(--cor-led);
+  outline-offset: 3px;
+}
+
+html {
+  scrollbar-color: var(--cor-moldura) var(--cor-painel);
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--cor-painel);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--cor-moldura);
+  border-radius: var(--raio-pill);
+}
+
+.numeros {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
