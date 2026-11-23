@@ -1,5 +1,5 @@
 import { AudioLines, LoaderCircle, Pause, Play, SkipBack, SkipForward } from 'lucide-react'
-import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { urlCapa } from '../api/musicas'
 import type { MusicaResumo } from '../api/tipos'
 import { usePlayer } from '../player/PlayerContext'
@@ -48,6 +48,42 @@ function Capa({ musica }: { musica: MusicaResumo }) {
   )
 }
 
+/** Velocidade da rolagem do letreiro: o tempo cresce com o trecho escondido, para a leitura ter o mesmo ritmo. */
+const PIXELS_POR_SEGUNDO = 40
+
+/**
+ * Texto de uma linha que, quando não cabe, rola como letreiro: duas passadas a cada música e de novo ao passar
+ * o mouse ou focar a barra (CSS). Com movimento reduzido, fica parado com reticências.
+ */
+function Letreiro({ texto, className }: { texto: string; className: string }) {
+  const caixa = useRef<HTMLSpanElement>(null)
+  const [escondido, setEscondido] = useState(0)
+
+  useLayoutEffect(() => {
+    const el = caixa.current
+    if (!el) return
+    const medir = () => setEscondido(Math.max(0, el.scrollWidth - el.clientWidth))
+    medir()
+    // Sem ResizeObserver (navegador antigo, jsdom), mede uma vez: o pior caso é rolar menos ou cortar com reticências.
+    if (typeof ResizeObserver === 'undefined') return
+    const observador = new ResizeObserver(medir)
+    observador.observe(el)
+    return () => observador.disconnect()
+  }, [texto])
+
+  const estilo = escondido > 0
+    ? ({
+        '--desloc': `-${escondido}px`,
+        '--dur-letreiro': `${(3 + escondido / PIXELS_POR_SEGUNDO).toFixed(2)}s`,
+      } as CSSProperties)
+    : undefined
+  return (
+    <span ref={caixa} className={className} data-transborda={escondido > 0 || undefined} style={estilo} title={texto}>
+      <span className={estilos.trilha}>{texto}</span>
+    </span>
+  )
+}
+
 /** Espaço só alterna quando o foco não está num campo que usa a tecla (texto, botão, link). */
 function espacoLivre(alvo: EventTarget | null): boolean {
   if (!(alvo instanceof HTMLElement)) return true
@@ -93,65 +129,79 @@ export default function BarraPlayer() {
 
   return (
     <section className={estilos.barra} role="group" aria-label="Player" data-estado={estado}>
-      <div className={estilos.musica}>
-        <Capa key={atual.id} musica={atual} />
-        <div className={estilos.textos}>
-          <p className={tocando ? `${estilos.titulo} ${estilos.tocando}` : estilos.titulo}>
-            {tocando && <AudioLines className={estilos.equalizador} size={18} aria-hidden="true" />}
-            <span className={estilos.tituloTexto}>{atual.titulo}</span>
-          </p>
-          {erro && mensagemErro ? (
-            <p className={estilos.erro} role="alert">
-              {mensagemErro}
-            </p>
-          ) : (
-            <p className={estilos.artista}>{atual.artista}</p>
+      <div className={estilos.interno}>
+        <div className={estilos.musica}>
+          {/* A chave refaz o bloco a cada música: a nova entra pela direita, como a paisagem na janela. */}
+          <div key={atual.id} className={estilos.troca}>
+            <Capa musica={atual} />
+            <div className={estilos.textos}>
+              <p className={tocando ? `${estilos.titulo} ${estilos.tocando}` : estilos.titulo}>
+                {tocando && <AudioLines className={estilos.equalizador} size={18} aria-hidden="true" />}
+                <Letreiro texto={atual.titulo} className={estilos.tituloTexto} />
+              </p>
+              {erro && mensagemErro ? (
+                <p className={estilos.erro} role="alert">
+                  {mensagemErro}
+                </p>
+              ) : (
+                <p className={estilos.artista}>
+                  <Letreiro texto={atual.artista} className={estilos.artistaTexto} />
+                </p>
+              )}
+            </div>
+          </div>
+          {atual.favorita !== null && (
+            <span className={estilos.favorito}>
+              <BotaoFavorito key={atual.id} musicaId={atual.id} favorita={atual.favorita} titulo={atual.titulo} />
+            </span>
           )}
         </div>
-        {atual.favorita !== null && <BotaoFavorito key={atual.id} musicaId={atual.id} favorita={atual.favorita} titulo={atual.titulo} />}
-      </div>
 
-      <div className={estilos.controles}>
-        <button type="button" className={`${estilos.botao} ${estilos.secundario}`} onClick={anterior} aria-label="Anterior">
-          <SkipBack size={22} fill="currentColor" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className={estilos.play}
-          onClick={alternar}
-          aria-label={mostraPausa ? 'Pausar' : 'Tocar'}
-          aria-busy={carregando}
-        >
-          {carregando ? (
-            <LoaderCircle className={estilos.girando} size={26} aria-hidden="true" />
-          ) : tocando ? (
-            <Pause size={26} fill="currentColor" aria-hidden="true" />
-          ) : (
-            <Play size={26} fill="currentColor" aria-hidden="true" />
-          )}
-        </button>
-        <button type="button" className={`${estilos.botao} ${estilos.secundario}`} onClick={proxima} aria-label="Próxima">
-          <SkipForward size={22} fill="currentColor" aria-hidden="true" />
-        </button>
-      </div>
+        <div className={estilos.controles}>
+          <button type="button" className={`${estilos.botao} ${estilos.secundario}`} onClick={anterior} aria-label="Anterior">
+            <SkipBack size={22} fill="currentColor" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className={estilos.play}
+            onClick={alternar}
+            aria-label={mostraPausa ? 'Pausar' : 'Tocar'}
+            aria-busy={carregando}
+          >
+            {/* A chave troca o ícone com um pequeno giro de escala: confirma o toque sem atrasar o estado. */}
+            <span key={carregando ? 'c' : tocando ? 'p' : 't'} className={estilos.icone}>
+              {carregando ? (
+                <LoaderCircle className={estilos.girando} size={26} aria-hidden="true" />
+              ) : tocando ? (
+                <Pause size={26} fill="currentColor" aria-hidden="true" />
+              ) : (
+                <Play size={26} fill="currentColor" aria-hidden="true" />
+              )}
+            </span>
+          </button>
+          <button type="button" className={`${estilos.botao} ${estilos.secundario}`} onClick={proxima} aria-label="Próxima">
+            <SkipForward size={22} fill="currentColor" aria-hidden="true" />
+          </button>
+        </div>
 
-      <div className={estilos.progresso}>
-        <span className={`${estilos.tempo} numeros`}>{formatar(posicaoExibida)}</span>
-        <input
-          type="range"
-          className={estilos.faixa}
-          style={{ '--fracao': `${fracao * 100}%` } as CSSProperties}
-          min={0}
-          max={Math.max(duracao, 1)}
-          step={1}
-          value={Math.min(posicaoExibida, Math.max(duracao, 1))}
-          disabled={duracao <= 0}
-          aria-label="Posição na música"
-          aria-valuetext={`${formatar(posicaoExibida)} de ${formatar(duracao)}`}
-          onChange={(e) => buscar(Number(e.target.value))}
-          onKeyDown={aoTeclarNoProgresso}
-        />
-        <span className={`${estilos.tempo} numeros`}>{formatar(duracao)}</span>
+        <div className={estilos.progresso}>
+          <span className={`${estilos.tempo} numeros`}>{formatar(posicaoExibida)}</span>
+          <input
+            type="range"
+            className={estilos.faixa}
+            style={{ '--fracao': `${fracao * 100}%` } as CSSProperties}
+            min={0}
+            max={Math.max(duracao, 1)}
+            step={1}
+            value={Math.min(posicaoExibida, Math.max(duracao, 1))}
+            disabled={duracao <= 0}
+            aria-label="Posição na música"
+            aria-valuetext={`${formatar(posicaoExibida)} de ${formatar(duracao)}`}
+            onChange={(e) => buscar(Number(e.target.value))}
+            onKeyDown={aoTeclarNoProgresso}
+          />
+          <span className={`${estilos.tempo} numeros`}>{formatar(duracao)}</span>
+        </div>
       </div>
     </section>
   )

@@ -1,7 +1,15 @@
-/* Celular (< 640px): compacta, logo acima da barra de navegação. Capa, título, play e próxima;
-   o progresso vira um fio no pé da barra. Os tempos continuam no aria-valuetext. */
+/* A barra é fixa e sua largura muda com o trilho de navegação (0, 76 ou 220px), então a composição interna
+   responde à largura da própria barra (container query), não à da tela.
+
+   Larguras da barra:
+   - estreita (< 440px): capa, título e artista, play e próxima; o progresso vira um fio no pé da barra.
+   - >= 440px: volta o favoritar.
+   - >= 560px: volta "anterior"; capa e play maiores.
+   - >= 900px: três colunas (música, controles, progresso com os tempos), como no esboço do desktop.
+   Abaixo de 900px os tempos ficam só no aria-valuetext do controle de posição. */
 .barra {
   --alt-barra: 84px;
+  --curva-chegada: cubic-bezier(0.16, 1, 0.3, 1);
   position: fixed;
   left: var(--margem-lateral);
   right: var(--margem-lateral);
@@ -9,15 +17,31 @@
   z-index: 15;
   box-sizing: border-box;
   height: var(--alt-barra);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  column-gap: var(--esp-sm);
-  padding: var(--esp-sm) var(--esp-sm) 0 var(--esp-sm);
+  container: barra / inline-size;
   background: var(--cor-painel);
   border: 1px solid var(--cor-borda);
   border-radius: var(--raio-md);
   color: var(--cor-texto);
+  /* Chegada: a barra encosta vinda de baixo, como o ônibus parando no ponto. Só na primeira música. */
+  animation: encostar 0.42s var(--curva-chegada);
+}
+
+@keyframes encostar {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+.interno {
+  position: relative;
+  box-sizing: border-box;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--esp-sm);
+  padding: var(--esp-sm) var(--esp-sm) 0;
 }
 
 .musica,
@@ -29,8 +53,27 @@
 .musica {
   display: flex;
   align-items: center;
+  gap: var(--esp-xs);
+  min-width: 0;
+}
+
+/* Troca de música: capa e textos entram pela direita e ganham foco, como a paisagem passando na janela. */
+/* Encolhe até o conteúdo: o favoritar fica colado ao título, não perdido no fim da coluna. */
+.troca {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
   gap: var(--esp-sm);
   min-width: 0;
+  animation: passar 0.36s var(--curva-chegada);
+}
+
+@keyframes passar {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+    filter: blur(3px);
+  }
 }
 
 .capa {
@@ -60,6 +103,7 @@ span.capa {
 }
 
 .textos {
+  flex: 1;
   min-width: 0;
 }
 
@@ -67,9 +111,7 @@ span.capa {
 .artista,
 .erro {
   margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
 }
 
 .titulo {
@@ -77,13 +119,78 @@ span.capa {
   align-items: center;
   gap: var(--esp-xs);
   font-weight: 600;
-  line-height: 1.3;
 }
 
-.tituloTexto {
+.artista {
+  display: flex;
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+}
+
+/* Letreiro: uma linha só. Parado, corta com reticências. Quando não cabe e há movimento, o fim some num
+   esmaecido (dica de que há mais) e o texto rola até o fim e volta. */
+.tituloTexto,
+.artistaTexto {
+  display: block;
+  flex: 1;
   min-width: 0;
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.trilha {
+  display: inline;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-transborda] {
+    text-overflow: clip;
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
+
+  [data-transborda] > .trilha {
+    display: inline-block;
+  }
+
+  /* Duas passadas quando a música começa a tocar; com pausa, o texto não se mexe. */
+  .barra[data-estado='tocando'] [data-transborda] > .trilha {
+    animation: letreiro var(--dur-letreiro) ease-in-out 0.8s 2;
+  }
+
+  /* Mouse ou foco na barra: rola de novo (outro nome de animação reinicia a contagem). */
+  .barra:hover [data-transborda] > .trilha,
+  .barra:focus-within [data-transborda] > .trilha {
+    animation: letreiro-de-novo var(--dur-letreiro) ease-in-out 0.3s 1;
+  }
+}
+
+@keyframes letreiro {
+  0%,
+  15% {
+    transform: translateX(0);
+  }
+  50%,
+  65% {
+    transform: translateX(var(--desloc));
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes letreiro-de-novo {
+  0%,
+  15% {
+    transform: translateX(0);
+  }
+  50%,
+  65% {
+    transform: translateX(var(--desloc));
+  }
+  100% {
+    transform: translateX(0);
+  }
 }
 
 /* Âmbar só em "tocando"; o equalizador repete a informação sem depender da cor. */
@@ -91,21 +198,49 @@ span.capa {
   color: var(--cor-led);
 }
 
+/* As barras do equalizador sobem e descem enquanto toca. Pausado, o ícone some (o ônibus para). */
 .equalizador {
   flex: none;
 }
 
-.artista {
-  color: var(--cor-texto-sub);
-  font-size: var(--tam-pequeno);
-  line-height: 1.3;
+.equalizador path {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulsar 0.9s ease-in-out infinite alternate;
+}
+
+.equalizador path:nth-child(2n) {
+  animation-duration: 0.7s;
+  animation-delay: -0.3s;
+}
+
+.equalizador path:nth-child(3n) {
+  animation-duration: 1.1s;
+  animation-delay: -0.5s;
+}
+
+@keyframes pulsar {
+  from {
+    transform: scaleY(0.45);
+  }
+  to {
+    transform: scaleY(1);
+  }
 }
 
 .erro {
   color: var(--cor-erro);
   font-size: var(--tam-pequeno);
-  line-height: 1.3;
-  white-space: normal;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* Favoritar fica fora da barra estreita: lá, cada pixel do título conta. Continua no cartão e na página da música. */
+.favorito {
+  display: none;
+  flex: none;
 }
 
 .controles {
@@ -143,6 +278,7 @@ span.capa {
 
 .secundario:active {
   background: var(--cor-borda);
+  transform: scale(0.92);
 }
 
 .play {
@@ -157,7 +293,21 @@ span.capa {
 }
 
 .play:active {
-  transform: scale(0.96);
+  transform: scale(0.94);
+}
+
+/* Troca do ícone (tocar, pausar, carregando): entra crescendo de leve, confirmando o toque. */
+.icone {
+  display: grid;
+  place-items: center;
+  animation: trocar 0.16s ease-out;
+}
+
+@keyframes trocar {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
 }
 
 .girando {
@@ -222,6 +372,7 @@ span.capa {
   background: var(--cor-led);
 }
 
+/* O botão da posição cresce ao passar o mouse, arrastar ou focar: mostra onde pegar. */
 .faixa::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 14px;
@@ -230,6 +381,7 @@ span.capa {
   border: 0;
   border-radius: 50%;
   background: var(--cor-texto);
+  transition: transform 0.15s ease-out;
 }
 
 .faixa::-moz-range-thumb {
@@ -238,6 +390,19 @@ span.capa {
   border: 0;
   border-radius: 50%;
   background: var(--cor-texto);
+  transition: transform 0.15s ease-out;
+}
+
+.faixa:enabled:hover::-webkit-slider-thumb,
+.faixa:enabled:active::-webkit-slider-thumb,
+.faixa:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.35);
+}
+
+.faixa:enabled:hover::-moz-range-thumb,
+.faixa:enabled:active::-moz-range-thumb,
+.faixa:focus-visible::-moz-range-thumb {
+  transform: scale(1.35);
 }
 
 .faixa:disabled::-webkit-slider-thumb {
@@ -253,32 +418,25 @@ span.capa {
   border-radius: var(--raio-sm);
 }
 
-/* Tablet e desktop (>= 640px): barra de 96px com 28px de margem, ao lado do trilho de navegação.
-   --larg-trilho é a largura do trilho (só ícones no tablet, com rótulos no desktop). */
-@media (min-width: 640px) {
-  .barra {
-    --alt-barra: 96px;
-    --larg-trilho: 76px;
-    left: calc(var(--larg-trilho) + var(--margem-lateral));
-    bottom: var(--esp-lg);
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    align-items: center;
+@container barra (min-width: 440px) {
+  .favorito {
+    display: block;
+  }
+}
+
+@container barra (min-width: 560px) {
+  .interno {
     column-gap: var(--esp-md);
-    padding: 0 var(--esp-md);
-    border: 0;
+    padding: 10px var(--esp-md) 0;
   }
 
-  .capa {
-    width: 64px;
-    height: 64px;
-  }
-
-  .musica {
+  .troca {
     gap: var(--esp-md);
   }
 
-  .titulo {
-    font-size: var(--tam-titulo-3);
+  .capa {
+    width: 56px;
+    height: 56px;
   }
 
   .controles {
@@ -287,6 +445,39 @@ span.capa {
 
   .controles > :first-child {
     display: grid;
+  }
+
+  .secundario {
+    width: 48px;
+    height: 48px;
+  }
+
+  .play {
+    width: 56px;
+    height: 56px;
+  }
+
+  .progresso {
+    left: var(--esp-md);
+    right: var(--esp-md);
+  }
+}
+
+@container barra (min-width: 900px) {
+  .interno {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--esp-lg);
+    padding: 0 var(--esp-lg);
+  }
+
+  .capa {
+    width: 64px;
+    height: 64px;
+  }
+
+  .titulo {
+    font-size: var(--tam-titulo-3);
   }
 
   .secundario {
@@ -332,11 +523,41 @@ span.capa {
   }
 }
 
+/* Tablet e desktop (>= 640px): barra de 96px com 24px de margem, ao lado do trilho de navegação. */
+@media (min-width: 640px) {
+  .barra {
+    --alt-barra: 96px;
+    --larg-trilho: 76px;
+    left: calc(var(--larg-trilho) + var(--margem-lateral));
+    bottom: var(--esp-lg);
+    border: 0;
+  }
+}
+
 @media (min-width: 1024px) {
   .barra {
     --larg-trilho: 220px;
-    grid-template-columns: minmax(0, 1.1fr) auto minmax(0, 2fr);
-    column-gap: var(--esp-lg);
-    padding: 0 var(--esp-lg);
+  }
+}
+
+/* Movimento reduzido: nada desliza nem rola; trocas viram só esmaecimento, e o equalizador fica parado
+   (continua visível: é ele que diz "tocando" sem depender da cor). */
+@media (prefers-reduced-motion: reduce) {
+  .barra {
+    animation-name: aparecer;
+  }
+
+  .troca {
+    animation-name: aparecer;
+  }
+
+  .equalizador path {
+    animation: none;
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
   }
 }

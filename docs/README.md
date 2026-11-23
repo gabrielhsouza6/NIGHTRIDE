@@ -1,4 +1,4 @@
-# Plataforma de música (nome a definir)
+# Busong
 
 Plataforma web para ouvir, organizar e publicar músicas, com letra, cifra e partitura junto do áudio. O acervo mistura músicas publicadas pelos usuários com músicas do [Jamendo](https://www.jamendo.com) (licença Creative Commons). As letras vêm de quem publica ou do [LRCLIB](https://lrclib.net).
 

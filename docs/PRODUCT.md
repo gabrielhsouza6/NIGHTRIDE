@@ -45,12 +45,12 @@ A música vem com o material para tocá-la. Cada música pode ter um arquivo de 
 - Todo usuário pode publicar; não há papel de artista nem de moderador.
 - Arquivos enviados ficam em disco local; o banco guarda caminhos e metadados.
 - Faixas do Jamendo exigem crédito ao artista e link da licença na página da música.
-- Nome do produto: ainda indefinido.
+- Nome do produto: Busong.
 
 ## Marca
 
 - Interface em português (pt-BR).
-- Nome ainda não definido; não inventar marca até o usuário decidir. No código, o nome aparece como uma constante única, fácil de trocar.
+- Nome: Busong. No código, o nome aparece como uma constante única (`NOME_APP`), fácil de trocar.
 - Mundo visual escolhido: "Janela do ônibus" (ver `DESIGN.md`).
 
 ## Princípios
