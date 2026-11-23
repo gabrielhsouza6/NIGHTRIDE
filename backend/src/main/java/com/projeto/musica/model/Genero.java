@@ -21,8 +21,20 @@ public enum Genero {
     }
 
     public static Genero daTagJamendo(List<String> tags) {
+        return daTagJamendo(tags, null);
+    }
+
+    /**
+     * Uma faixa do Jamendo costuma ter vários gêneros (["pop", "country", "rock"]). Numa busca por gênero, o
+     * pedido vence se estiver na lista; senão, vale a primeira tag conhecida.
+     */
+    public static Genero daTagJamendo(List<String> tags, Genero preferido) {
         if (tags == null || tags.isEmpty()) {
             return OUTRO;
+        }
+        if (preferido != null && preferido.tagJamendo != null
+                && tags.stream().anyMatch(t -> t != null && preferido.tagJamendo.equalsIgnoreCase(t.trim()))) {
+            return preferido;
         }
         for (String tag : tags) {
             if (tag == null) {

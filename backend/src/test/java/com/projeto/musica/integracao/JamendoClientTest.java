@@ -12,7 +12,11 @@ import com.projeto.musica.config.AppProperties;
 import com.projeto.musica.exception.ServicoExternoException;
 import com.projeto.musica.model.Genero;
 import com.projeto.musica.model.OrdemBusca;
+import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.InetSocketAddress;
+import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import org.hamcrest.Matchers;
@@ -36,7 +40,7 @@ class JamendoClientTest {
 		servidor = MockRestServiceServer.bindTo(builder).build();
 		AppProperties props = new AppProperties(null,
 				new AppProperties.Jamendo("cid", "https://api.jamendo.test/v3.0"), null, null);
-		cliente = new JamendoClient(builder.build(), props);
+		cliente = new JamendoClient(builder.build(), HttpClient.newHttpClient(), props);
 	}
 
 	private static String json(String nome) throws IOException {
@@ -97,6 +101,68 @@ class JamendoClientTest {
 		assertThat(pagina.faixas()).hasSize(2);
 		assertThat(pagina.temMais()).isTrue();
 		servidor.verify();
+	}
+
+	@Test
+	void buscaPorGeneroClassificaPeloGeneroPedidoQuandoAFaixaTemVarios() {
+		String corpo = """
+				{"headers":{"status":"success","code":0,"results_count":2,"results_fullcount":2},
+				 "results":[
+				  {"id":"1","name":"A","artist_name":"X","musicinfo":{"tags":{"genres":["pop","country","rock"]}}},
+				  {"id":"2","name":"B","artist_name":"Y","musicinfo":{"tags":{"genres":["jazz"]}}}]}
+				""";
+		servidor.expect(ExpectedCount.once(), method(HttpMethod.GET))
+				.andExpect(queryParam("tags", "rock"))
+				.andRespond(withSuccess(corpo, MediaType.APPLICATION_JSON));
+
+		PaginaJamendo pagina = cliente.buscar(null, Genero.ROCK, OrdemBusca.NOME, 0);
+
+		assertThat(pagina.faixas()).extracting(FaixaJamendo::genero).containsExactly(Genero.ROCK, Genero.JAZZ);
+	}
+
+	@Test
+	void abrirRepassaRangeECabecalhosEDeixaOCorpoAberto() throws IOException {
+		HttpServer local = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+		local.createContext("/a.mp3", troca -> {
+			byte[] dados = "0123456789".getBytes(StandardCharsets.US_ASCII);
+			String range = troca.getRequestHeaders().getFirst("Range");
+			troca.getResponseHeaders().add("Content-Type", "audio/mpeg");
+			troca.getResponseHeaders().add("Content-Range", "bytes=0-9".equals(range) ? "bytes 0-9/100" : "?");
+			troca.getResponseHeaders().add("X-Outro", "nao-repassa");
+			troca.sendResponseHeaders(206, dados.length);
+			troca.getResponseBody().write(dados);
+			troca.close();
+		});
+		local.start();
+		try {
+			String url = "http://127.0.0.1:" + local.getAddress().getPort() + "/a.mp3";
+			StreamExterno s = cliente.abrir(url, "bytes=0-9");
+			try (InputStream corpo = s.corpo()) {
+				assertThat(s.status()).isEqualTo(206);
+				assertThat(s.cabecalhos().getFirst("Content-Type")).isEqualTo("audio/mpeg");
+				assertThat(s.cabecalhos().getFirst("Content-Range")).isEqualTo("bytes 0-9/100");
+				assertThat(s.cabecalhos().containsHeader("X-Outro")).isFalse();
+				assertThat(new String(corpo.readAllBytes(), StandardCharsets.US_ASCII)).isEqualTo("0123456789");
+			}
+		} finally {
+			local.stop(0);
+		}
+	}
+
+	@Test
+	void abrirComStatusDeErroViraServicoExterno() throws IOException {
+		HttpServer local = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+		local.createContext("/sumiu.mp3", troca -> {
+			troca.sendResponseHeaders(404, -1);
+			troca.close();
+		});
+		local.start();
+		try {
+			String url = "http://127.0.0.1:" + local.getAddress().getPort() + "/sumiu.mp3";
+			assertThatThrownBy(() -> cliente.abrir(url, null)).isInstanceOf(ServicoExternoException.class);
+		} finally {
+			local.stop(0);
+		}
 	}
 
 	@Test

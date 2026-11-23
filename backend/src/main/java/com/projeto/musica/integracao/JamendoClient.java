@@ -6,8 +6,13 @@ import com.projeto.musica.config.AppProperties;
 import com.projeto.musica.exception.ServicoExternoException;
 import com.projeto.musica.model.Genero;
 import com.projeto.musica.model.OrdemBusca;
-import java.net.URI;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.HashMap;
@@ -27,12 +32,16 @@ public class JamendoClient {
 	private static final int LIMITE = 20;
 	/** Uma consulta mais até duas repetições quando vem vazio sem contagem (ver buscar). */
 	private static final int TENTATIVAS_SE_VAZIO = 3;
+	/** Espera máxima pelos cabeçalhos de um áudio ou capa; o corpo não tem prazo (ver abrir). */
+	private static final Duration ESPERA_CABECALHOS = Duration.ofSeconds(10);
 
 	private final RestClient restClient;
+	private final HttpClient http;
 	private final AppProperties props;
 
-	public JamendoClient(RestClient jamendoRestClient, AppProperties props) {
+	public JamendoClient(RestClient jamendoRestClient, HttpClient jamendoHttpClient, AppProperties props) {
 		this.restClient = jamendoRestClient;
+		this.http = jamendoHttpClient;
 		this.props = props;
 	}
 
@@ -48,7 +57,7 @@ public class JamendoClient {
 			resposta = consultar(termo, genero, ordem, offset);
 		}
 		List<ItemJamendo> itens = resposta.results() == null ? List.of() : resposta.results();
-		List<FaixaJamendo> faixas = itens.stream().map(JamendoClient::paraFaixa).toList();
+		List<FaixaJamendo> faixas = itens.stream().map(i -> paraFaixa(i, genero)).toList();
 		Integer total = resposta.headers().resultsFullcount();
 		// Sem contagem, página cheia sugere que há mais; o próximo pedido confirma.
 		boolean temMais = total != null ? total > offset + faixas.size() : faixas.size() == LIMITE;
@@ -104,51 +113,54 @@ public class JamendoClient {
 		return resposta;
 	}
 
-	/** Abre a URL absoluta sem fechar o corpo; quem chama fecha o {@code corpo}. */
+	/**
+	 * Abre a URL absoluta sem fechar o corpo; quem chama fecha o {@code corpo}.
+	 *
+	 * Vai direto no HttpClient do JDK, não no RestClient: no JdkClientHttpRequestFactory o readTimeout é um prazo
+	 * para a troca inteira e, quando vence, fecha o corpo mesmo no meio da leitura. Um áudio de 4 min era cortado
+	 * aos 5 s e o player ficava carregando. Aqui o prazo vale só até os cabeçalhos chegarem; o corpo segue enquanto
+	 * o navegador consumir, e quando ele desiste a cópia falha e o corpo é fechado.
+	 */
 	public StreamExterno abrir(String url, String range) {
+		HttpRequest.Builder pedido = HttpRequest.newBuilder(URI.create(url)).timeout(ESPERA_CABECALHOS).GET();
+		if (range != null) {
+			pedido.header(HttpHeaders.RANGE, range);
+		}
+		HttpResponse<InputStream> res;
 		try {
-			return restClient.get()
-					.uri(URI.create(url))
-					.headers(h -> {
-						if (range != null) {
-							h.set(HttpHeaders.RANGE, range);
-						}
-					})
-					.exchange((req, res) -> {
-						try {
-							if (!res.getStatusCode().is2xxSuccessful()) {
-								log.warn("Jamendo abrir falhou: HTTP {} em {}", res.getStatusCode().value(),
-										req.getURI().getPath());
-								throw new ServicoExternoException(MSG_FALHA);
-							}
-							HttpHeaders origem = res.getHeaders();
-							HttpHeaders filtrados = new HttpHeaders();
-							for (String nome : List.of(HttpHeaders.CONTENT_TYPE, HttpHeaders.CONTENT_LENGTH,
-									HttpHeaders.CONTENT_RANGE, HttpHeaders.ACCEPT_RANGES)) {
-								List<String> valores = origem.get(nome);
-								if (valores != null) {
-									filtrados.addAll(nome, valores);
-								}
-							}
-							return new StreamExterno(res.getStatusCode().value(), filtrados, res.getBody());
-						} catch (RuntimeException | IOException e) {
-							res.close();
-							if (e instanceof ServicoExternoException s) {
-								throw s;
-							}
-							log.warn("Jamendo abrir falhou: {}", descrever(e));
-							throw new ServicoExternoException(MSG_FALHA);
-						}
-					}, false);
-		} catch (ServicoExternoException e) {
-			throw e;
-		} catch (RuntimeException e) {
+			res = http.send(pedido.build(), HttpResponse.BodyHandlers.ofInputStream());
+		} catch (IOException e) {
 			log.warn("Jamendo abrir falhou: {}", descrever(e));
 			throw new ServicoExternoException(MSG_FALHA);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new ServicoExternoException(MSG_FALHA);
+		}
+		if (res.statusCode() < 200 || res.statusCode() >= 300) {
+			fechar(res.body());
+			log.warn("Jamendo abrir falhou: HTTP {} em {}", res.statusCode(), res.uri().getPath());
+			throw new ServicoExternoException(MSG_FALHA);
+		}
+		HttpHeaders filtrados = new HttpHeaders();
+		for (String nome : List.of(HttpHeaders.CONTENT_TYPE, HttpHeaders.CONTENT_LENGTH,
+				HttpHeaders.CONTENT_RANGE, HttpHeaders.ACCEPT_RANGES)) {
+			List<String> valores = res.headers().allValues(nome);
+			if (!valores.isEmpty()) {
+				filtrados.addAll(nome, valores);
+			}
+		}
+		return new StreamExterno(res.statusCode(), filtrados, res.body());
+	}
+
+	private static void fechar(InputStream corpo) {
+		try {
+			corpo.close();
+		} catch (IOException e) {
+			// já vamos lançar a falha original
 		}
 	}
 
-	private static FaixaJamendo paraFaixa(ItemJamendo i) {
+	private static FaixaJamendo paraFaixa(ItemJamendo i, Genero pedido) {
 		List<String> generos = i.musicinfo() != null && i.musicinfo().tags() != null
 				? i.musicinfo().tags().genres() : null;
 		return new FaixaJamendo(
@@ -161,7 +173,7 @@ public class JamendoClient {
 				Boolean.TRUE.equals(i.audiodownloadAllowed()),
 				vazioParaNulo(i.image()),
 				vazioParaNulo(i.licenseCcurl()),
-				Genero.daTagJamendo(generos),
+				Genero.daTagJamendo(generos, pedido),
 				data(i.releasedate()));
 	}
 

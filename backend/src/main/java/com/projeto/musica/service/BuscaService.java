@@ -74,11 +74,13 @@ public class BuscaService {
         List<Musica> locais = musicas.buscarPublicadas(termoMinusculo, genero, o, offLocal, TAMANHO_PAGINA + 1);
 
         List<Importada> doJamendo = List.of();
+        int cruasDoJamendo = 0;
         boolean jamendoTemMais = false;
         boolean indisponivel = false;
         try {
             PaginaJamendo resposta = jamendo.buscar(termo.isEmpty() ? null : termo, genero, o, offJamendo);
-            doJamendo = importar(resposta.faixas());
+            cruasDoJamendo = resposta.faixas().size();
+            doJamendo = importar(resposta.faixas(), genero);
             jamendoTemMais = resposta.temMais();
         } catch (ServicoExternoException e) {
             indisponivel = true;
@@ -106,8 +108,10 @@ public class BuscaService {
             }
         }
 
-        // O offset do Jamendo conta faixas cruas, inclusive as descartadas na importação.
-        int proximoJamendo = k == 0 ? offJamendo : offJamendo + doJamendo.get(k - 1).posicao() + 1;
+        // O offset do Jamendo conta faixas cruas, inclusive as descartadas na importação. Usou todas as
+        // aproveitáveis: pula a página crua inteira, senão descartadas no fim (ou a página toda) voltariam sempre.
+        int proximoJamendo = k == doJamendo.size() ? offJamendo + cruasDoJamendo
+                : k == 0 ? offJamendo : offJamendo + doJamendo.get(k - 1).posicao() + 1;
         boolean temMais = i < locais.size() || k < doJamendo.size() || jamendoTemMais;
 
         Set<Long> favoritas = resolverFavoritas(usuarioId, itens);
@@ -190,11 +194,15 @@ public class BuscaService {
     private record Importada(int posicao, Musica musica) {
     }
 
-    private List<Importada> importar(List<FaixaJamendo> faixas) {
+    /**
+     * Com gênero, descarta o que o Jamendo trouxe por outra tag (o filtro "tags" dele também casa humor e
+     * instrumento) ou que não é do gênero pedido. A posição crua continua contando, então o offset não se perde.
+     */
+    private List<Importada> importar(List<FaixaJamendo> faixas, Genero genero) {
         List<Importada> resultado = new ArrayList<>();
         for (int p = 0; p < faixas.size(); p++) {
             FaixaJamendo f = faixas.get(p);
-            if (f.idExterno() == null) {
+            if (f.idExterno() == null || (genero != null && f.genero() != genero)) {
                 continue;
             }
             int posicao = p;

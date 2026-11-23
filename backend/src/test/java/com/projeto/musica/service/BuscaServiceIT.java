@@ -67,8 +67,12 @@ class BuscaServiceIT {
     }
 
     private static FaixaJamendo faixa(String id, String titulo, LocalDate lancada) {
+        return faixa(id, titulo, lancada, Genero.POP);
+    }
+
+    private static FaixaJamendo faixa(String id, String titulo, LocalDate lancada, Genero genero) {
         return new FaixaJamendo(id, titulo, "Banda", 100, "http://a/" + id, null, false, null, null,
-                Genero.OUTRO, lancada);
+                genero, lancada);
     }
 
     private Musica publicada(String titulo) {
@@ -161,6 +165,25 @@ class BuscaServiceIT {
         BuscaResponse r = busca.buscar("", Genero.POP, OrdemBusca.NOME, 0, 0, null);
         assertEquals(List.of("Abelha"), titulos(r));
         assertEquals(0, r.proximoLocal());
+        assertTrue(r.temMais());
+    }
+
+    @Test
+    void filtroDeGeneroDescartaFaixaDoJamendoDeOutroGenero() {
+        jamendoDevolve(List.of(faixa("1", "Rock A", null, Genero.ROCK), faixa("2", "Pop B", null, Genero.POP),
+                faixa("3", "Rock C", null, Genero.ROCK)), false);
+        BuscaResponse r = busca.buscar("", Genero.ROCK, OrdemBusca.NOME, 0, 0, null);
+        assertEquals(List.of("Rock A", "Rock C"), titulos(r));
+        r.itens().forEach(i -> assertEquals(Genero.ROCK, i.genero()));
+        assertEquals(3, r.proximoJamendo());
+    }
+
+    @Test
+    void paginaDoJamendoTodaDescartadaAindaAvancaOOffset() {
+        jamendoDevolve(List.of(faixa("1", "Pop A", null, Genero.POP), faixa("2", "Pop B", null, Genero.POP)), true);
+        BuscaResponse r = busca.buscar("", Genero.ROCK, OrdemBusca.NOME, 0, 40, null);
+        assertTrue(r.itens().isEmpty());
+        assertEquals(42, r.proximoJamendo());
         assertTrue(r.temMais());
     }
 

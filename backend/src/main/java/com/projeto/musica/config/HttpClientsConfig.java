@@ -17,15 +17,20 @@ public class HttpClientsConfig {
 	private final AppProperties props;
 
 	@Bean
-	RestClient jamendoRestClient() {
+	HttpClient jamendoHttpClient() {
 		// HTTP/1.1 de propósito. Em HTTP/2 o cliente do JDK põe todos os pedidos ao storage de áudio do
 		// Jamendo numa conexão só; cada áudio que o navegador abandona no meio (pular, buscar posição, trocar
 		// de música) deixa bytes não lidos que esgotam a janela de fluxo dessa conexão, e os pedidos seguintes
 		// ficam parados até o timeout (502 e player "carregando" para sempre). Em HTTP/1.1 cada pedido tem a
 		// sua conexão e um abandono não trava os outros.
-		HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(TIMEOUT)
+		return HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(TIMEOUT)
 				.followRedirects(HttpClient.Redirect.NORMAL).build();
-		JdkClientHttpRequestFactory fabrica = new JdkClientHttpRequestFactory(http);
+	}
+
+	/** Só para a API JSON: o readTimeout aqui é prazo da troca inteira, por isso áudio e capa não passam por ele. */
+	@Bean
+	RestClient jamendoRestClient(HttpClient jamendoHttpClient) {
+		JdkClientHttpRequestFactory fabrica = new JdkClientHttpRequestFactory(jamendoHttpClient);
 		fabrica.setReadTimeout(TIMEOUT);
 		return RestClient.builder()
 				.baseUrl(props.jamendo().baseUrl())
