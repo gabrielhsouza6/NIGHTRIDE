@@ -1,0 +1,66 @@
+/* Letreiro de LED: fonte de luz real do mundo, por isso brilha (DESIGN.md, "Brilho só em fontes de luz").
+   --pulso (0 a 1) vem do ritmo da música e engrossa o halo das letras na batida. */
+.letreiro {
+  --pulso: 0;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 14px var(--esp-lg) 12px;
+  background: var(--cor-letreiro-fundo);
+  border: 2px solid var(--cor-moldura);
+  border-radius: var(--raio-sm);
+}
+
+.textoAcessivel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.painel {
+  display: flex;
+  align-items: baseline;
+  gap: var(--esp-lg);
+  margin: 0;
+  color: var(--cor-led);
+  font-family: var(--fonte-letreiro);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-shadow: 0 0 calc(6px + var(--pulso) * 10px) color-mix(in srgb, var(--cor-led) calc(45% + var(--pulso) * 40%), transparent);
+}
+
+.linha {
+  flex: none;
+  font-size: var(--tam-letreiro-linha);
+}
+
+.destino {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--tam-letreiro-destino);
+  opacity: 0.92;
+}
+
+/* Cada letra acende em três degraus (apagada → meio → acesa), como LED, não como fade de interface. */
+.letra {
+  animation: acender 0.42s steps(3, end) both;
+}
+
+@keyframes acender {
+  from {
+    color: color-mix(in srgb, var(--cor-led) 18%, var(--cor-letreiro-fundo));
+    text-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letra {
+    animation: none;
+  }
+}

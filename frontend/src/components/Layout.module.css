@@ -1,17 +1,36 @@
 .casca {
   --margem-lateral: var(--esp-md);
   --alt-barra-nav: 64px;
-  /* Altura que a BarraPlayer (4.4) ocupa: compacta no celular, 96px + margens no desktop. */
+  /* Largura do corredor (navegação) ao lado: 0 no celular, 84px no tablet, 236px no desktop. A barra do player usa. */
+  --larg-trilho: 0px;
+  /* Altura que a BarraPlayer ocupa: compacta no celular, 96px + margens no desktop. */
   --reserva-player: 92px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-height: 100dvh;
 }
 
+/* Lugar: a janela e a tela. A ordem e o tamanho mudam com o lugar (data-lugar). */
+.lugar {
+  display: grid;
+  grid-template-areas:
+    'janela'
+    'conteudo';
+  grid-template-columns: minmax(0, 1fr);
+  /* Página curta não estica a faixa da janela: a sobra fica embaixo. */
+  align-content: start;
+  align-items: start;
+  min-width: 0;
+}
+
 .conteudo {
+  grid-area: conteudo;
+  position: relative;
+  z-index: 1;
   min-width: 0;
   /* Nunca deixa o conteúdo escondido sob a barra de navegação nem sob o player. */
   padding-bottom: calc(var(--alt-barra-nav) + var(--reserva-player) + env(safe-area-inset-bottom));
+  view-transition-name: conteudo;
 }
 
 .slotPlayer {
@@ -19,8 +38,13 @@
   height: 0;
 }
 
-/* Telas de entrada: sem navegação nem player, então nada a reservar. */
-.semNavegacao .conteudo {
+/* Ponto e janela: sem corredor de navegação. */
+.semNavegacao {
+  --alt-barra-nav: 0px;
+}
+
+/* No ponto não há player: nada a reservar. */
+.casca[data-lugar='ponto'] .conteudo {
   padding-bottom: 0;
 }
 
@@ -28,6 +52,7 @@
   .casca {
     --margem-lateral: var(--esp-lg);
     --reserva-player: 152px;
+    --larg-trilho: 84px;
     grid-template-columns: auto minmax(0, 1fr);
   }
 
@@ -36,16 +61,38 @@
   }
 
   .semNavegacao {
+    --larg-trilho: 0px;
     grid-template-columns: minmax(0, 1fr);
   }
+}
 
-  .semNavegacao .conteudo {
-    padding-bottom: 0;
+@media (min-width: 900px) {
+  /* Sentado: janela à esquerda, tela ao lado, como quem olha de lado para o vidro. */
+  .casca[data-lugar='banco'] .lugar {
+    grid-template-areas: 'janela conteudo';
+    grid-template-columns: minmax(0, 7fr) minmax(360px, 5fr);
+  }
+
+  /* Tocando agora: a janela toma a tela; letra e próximas paradas numa coluna à direita (esboço aprovado). */
+  .casca[data-lugar='janela'] .lugar {
+    grid-template-areas: 'janela conteudo';
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 428px);
+  }
+
+  /* Em pé na porta, olhando o mapa da linha: a lista ocupa a frente, o vidro da porta fica à direita. */
+  .casca[data-lugar='mapa'] .lugar {
+    grid-template-areas: 'conteudo janela';
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 24%);
   }
 }
 
 @media (min-width: 1024px) {
   .casca {
     --margem-lateral: var(--esp-xl);
+    --larg-trilho: 236px;
+  }
+
+  .semNavegacao {
+    --larg-trilho: 0px;
   }
 }

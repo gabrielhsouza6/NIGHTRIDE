@@ -1,8 +1,12 @@
-import { AudioLines, LoaderCircle, Pause, Play, SkipBack, SkipForward } from 'lucide-react'
+import { AudioLines, Fullscreen, LoaderCircle, Pause, Play, SkipBack, SkipForward } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { Link, useLocation } from 'react-router'
 import { urlCapa } from '../api/musicas'
 import type { MusicaResumo } from '../api/tipos'
+import { lugarDaRota, marcarSentido } from '../cena/lugares'
+import { pedirTelaCheia } from '../cena/telaCheia'
 import { usePlayer } from '../player/PlayerContext'
+import { usePulso } from '../player/ritmo'
 import BotaoFavorito from './BotaoFavorito'
 import estilos from './BarraPlayer.module.css'
 
@@ -97,6 +101,10 @@ function espacoLivre(alvo: EventTarget | null): boolean {
 export default function BarraPlayer() {
   const { atual, estado, posicao, duracao, mensagemErro, alternar, proxima, anterior, buscar } = usePlayer()
   const temMusica = atual !== null
+  const { pathname } = useLocation()
+  const lugar = lugarDaRota(pathname)
+  const play = useRef<HTMLButtonElement>(null)
+  usePulso(play, temMusica)
 
   useEffect(() => {
     if (!temMusica) return
@@ -162,6 +170,7 @@ export default function BarraPlayer() {
             <SkipBack size={22} fill="currentColor" aria-hidden="true" />
           </button>
           <button
+            ref={play}
             type="button"
             className={estilos.play}
             onClick={alternar}
@@ -182,6 +191,21 @@ export default function BarraPlayer() {
           <button type="button" className={`${estilos.botao} ${estilos.secundario}`} onClick={proxima} aria-label="Próxima">
             <SkipForward size={22} fill="currentColor" aria-hidden="true" />
           </button>
+          {lugar !== 'janela' && (
+            <Link
+              to="/tocando"
+              viewTransition
+              className={`${estilos.botao} ${estilos.secundario} ${estilos.janela}`}
+              aria-label="Olhar pela janela"
+              title="Olhar pela janela"
+              onClick={() => {
+                marcarSentido(lugar, 'janela')
+                pedirTelaCheia()
+              }}
+            >
+              <Fullscreen size={22} aria-hidden="true" />
+            </Link>
+          )}
         </div>
 
         <div className={estilos.progresso}>

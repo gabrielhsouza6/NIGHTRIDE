@@ -73,7 +73,7 @@ O upload de clipe de vídeo e imagem (capa) está em [flow-publish.md](flow-publ
 flowchart LR
     C1["Ciclo 1 — base que toca música<br/>auth · busca + Jamendo · player · favoritas · playlists · publicar (áudio, capa, letra)"]
     C2["Ciclo 2 — músico e social<br/>perfil + instrumento · letra LRCLIB · cifras e partituras · seguir · recomendação"]
-    C3["Ciclo 3 — vitrine<br/>tocando agora + visualizador · compartilhar · download · clipe · painel"]
+    C3["Ciclo 3 — vitrine<br/>compartilhar · download · clipe · painel<br/>(tocando agora + visualizador já entregues no ciclo 2)"]
     C1 --> C2 --> C3
 ```
 

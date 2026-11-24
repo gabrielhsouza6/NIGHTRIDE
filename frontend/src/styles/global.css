@@ -40,7 +40,107 @@ html {
   font-variant-numeric: tabular-nums;
 }
 
+::placeholder {
+  color: var(--cor-texto-sub);
+  opacity: 1;
+}
+
+/* Andar pelo corredor (view transition do React Router). Só a tela (conteudo) e a janela se movem;
+   o resto troca na hora. data-sentido no <html> diz para que lado o passageiro andou. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+/* A janela é a mesma em todo lugar: ela só muda de tamanho e posição, viva (sem o quadro congelado). */
+::view-transition-group(janela) {
+  animation-duration: 0.56s;
+  animation-timing-function: var(--curva-viagem);
+}
+
+::view-transition-old(janela) {
+  display: none;
+}
+
+::view-transition-new(janela) {
+  animation: none;
+  height: 100%;
+}
+
+::view-transition-old(conteudo) {
+  animation: corredor-sai 0.22s var(--curva-saida) both;
+}
+
+::view-transition-new(conteudo) {
+  animation: corredor-entra 0.38s var(--curva-chegada) both;
+}
+
+/* Indo para o fundo, a tela anterior fica para trás (sobe) e a nova chega por baixo, revelada como uma cortina. */
+html[data-sentido='fundo']::view-transition-old(conteudo) {
+  animation: corredor-sai-fundo 0.26s var(--curva-saida) both;
+}
+
+html[data-sentido='fundo']::view-transition-new(conteudo) {
+  animation: corredor-entra-fundo 0.56s var(--curva-chegada) 0.06s both;
+}
+
+html[data-sentido='frente']::view-transition-old(conteudo) {
+  animation: corredor-sai-frente 0.26s var(--curva-saida) both;
+}
+
+html[data-sentido='frente']::view-transition-new(conteudo) {
+  animation: corredor-entra-frente 0.56s var(--curva-chegada) 0.06s both;
+}
+
+@keyframes corredor-sai {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes corredor-entra {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes corredor-sai-fundo {
+  to {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(-5%);
+  }
+}
+
+@keyframes corredor-entra-fundo {
+  from {
+    clip-path: inset(100% 0 0 0);
+    transform: translateY(6%);
+  }
+}
+
+@keyframes corredor-sai-frente {
+  to {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(5%);
+  }
+}
+
+@keyframes corredor-entra-frente {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-6%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
   *,
   *::before,
   *::after {

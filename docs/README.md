@@ -1,6 +1,6 @@
-# Busong
+# NIGHTRIDE
 
-Plataforma web para ouvir, organizar e publicar músicas, com letra, cifra e partitura junto do áudio. O acervo mistura músicas publicadas pelos usuários com músicas do [Jamendo](https://www.jamendo.com) (licença Creative Commons). As letras vêm de quem publica ou do [LRCLIB](https://lrclib.net).
+Plataforma web para ouvir, organizar e publicar músicas, com letra, cifra e partitura junto do áudio. O app inteiro se passa dentro de um ônibus à noite: buscar é olhar o mapa da linha, ouvir é olhar pela janela, e as luzes da cidade pulsam no ritmo da música. O acervo mistura músicas publicadas pelos usuários com músicas do [Jamendo](https://www.jamendo.com) (licença Creative Commons). As letras vêm de quem publica ou do [LRCLIB](https://lrclib.net).
 
 Trabalho final de disciplina: frontend React, API Spring Boot e banco PostgreSQL.
 

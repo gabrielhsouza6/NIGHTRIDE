@@ -1,0 +1,277 @@
+/* A célula da janela ocupa a área "janela" da grade do Layout; o lugar decide tamanho e posição.
+   A moldura (borracha de 10px) e a sombra vêm do esboço aprovado; a profundidade do app nasce aqui. */
+.celula {
+  grid-area: janela;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-md);
+  min-width: 0;
+  padding: var(--esp-md) var(--margem-lateral) 0;
+  height: var(--alt-janela);
+}
+
+.janela {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--cor-vidro);
+  border-radius: var(--raio-lg);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+  view-transition-name: janela;
+}
+
+/* Borracha da janela, por cima da paisagem. */
+.janela::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 10px #1a1d23;
+  pointer-events: none;
+}
+
+.paisagem {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* A capa espelhada no vidro: clareia a cidade em vez de cobri-la. */
+.reflexo {
+  position: absolute;
+  left: 40px;
+  top: 40px;
+  z-index: 1;
+  width: min(300px, 32%);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 6px;
+  opacity: 0.45;
+  mix-blend-mode: screen;
+  animation: refletir 0.9s var(--curva-chegada) both;
+}
+
+@keyframes refletir {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+  }
+}
+
+/* Faixa escura no pé do vidro: garante contraste do título sobre as luzes da rua. */
+.legenda {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--esp-md) var(--esp-lg);
+  padding: var(--esp-xxl) var(--esp-xl) var(--esp-xl);
+  background: linear-gradient(to top, rgba(5, 8, 15, 0.92) 30%, rgba(5, 8, 15, 0));
+}
+
+.musica {
+  min-width: 0;
+}
+
+/* Troca de música: o título entra desfocado e com as letras abertas, e assenta (blur resolve + tracking). */
+.titulo {
+  margin: 0;
+  font-size: var(--tam-titulo-1-compacto);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  animation: assentar 0.82s var(--curva-chegada) both;
+}
+
+.artista {
+  margin: var(--esp-sm) 0 0;
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-titulo-3);
+  overflow-wrap: anywhere;
+  animation: assentar 0.82s var(--curva-chegada) 0.12s both;
+}
+
+@keyframes assentar {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    letter-spacing: 0.06em;
+  }
+}
+
+.parado {
+  margin: 0;
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+  font-weight: 600;
+}
+
+.olhar {
+  composes: secundario from '../components/Controles.module.css';
+  flex: none;
+  background: rgba(12, 18, 34, 0.72);
+  border-color: var(--cor-texto-sub);
+}
+
+/* ---- Lugares ---- */
+
+/* Sentado na janela, do lado do banco: a janela acompanha a rolagem. */
+.celula[data-lugar='banco'] {
+  --alt-janela: clamp(240px, 36vh, 360px);
+}
+
+/* Tocando agora: só a janela, com o letreiro de LED de dentro do ônibus acima dela. */
+.celula[data-lugar='janela'] {
+  --alt-janela: 56vh;
+}
+
+.celula[data-lugar='janela'] .titulo {
+  font-size: var(--tam-titulo-1-compacto);
+}
+
+/* Mapa da linha: a janela é o vidro da porta, dividido ao meio pelas duas folhas. */
+.celula[data-lugar='mapa'] {
+  --alt-janela: clamp(120px, 18vh, 180px);
+}
+
+.celula[data-lugar='mapa'] .janela {
+  border-radius: var(--raio-md);
+}
+
+.celula[data-lugar='mapa'] .janela::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 50%;
+  z-index: 3;
+  width: 8px;
+  margin-left: -4px;
+  background: #1a1d23;
+}
+
+/* Bagageiro: a faixa de janelas vista do corredor, com os trilhos do bagageiro passando na frente. */
+.celula[data-lugar='bagageiro'] {
+  --alt-janela: clamp(120px, 18vh, 200px);
+  position: relative;
+}
+
+.celula[data-lugar='bagageiro']::after {
+  content: '';
+  position: absolute;
+  left: var(--margem-lateral);
+  right: var(--margem-lateral);
+  top: calc(var(--esp-md) + 22px);
+  z-index: 4;
+  height: 12px;
+  border-top: 4px solid var(--cor-moldura);
+  border-bottom: 4px solid var(--cor-moldura);
+  pointer-events: none;
+}
+
+/* Fundão: o vidro traseiro, largo, atrás do último banco. */
+.celula[data-lugar='fundao'] {
+  --alt-janela: clamp(140px, 22vh, 240px);
+}
+
+/* No ponto não há ônibus em volta: a cidade é o fundo da tela inteira. */
+.celula[data-lugar='ponto'] {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  height: auto;
+  padding: 0;
+}
+
+.celula[data-lugar='ponto'] .janela {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.celula[data-lugar='ponto'] .janela::after {
+  content: none;
+}
+
+/* Tablet e desktop: no banco a janela fica ao lado do conteúdo e acompanha a rolagem;
+   na porta, o vidro é uma coluna à direita da lista. */
+@media (min-width: 900px) {
+  .celula[data-lugar='banco'],
+  .celula[data-lugar='janela'],
+  .celula[data-lugar='mapa'] {
+    --alt-janela: calc(100dvh - var(--reserva-player));
+    position: sticky;
+    top: 0;
+    padding-bottom: var(--esp-lg);
+  }
+
+  .celula[data-lugar='banco'] {
+    padding-top: var(--esp-lg);
+    padding-right: 0;
+  }
+
+  .celula[data-lugar='janela'] {
+    padding-top: var(--esp-lg);
+    padding-right: 0;
+  }
+
+  .celula[data-lugar='janela'] .titulo {
+    font-size: var(--tam-titulo-1);
+  }
+
+  .celula[data-lugar='mapa'] {
+    padding-top: var(--esp-lg);
+    padding-left: 0;
+  }
+
+  .celula[data-lugar='bagageiro'],
+  .celula[data-lugar='fundao'] {
+    padding-top: var(--esp-lg);
+  }
+
+  .celula[data-lugar='bagageiro']::after {
+    top: calc(var(--esp-lg) + 28px);
+  }
+}
+
+@media (max-width: 639px) {
+  .reflexo {
+    left: 24px;
+    top: 24px;
+    width: 30%;
+  }
+
+  .legenda {
+    padding: var(--esp-xl) var(--esp-lg) var(--esp-lg);
+  }
+
+  .titulo {
+    font-size: var(--tam-titulo-3);
+  }
+
+  .artista {
+    font-size: var(--tam-pequeno);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reflexo,
+  .titulo,
+  .artista {
+    animation-name: aparecer;
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}

@@ -3,6 +3,7 @@ import { registrarReproducao, urlAudio } from '../api/musicas'
 import { lerSessao } from '../api/sessao'
 import type { MusicaResumo } from '../api/tipos'
 import { anterior as anteriorNaFila, deveRegistrar, proxima as proximaNaFila, type Fila } from './fila'
+import { definirAnalisador, definirTocando, TAMANHO_FFT } from './ritmo'
 
 export type EstadoPlayer = 'parado' | 'carregando' | 'tocando' | 'pausado' | 'erro'
 
@@ -18,6 +19,8 @@ type PlayerValor = {
   alternar(): void
   proxima(): void
   anterior(): void
+  /** Pula para a música deste índice da fila (as "próximas paradas"). */
+  irPara(indice: number): void
   /** Vai para a posição absoluta, em segundos. */
   buscar(segundos: number): void
 }
@@ -36,6 +39,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const filaRef = useRef<Fila | null>(null)
   const registradoRef = useRef(false)
   const temporizadorRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const contextoRef = useRef<AudioContext | null>(null)
 
   const [fila, setFila] = useState<Fila | null>(null)
   const [estado, setEstado] = useState<EstadoPlayer>('parado')
@@ -55,16 +59,44 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  /**
+   * Liga o <audio> ao analisador que faz as luzes pulsarem. Os navegadores só deixam criar o AudioContext
+   * num gesto do usuário, por isso é chamado ao tocar/alternar. Depois de ligado, o som passa pelo contexto;
+   * o áudio vem sempre da nossa origem (/api), então o analisador pode lê-lo.
+   */
+  const ligarAnalise = useCallback(() => {
+    const audio = audioRef.current
+    const Contexto = typeof window !== 'undefined' ? window.AudioContext : undefined
+    if (!audio || !Contexto) return
+    try {
+      if (!contextoRef.current) {
+        const contexto = new Contexto()
+        const fonte = contexto.createMediaElementSource(audio)
+        const analisador = contexto.createAnalyser()
+        analisador.fftSize = TAMANHO_FFT
+        analisador.smoothingTimeConstant = 0.6
+        fonte.connect(analisador)
+        analisador.connect(contexto.destination)
+        contextoRef.current = contexto
+        definirAnalisador(analisador)
+      }
+      if (contextoRef.current.state === 'suspended') contextoRef.current.resume().catch(() => {})
+    } catch {
+      // Sem análise as luzes não pulsam, mas a música toca normalmente.
+    }
+  }, [])
+
   const iniciarReproducao = useCallback(() => {
     const audio = audioRef.current
     if (!audio) return
+    ligarAnalise()
     Promise.resolve(audio.play()).catch((e: unknown) => {
       // AbortError: outra música assumiu o elemento. Qualquer outra recusa (autoplay) deixa pausado.
       if (e instanceof DOMException && e.name === 'AbortError') return
       // Num erro de carga o navegador dispara 'error' e também rejeita play(): não rebaixa o 'erro'.
       setEstado((atual) => (atual === 'erro' ? atual : 'pausado'))
     })
-  }, [])
+  }, [ligarAnalise])
 
   /** Troca o áudio para a música do índice atual da fila e começa a tocar. */
   const carregar = useCallback(
@@ -82,6 +114,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       iniciarReproducao()
     },
     [cancelarPulo, definirFila, iniciarReproducao],
+  )
+
+  const irPara = useCallback(
+    (indice: number) => {
+      const atual = filaRef.current
+      if (!atual || indice < 0 || indice >= atual.itens.length) return
+      carregar({ itens: atual.itens, indice })
+    },
+    [carregar],
   )
 
   const parar = useCallback(() => {
@@ -175,6 +216,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => cancelarPulo, [cancelarPulo])
 
+  useEffect(() => {
+    definirTocando(estado === 'tocando')
+  }, [estado])
+
   function registrarSePreciso(posicaoAtual: number, duracaoTotal: number) {
     const atual = filaRef.current
     if (!atual || !deveRegistrar(posicaoAtual, duracaoTotal, registradoRef.current)) return
@@ -237,9 +282,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       alternar,
       proxima: avancar,
       anterior,
+      irPara,
       buscar,
     }),
-    [atual, estado, posicao, duracao, fila, mensagemErro, tocar, alternar, avancar, anterior, buscar],
+    [atual, estado, posicao, duracao, fila, mensagemErro, tocar, alternar, avancar, anterior, irPara, buscar],
   )
 
   return (

@@ -10,6 +10,15 @@
   line-height: 1.15;
   letter-spacing: -0.02em;
   text-wrap: balance;
+  /* Chegar num lugar: o título sobe por trás de uma máscara (line mask up), uma vez por tela. */
+  animation: mascara-sobe 0.62s var(--curva-chegada) 0.1s both;
+}
+
+@keyframes mascara-sobe {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(0.4em);
+  }
 }
 
 /* Título de seção dentro da tela (titulo-3). Todas as telas usam este. */

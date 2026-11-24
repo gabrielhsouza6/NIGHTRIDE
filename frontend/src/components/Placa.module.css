@@ -15,7 +15,7 @@
   line-height: 1;
   letter-spacing: 0.06em;
   text-overflow: ellipsis;
-  text-shadow: 0 0 8px color-mix(in srgb, var(--cor-led) 55%, transparent);
+  text-shadow: 0 0 calc(8px + var(--pulso, 0) * 10px) color-mix(in srgb, var(--cor-led) calc(55% + var(--pulso, 0) * 35%), transparent);
   text-transform: uppercase;
   white-space: nowrap;
 }

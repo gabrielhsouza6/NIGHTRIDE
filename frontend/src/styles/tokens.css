@@ -41,6 +41,16 @@
   --tam-letra: 1.375rem;
   --tam-pequeno: 0.9375rem;
   --tam-legenda: 0.75rem;
+  /* Letreiro de LED interno (tocando agora): linha e destino. Encolhe com a tela. */
+  --tam-letreiro-linha: clamp(1.25rem, 2.6vw, 2.75rem);
+  --tam-letreiro-destino: clamp(1rem, 2vw, 2.125rem);
+
+  /* Curvas de movimento (vocabulário da referência de movimento):
+     chegada = easeOutExpo (assentar, encaixar), viagem = easeInOutQuint (andar pelo corredor),
+     saida = easeInQuart (sair de cena rápido). */
+  --curva-chegada: cubic-bezier(0.16, 1, 0.3, 1);
+  --curva-viagem: cubic-bezier(0.83, 0, 0.17, 1);
+  --curva-saida: cubic-bezier(0.5, 0, 0.75, 0);
 
   /* Altura de todo controle tocável (botão, aba, chip, campo): alvo de toque de 44px. */
   --alt-controle: 44px;

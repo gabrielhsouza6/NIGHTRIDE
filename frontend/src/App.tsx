@@ -13,6 +13,7 @@ import Musica from './pages/musica/Musica'
 import Playlist from './pages/playlist/Playlist'
 import Playlists from './pages/playlists/Playlists'
 import Publicar from './pages/publicar/Publicar'
+import Tocando from './pages/tocando/Tocando'
 
 function App() {
   return (
@@ -25,6 +26,7 @@ function App() {
               <Route path="/entrar" element={<Entrar />} />
               <Route path="/cadastrar" element={<Cadastrar />} />
               <Route path="/musica/:id" element={<Musica />} />
+              <Route path="/tocando" element={<Tocando />} />
               <Route
                 element={
                   <RotaProtegida>

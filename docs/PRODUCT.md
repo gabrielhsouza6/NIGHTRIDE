@@ -41,16 +41,17 @@ A música vem com o material para tocá-la. Cada música pode ter um arquivo de 
 - Recomendação simples: músicas dos gêneros que o usuário mais escuta.
 - Compartilhar: link público da música (menu de compartilhamento nativo quando houver).
 - Painel com os números das músicas publicadas pelo usuário.
-- Modo "tocando agora" em tela cheia, com visuais que reagem ao som.
+- O app inteiro acontece dentro de um ônibus à noite: cada tela é um lugar dele, e a cidade passa pela janela em todas. Buscar é levantar e olhar o mapa da linha; ouvir é sentar na janela.
+- Modo "tocando agora" em tela cheia, só com a janela. As luzes da cidade e da interface pulsam no ritmo da música.
 - Todo usuário pode publicar; não há papel de artista nem de moderador.
 - Arquivos enviados ficam em disco local; o banco guarda caminhos e metadados.
 - Faixas do Jamendo exigem crédito ao artista e link da licença na página da música.
-- Nome do produto: Busong.
+- Nome do produto: NIGHTRIDE.
 
 ## Marca
 
 - Interface em português (pt-BR).
-- Nome: Busong. No código, o nome aparece como uma constante única (`NOME_APP`), fácil de trocar.
+- Nome: NIGHTRIDE (o ônibus da noite), sempre em caixa alta, como no letreiro. No código, o nome aparece como uma constante única (`NOME_APP`), fácil de trocar.
 - Mundo visual escolhido: "Janela do ônibus" (ver `DESIGN.md`).
 
 ## Princípios

@@ -1,1 +1,1 @@
-export const NOME_APP = "Busong";
+export const NOME_APP = "NIGHTRIDE";

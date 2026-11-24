@@ -6,13 +6,26 @@ Mundo visual escolhido: **Janela do ônibus**. O app deve ser responsivo e cobri
 
 Ouvir música como quem volta para casa de ônibus à noite, de fone: a cidade passa pela janela, um letreiro de LED diz para onde se vai, as próximas paradas estão marcadas na linha. O app é escuro porque a cena é noturna e íntima, não por moda.
 
-O mundo aparece em três lugares e só neles:
+Desde o ciclo 2 o app inteiro se passa **dentro do ônibus** (o produto passou a se chamar NIGHTRIDE). Cada tela é um lugar dele, da frente para o fundo, e trocar de tela é andar pelo corredor:
 
-- **A placa de LED** com o nome do app, no alto do trilho de navegação e sobre o formulário de entrada, como o número da linha na frente do ônibus. (Até o ciclo 1 havia um letreiro em faixa no topo de cada tela; saiu porque repetia o título da página e brigava com o trilho.)
-- **A janela** é o "tocando agora": cidade, chuva no vidro, luzes de poste passando no ritmo do som.
-- **A linha e as paradas** desenham filas e playlists: um traço âmbar vertical com as músicas como paradas.
+| Lugar | Telas | O que se vê |
+|---|---|---|
+| Ponto | Entrar, Cadastrar | Fora do ônibus: a cidade é o fundo da tela inteira; o formulário fica sob a placa |
+| Mapa da linha | Buscar | Em pé na porta: a lista de resultados é a linha com as paradas; à direita, o vidro da porta (duas folhas) |
+| Seu banco | Início, página da música | Sentado: janela grande ao lado, com a música tocando escrita no vidro e a capa refletida |
+| Janela | Tocando agora | Só a janela, com o letreiro de LED interno acima e a coluna de letra e próximas paradas |
+| Bagageiro | Favoritas (a mochila), Playlists | Faixa de janelas vista do corredor, com os trilhos do bagageiro na frente |
+| Fundão | Publicar, Editar | O vidro traseiro, largo; o fundão é onde se toca música no ônibus |
 
-Todo o resto (busca, formulários, painel, perfil) é interface limpa sobre a paleta noturna. O mundo dá identidade; não atrapalha tarefa.
+O mundo aparece nestes elementos e só neles:
+
+- **A janela e a cidade** (`Janela`, `Paisagem`): presentes em todo lugar, num tamanho que depende do lugar. A cidade se move com o grave da música e pulsa na batida.
+- **A placa de LED** com o nome do app, na frente da planta do ônibus (desktop) e sobre o formulário de entrada.
+- **O letreiro de LED interno** do "tocando agora": fila e destino (música e artista).
+- **O corredor** (`Navegacao`): a planta do ônibus com o ponto âmbar "você".
+- **A linha e as paradas**: resultados da busca, filas e playlists.
+
+Dentro de cada lugar, a tarefa (busca, formulários, listas) é interface limpa sobre a paleta noturna. O mundo dá identidade; não atrapalha tarefa.
 
 Princípios herdados da rodada de direção:
 
@@ -50,7 +63,7 @@ Princípios herdados da rodada de direção:
 
 ## Tipografia
 
-- **Doto** (pontos de LED) só na placa de LED. Nunca em título, parágrafo, botão ou formulário.
+- **Doto** (pontos de LED) só nos letreiros de LED: a placa e o letreiro interno do "tocando agora" (tamanhos `--tam-letreiro-linha` e `--tam-letreiro-destino`, que encolhem com a tela). Nunca em título, parágrafo, botão ou formulário.
 - **Hanken Grotesk** para todo o resto.
 
 ### Hierarquia
@@ -75,9 +88,11 @@ Todo `font-size` do código vem de um token `--tam-*` em `frontend/src/styles/to
 
 ## Layout
 
-- **Desktop (≥ 1024px):** sem faixa no topo. Trilho de navegação à esquerda, da altura da tela: placa de LED no alto, os itens (ícone + rótulo) e "Sair" no pé. Conteúdo ao centro, começando pelo `h1`. Barra do player fixa embaixo (96px, com 28px de margem das bordas).
-- **Tablet (640–1023px):** trilho só com ícones e sem a placa (não cabe em 76px).
-- **Celular (< 640px):** sem placa e sem faixa no topo; a tela começa pelo `h1`. Navegação em barra inferior, barra do player compacta logo acima dela (capa, título, play); tocar na barra abre o "tocando agora".
+- **Desktop (≥ 1024px):** sem faixa no topo. Corredor à esquerda (236px), da altura da tela: placa de LED na frente, a planta do ônibus com os lugares (rótulo da ação + nome do lugar) e "Sair" (descer) no pé. Barra do player fixa embaixo (96px, com 24px de margem).
+- **Tablet (640–1023px):** corredor só com ícones (84px) e sem a placa.
+- **Celular (< 640px):** corredor na barra inferior, o ônibus de lado com o ponto "você" na borda de cima; barra do player compacta logo acima.
+- **Onde fica a janela (`data-lugar` no Layout):** a partir de 900px, no banco ela fica à esquerda (7fr) e a tela à direita (5fr); no "tocando agora" ela ocupa tudo menos a coluna de 428px; no mapa da linha é uma coluna à direita (24%); nesses três ela acompanha a rolagem (sticky). No bagageiro e no fundão é uma faixa no topo. Abaixo de 900px, toda janela é uma faixa no topo da tela (o banco com 36vh, o "tocando agora" com 56vh).
+- No "tocando agora" não há corredor: o passageiro só olha pela janela; "Voltar" ou `Esc` levanta do banco.
 - Todo controle tocável (botão, aba, chip, item de navegação, campo) tem altura mínima `--alt-controle` (44px).
 - Margens laterais: 40px desktop, 16px celular. Espaçamentos da escala de `tokens.css`.
 - "Tocando agora" desktop: janela à esquerda ocupando o espaço livre, coluna de 428px à direita com letra/cifra/partitura e as próximas paradas. No celular, janela em cima e as abas embaixo, rolando.
@@ -86,7 +101,22 @@ Todo `font-size` do código vem de um token `--tam-*` em `frontend/src/styles/to
 
 - A profundidade vem da janela: moldura interna (`inset 0 0 0 10px`) e sombra `0 20px 40px rgba(0,0,0,.5)`.
 - Cartões não têm sombra; separam-se do fundo pela cor `superficie`.
-- Brilho (glow) só em fontes de luz reais do mundo: texto da placa de LED e luzes de poste. Nada mais brilha.
+- Brilho (glow) só em fontes de luz reais do mundo: texto dos letreiros de LED e luzes da cidade (postes, janelas, faróis). Na interface, o que pulsa no ritmo é anel ou moldura âmbar (estado "tocando"), não halo decorativo.
+
+## Movimento
+
+Vocabulário tirado da referência de movimento (motion-reference.takayustudio.jp), com três curvas em `tokens.css`: `--curva-chegada` (easeOutExpo), `--curva-viagem` (easeInOutQuint) e `--curva-saida` (easeInQuart).
+
+| Momento | Movimento | Duração |
+|---|---|---|
+| Trocar de lugar pelo corredor | View transition: a tela anterior sai com desfoque para o lado oposto (trail exit) e a nova entra como uma cortina (mask wipe) no sentido da caminhada (`data-sentido` = `frente`/`fundo` no `<html>`); a janela muda de tamanho ao vivo | 260 ms saída, 560 ms entrada |
+| Chegar numa tela | O `h1` sobe por trás de uma máscara (line mask up) | 620 ms |
+| Você anda no corredor | Encaixe magnético do ponto âmbar | 620 ms |
+| Música nova | Letreiro: letras acendem em sequência (staggered letters, `steps(3)`); título e letra na janela entram desfocados e assentam (blur resolve + tracking) | até 900 ms |
+| Resultados da busca | Traço desenhado (path) e paradas chegando em sequência (stagger) | 700 ms; 35 ms por parada |
+| Batida da música | Pulso: anel, moldura e brilho crescem e decaem | ~160 ms de decaimento |
+
+`prefers-reduced-motion`: sem view transition, sem deslocamentos nem letras em sequência (só esmaecimento), cidade parada e nada pulsa.
 
 ## Formas
 
@@ -99,7 +129,7 @@ Todo `font-size` do código vem de um token `--tam-*` em `frontend/src/styles/to
 
 ### Placa de LED
 
-Plaqueta preta (`letreiro-fundo`) com moldura de 2px `moldura`, cantos `sm`, e o nome do app em Doto âmbar com brilho leve. Componente `Placa`. Aparece no alto do trilho (desktop) e sobre o formulário de Entrar/Cadastrar, na largura dele. Não é link nem leva estado: o âmbar aqui é a luz do letreiro, a única exceção a "âmbar é estado". Nome longo corta com reticências e fica inteiro no `title`.
+Plaqueta preta (`letreiro-fundo`) com moldura de 2px `moldura`, cantos `sm`, e o nome do app em Doto âmbar com brilho leve. Componente `Placa`. Aparece no alto do trilho (desktop) e sobre o formulário de Entrar/Cadastrar, na largura dele. Não é link nem leva estado: o âmbar aqui é a luz do letreiro, a única exceção a "âmbar é estado" (vale também para o letreiro interno). O brilho cresce na batida da música. Nome longo corta com reticências e fica inteiro no `title`.
 
 ### Barra do player
 
@@ -111,7 +141,25 @@ Lista vertical com um traço âmbar à esquerda e um círculo por música. A par
 
 ### Janela (assinatura)
 
-O "tocando agora": céu `vidro`, silhueta de prédios, gotas no vidro, a capa refletida no canto, título grande embaixo. O `<canvas>` desenha as luzes de poste (`sodio`) passando; a energia do áudio controla velocidade, quantidade e brilho. Pausado: luzes param onde estão. `prefers-reduced-motion`: luzes paradas sempre.
+Moldura de borracha de 10px, cantos `lg`, sombra `0 20px 40px`. Dentro, o `<canvas>` da cidade (`cena/cidade.ts`), sempre relativo à altura da janela: céu `vidro`, brilho de sódio no horizonte, prédios distantes e próximos em paralaxe com janelas acesas (quentes `sodio` e frias `texto`), rua, postes com halo `sodio`, faróis na contramão e gotas paradas no vidro. Sentado (banco e "tocando agora"), o vidro mostra a capa refletida (`mix-blend-mode: screen`) e o título e o artista no pé, sobre uma faixa escura que garante o contraste. Sem música: "Nada tocando. O ônibus espera no ponto." No banco, "Olhar pela janela" abre o "tocando agora".
+
+A janela é um elemento só, no mesmo lugar da árvore: trocar de tela não reinicia a viagem, e a transição de tela muda o tamanho dela ao vivo.
+
+### Ritmo (luzes que pulsam)
+
+O grave da música acelera o ônibus; a batida (pulso de 0 a 1, decaindo em ~0,16 s) acende algumas janelas dos prédios, aumenta o halo dos postes e solta faróis. Na interface, o mesmo pulso (`--pulso`) engrossa o brilho da placa e do letreiro, faz o anel do botão de tocar piscar, o ponto "você" do corredor respirar e a parada atual da busca marcar o compasso. Pausado, o ônibus desacelera e para; `prefers-reduced-motion`: cidade parada e nada pulsa.
+
+### Corredor (navegação)
+
+A planta do ônibus vista de cima: contorno `borda` com cantos de ônibus e para-brisa (borda de 6px) na frente, corredor tracejado, os lugares da frente para o fundo (Buscar, Início, Favoritas, Playlists, Publicar) e "Sair" fora da carroceria. O ponto âmbar é "você" e anda até o lugar da tela atual (encaixe de 620 ms, `easeInOutCubic`); na página da música ele fica no banco. O nome do lugar ("Mapa da linha", "Seu banco", "Mochila", "Bagageiro", "Fundão") é decoração (`aria-hidden`): o link se chama pela ação.
+
+### Letreiro de LED interno
+
+No "tocando agora", acima da janela: `FILA 3/12` e `TÍTULO · ARTISTA` em Doto âmbar. A cada música as letras acendem uma a uma em três degraus (`steps(3)`), como os pontos de um painel, em no máximo 0,9 s. O leitor de tela ouve o texto inteiro uma vez.
+
+### Paradas da busca
+
+Os resultados da busca são as paradas do mapa da linha: o traço (`borda`) é desenhado de cima para baixo e as paradas chegam em sequência (35 ms entre elas, só as 12 primeiras). A capa quadrada é a placa da parada; a música tocando tem a moldura âmbar que pulsa, título âmbar e equalizador.
 
 ### Botões
 
@@ -147,9 +195,9 @@ Página da música do Jamendo mostra "Música de {artista} no Jamendo, licença 
 |---|---|
 | Entrar / Cadastrar | Formulário central com a placa de LED logo acima, na largura dele |
 | Início | Recomendações para você, Ouvidas recentemente, Novidades de quem você segue, Suas playlists |
-| Busca | Campo grande, filtro por gênero, "Ordenar por" (Mais tocadas, Relevância, Nome, Mais recentes), abas Músicas / Playlists; na aba Músicas, uma grade só com publicadas e Jamendo intercaladas, sem títulos de seção nem marca de origem |
+| Busca | Campo grande, filtro por gênero, "Ordenar por" (Mais tocadas, Relevância, Nome, Mais recentes), abas Músicas / Playlists; na aba Músicas, uma linha com as paradas (publicadas e Jamendo intercaladas), sem títulos de seção nem marca de origem |
 | Música | Capa, título, artista, publicador, ações (tocar, favoritar, adicionar à playlist, compartilhar, baixar), abas Letra/Cifra/Partitura, clipe quando houver, créditos |
-| Tocando agora | Janela + coluna de letra/cifra/partitura + próximas paradas (esboço aprovado) |
+| Tocando agora | Letreiro interno + janela + coluna com "Voltar", "Tela cheia", letra e próximas paradas (a atual e as 3 seguintes; tocar numa pula para ela). Cifra e partitura entram quando existirem (ciclo 3) |
 | Playlist | Nome, dono, pública/privada, linha com as músicas como paradas, reordenar arrastando ou por teclado |
 | Favoritas | Lista de músicas |
 | Perfil | Foto, nome, instrumento, seguir, músicas publicadas, playlists públicas |
@@ -169,7 +217,8 @@ Página da música do Jamendo mostra "Música de {artista} no Jamendo, licença 
 
 ### Não faça
 
-- Não usar fonte de LED fora da placa.
+- Não usar fonte de LED fora dos letreiros (placa e letreiro interno).
+- Não pôr a cidade atrás do conteúdo: ela só aparece dentro de uma janela (ou no ponto, onde não há ônibus).
 - Não repetir o título da página em outro lugar da tela.
 - Não pôr brilho, gradiente decorativo ou vidro desfocado em cartões e botões.
 - Não fazer cartões iguais com ícone + título + texto como estrutura de página.

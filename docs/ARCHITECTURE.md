@@ -41,7 +41,8 @@ flowchart LR
 │   └── src/
 │       ├── api/          cliente HTTP e funções por recurso
 │       ├── auth/         contexto de sessão (token, usuário)
-│       ├── player/       contexto do player, fila, elemento <audio>, visualizador
+│       ├── player/       contexto do player, fila, elemento <audio>, ritmo (análise do áudio)
+│       ├── cena/         o ônibus: lugares por rota, janela, paisagem em canvas, letreiro de LED
 │       ├── pages/        uma pasta por tela
 │       ├── components/   componentes compartilhados (placa de LED, barra do player, cartões, controles)
 │       ├── styles/       tokens.css (DESIGN.md) e estilos globais
@@ -304,7 +305,7 @@ React 19 + TypeScript + Vite, React Router para as rotas, `fetch` nativo num cli
 | `/` | início: recomendações, ouvidas recentemente, novidades de quem sigo, minhas playlists | sim |
 | `/buscar` | busca de músicas e playlists públicas | sim |
 | `/musica/:id` | página da música (pública; ações pedem login) | não |
-| `/tocando` | tocando agora, tela cheia | sim |
+| `/tocando` | tocando agora: só a janela, letra e próximas paradas (sem música tocando, volta para `/`) | não |
 | `/favoritos` | favoritas | sim |
 | `/playlists`, `/playlist/:id` | minhas playlists / uma playlist | sim |
 | `/perfil/:username` | perfil público | sim |
@@ -314,7 +315,14 @@ React 19 + TypeScript + Vite, React Router para as rotas, `fetch` nativo num cli
 
 ### 4.3 Visualizador
 
-No `/tocando`, um `AudioContext` liga o `<audio>` a um `AnalyserNode` (`createMediaElementSource`). A cada quadro (`requestAnimationFrame`) a energia dos graves e médios define velocidade, quantidade e brilho das luzes que passam na janela, desenhadas num `<canvas>`. Funciona porque o áudio vem da mesma origem (`/api/musicas/{id}/audio`). Com `prefers-reduced-motion` ou pausa, as luzes param. Detalhes visuais em [DESIGN.md](DESIGN.md).
+O visualizador vale para o app inteiro, não só para o `/tocando`: toda tela tem uma janela com a cidade passando.
+
+- `PlayerContext` cria o `AudioContext` no primeiro gesto de tocar (exigência dos navegadores) e liga o `<audio>` a um `AnalyserNode` (`createMediaElementSource`, `fftSize = 1024`). Depois disso o som passa pelo contexto até o destino.
+- `player/ritmo.ts` tem um laço único de `requestAnimationFrame` que lê o espectro e calcula o ritmo com uma função pura testada (`medirRitmo`): energia do grave (43 a 215 Hz), do médio, a média lenta do grave e o **pulso** (1 na batida, decaindo). O laço só roda enquanto há música ou algo ainda se movendo.
+- Quem assina o laço: a paisagem (`cena/Paisagem.tsx` + `cena/cidade.ts`, desenhada num `<canvas>`) e os elementos que pulsam (`usePulso`, que escreve `--pulso` no elemento: placa, letreiro, ponto "você" do corredor, botão de tocar, parada atual da busca).
+- Funciona porque o áudio vem da mesma origem (`/api/musicas/{id}/audio`). Com `prefers-reduced-motion`, a paisagem é um quadro parado e nada pulsa; pausado, o ônibus desacelera até parar.
+
+Cada rota é um lugar do ônibus (`cena/lugares.ts`); o `Layout` posiciona a janela conforme o lugar. Detalhes visuais em [DESIGN.md](DESIGN.md).
 
 ## 5. Ciclos de entrega
 

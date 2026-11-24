@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MusicaResumo } from '../api/tipos'
 import { PlayerProvider, usePlayer } from '../player/PlayerContext'
@@ -29,11 +30,13 @@ function Espiao() {
 
 function montar() {
   render(
-    <PlayerProvider>
-      <Espiao />
-      <input aria-label="Campo" />
-      <BarraPlayer />
-    </PlayerProvider>,
+    <MemoryRouter>
+      <PlayerProvider>
+        <Espiao />
+        <input aria-label="Campo" />
+        <BarraPlayer />
+      </PlayerProvider>
+    </MemoryRouter>,
   )
   return document.querySelector('audio') as HTMLAudioElement
 }

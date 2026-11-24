@@ -1,0 +1,189 @@
+/* O mapa da linha: o traço é desenhado de cima para baixo e as paradas chegam em sequência ao longo dele.
+   O traço é contorno (`borda`), não âmbar: âmbar é só a parada que está tocando. */
+.linha {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linha::before {
+  content: '';
+  position: absolute;
+  left: 27px;
+  top: 28px;
+  bottom: 28px;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--cor-borda);
+  transform-origin: top;
+  animation: tracar 0.7s var(--curva-viagem) both;
+}
+
+@keyframes tracar {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.parada {
+  --pulso: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--esp-md);
+  padding: var(--esp-sm) 0;
+  animation: chegar 0.42s var(--curva-chegada) both;
+  animation-delay: calc(0.12s + var(--ordem, 0) * 35ms);
+}
+
+@keyframes chegar {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+
+/* A capa é a placa da parada: fica sobre o traço. */
+.capa {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  background: var(--cor-superficie);
+  border: 3px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* Parada atual: moldura âmbar que respira na batida. */
+.atual .capa {
+  border-color: var(--cor-led);
+  box-shadow: 0 0 0 calc(var(--pulso) * 6px) color-mix(in srgb, var(--cor-led) 30%, transparent);
+}
+
+.textos {
+  min-width: 0;
+}
+
+.titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-xs);
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.atual .titulo {
+  color: var(--cor-led);
+}
+
+.equalizador {
+  flex: none;
+}
+
+.link {
+  min-width: 0;
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-underline-offset: 3px;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--esp-md);
+  margin: 0;
+  font-size: var(--tam-pequeno);
+  line-height: 1.35;
+}
+
+.artista {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--cor-texto);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.genero {
+  color: var(--cor-texto-sub);
+}
+
+.duracao {
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+  font-weight: 600;
+}
+
+.acoes {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-xs);
+}
+
+.tocar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--cor-texto);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-pill);
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, border-color 0.15s ease-out, transform 0.15s ease-out;
+}
+
+.tocar:hover {
+  background: var(--cor-superficie);
+  border-color: var(--cor-texto-sub);
+}
+
+.tocar:active {
+  background: var(--cor-borda);
+  transform: scale(0.92);
+}
+
+@media (max-width: 520px) {
+  .parada {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+  }
+
+  .duracao {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .linha::before {
+    animation: none;
+  }
+
+  .parada {
+    animation-name: aparecer;
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}

@@ -8,7 +8,7 @@ import Campo from '../../components/Campo'
 import Carregando from '../../components/Carregando'
 import EsqueletoMusicas from '../../components/EsqueletoMusicas'
 import EstadoVazio from '../../components/EstadoVazio'
-import ListaMusicas from '../../components/ListaMusicas'
+import ParadasMusicas from '../../components/ParadasMusicas'
 import { useTituloPagina } from '../../components/tituloPagina'
 import estilosPagina from '../../components/Pagina.module.css'
 import estilos from './Buscar.module.css'
@@ -331,15 +331,13 @@ function PainelMusicas({ termo, genero, ordem, rotulos, rotuloGenero, aoLimparBu
   return (
     <div className={estilos.secao}>
       {aviso}
-      <ListaMusicas
-        musicas={itens}
-        rotulos={rotulos}
-        vazio={
-          <EstadoVazio
-            texto={buscando ? 'Nenhuma música publicada aqui bate com a busca.' : 'Ainda não há músicas publicadas aqui.'}
-          />
-        }
-      />
+      {itens.length === 0 ? (
+        <EstadoVazio
+          texto={buscando ? 'Nenhuma música publicada aqui bate com a busca.' : 'Ainda não há músicas publicadas aqui.'}
+        />
+      ) : (
+        <ParadasMusicas musicas={itens} rotulos={rotulos} />
+      )}
       {cursor.temMais && (
         <button type="button" className={estilos.mais} onClick={carregarMais} disabled={carregandoMais}>
           {carregandoMais ? 'Carregando…' : 'Mostrar mais'}

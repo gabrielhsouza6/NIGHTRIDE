@@ -1,15 +1,23 @@
-/* Celular (< 640px): barra inferior com ícone e rótulo. A placa só aparece no trilho com rótulos. */
-.navegacao .placa {
-  display: none;
-}
-
+/* O corredor. Celular (< 640px): barra inferior, o ônibus de lado (frente à esquerda).
+   Tablet: trilho só com ícones. Desktop: a planta do ônibus vista de cima, com a placa na frente. */
 .navegacao {
   position: fixed;
   inset: auto 0 0 0;
   z-index: 10;
+  display: flex;
   background: var(--cor-painel);
   border-top: 1px solid var(--cor-borda);
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+.navegacao .placa {
+  display: none;
+}
+
+.onibus {
+  position: relative;
+  flex: 1;
+  min-width: 0;
 }
 
 .lista {
@@ -23,6 +31,29 @@
 .lista > li {
   flex: 1;
   min-width: 0;
+}
+
+/* Você: o ponto âmbar no corredor. Anda até o lugar com um encaixe magnético e pisca na batida. */
+.voce {
+  --pulso: 0;
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  background: var(--cor-led);
+  border-radius: var(--raio-pill);
+  box-shadow: 0 0 0 calc(var(--pulso) * 7px) color-mix(in srgb, var(--cor-led) 30%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(var(--voce-x, 0px));
+  transition: transform 0.62s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.2s ease-out;
+}
+
+.voce[data-visivel] {
+  opacity: 1;
 }
 
 .item {
@@ -56,59 +87,88 @@
   background: var(--cor-borda);
 }
 
-/* Âmbar marca o item ativo; o aria-current diz o mesmo sem depender da cor. */
+/* Âmbar marca o lugar onde você está; o aria-current diz o mesmo sem depender da cor. */
 .ativo,
 .ativo:hover {
   color: var(--cor-led);
 }
 
-.rotulo {
+.textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   max-width: 100%;
+}
+
+.rotulo,
+.onde {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Tablet (640 a 1023px): trilho só com ícones. Desktop (>= 1024px): trilho com rótulos. */
+.onde {
+  display: none;
+}
+
+.sair {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 56px;
+}
+
+/* Tablet (640 a 1023px): trilho só com ícones. */
 @media (min-width: 640px) {
   .navegacao {
     position: sticky;
     inset: auto;
     top: 0;
     z-index: auto;
-    display: flex;
     flex-direction: column;
-    gap: var(--esp-lg);
+    gap: var(--esp-md);
     align-self: start;
-    height: 100dvh;
     box-sizing: border-box;
+    width: var(--larg-trilho);
+    height: 100dvh;
     padding: var(--esp-md) var(--esp-sm);
     border-top: 0;
     border-right: 1px solid var(--cor-borda);
   }
 
+  /* A carroceria: contorno com cantos de ônibus; o para-brisa é a borda grossa da frente. */
+  .onibus {
+    flex: 0 1 auto;
+    padding: var(--esp-md) 3px var(--esp-md) 14px;
+    border: 2px solid var(--cor-borda);
+    border-top-width: 6px;
+    border-radius: var(--raio-lg) var(--raio-lg) var(--raio-md) var(--raio-md);
+  }
+
   .lista {
-    flex: 1;
     flex-direction: column;
-    justify-content: flex-start;
     gap: var(--esp-xs);
-    min-height: 0;
   }
 
   .lista > li {
     flex: none;
   }
 
+  .voce {
+    left: 2px;
+    margin: -6px 0 0 0;
+    transform: translateY(var(--voce-y, 0px));
+  }
+
   .item {
     flex-direction: row;
     justify-content: center;
     min-height: var(--alt-controle);
-    padding: var(--esp-sm) var(--esp-md);
+    padding: var(--esp-sm);
     font-size: var(--tam-pequeno);
   }
 
   /* Sem rótulo visível, o nome continua acessível. */
-  .rotulo {
+  .textos {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -118,26 +178,71 @@
   }
 
   .sair {
+    width: 100%;
     margin-top: auto;
   }
 }
 
+/* Desktop: planta do ônibus com a placa na frente, o corredor tracejado e o nome de cada lugar. */
 @media (min-width: 1024px) {
-  .item {
-    justify-content: flex-start;
-    gap: var(--esp-md);
-    width: 200px;
-  }
-
   .navegacao .placa {
     display: block;
     width: 100%;
   }
 
-  .rotulo {
+  .onibus {
+    padding: var(--esp-md) var(--esp-sm) var(--esp-md) 28px;
+  }
+
+  /* O corredor: o ponto anda sobre esta linha. */
+  .onibus::before {
+    content: '';
+    position: absolute;
+    left: 13px;
+    top: var(--esp-md);
+    bottom: var(--esp-md);
+    border-left: 2px dashed var(--cor-borda);
+  }
+
+  .voce {
+    left: 8px;
+  }
+
+  .item {
+    justify-content: flex-start;
+    gap: var(--esp-md);
+    padding: 6px var(--esp-sm);
+  }
+
+  .textos {
     position: static;
     width: auto;
     height: auto;
+    overflow: visible;
     clip-path: none;
+    text-align: left;
+  }
+
+  .rotulo {
+    font-size: var(--tam-corpo);
+    line-height: 1.25;
+  }
+
+  .onde {
+    display: block;
+    color: var(--cor-texto-sub);
+    font-size: var(--tam-legenda);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .sair {
+    padding-left: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voce {
+    transition: opacity 0.2s ease-out;
   }
 }

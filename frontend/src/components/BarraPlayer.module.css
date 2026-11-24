@@ -292,6 +292,28 @@ span.capa {
   background: var(--cor-sodio);
 }
 
+/* Anel que pisca na batida (--pulso vem do ritmo da música): o botão de tocar marca o compasso. */
+.play {
+  --pulso: 0;
+  position: relative;
+}
+
+.play::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 2px solid var(--cor-led);
+  border-radius: inherit;
+  opacity: calc(var(--pulso) * 0.75);
+  transform: scale(calc(1 + var(--pulso) * 0.16));
+  pointer-events: none;
+}
+
+/* Olhar pela janela: link com cara de botão redondo, sem sublinhado. */
+.janela {
+  text-decoration: none;
+}
+
 .play:active {
   transform: scale(0.94);
 }
@@ -527,16 +549,10 @@ span.capa {
 @media (min-width: 640px) {
   .barra {
     --alt-barra: 96px;
-    --larg-trilho: 76px;
-    left: calc(var(--larg-trilho) + var(--margem-lateral));
+    /* --larg-trilho vem do Layout: 0 sem corredor (tocando agora), 84px no tablet, 236px no desktop. */
+    left: calc(var(--larg-trilho, 0px) + var(--margem-lateral));
     bottom: var(--esp-lg);
     border: 0;
-  }
-}
-
-@media (min-width: 1024px) {
-  .barra {
-    --larg-trilho: 220px;
   }
 }
 
