@@ -1,14 +1,10 @@
-/* A barra é fixa e sua largura muda com o trilho de navegação (0, 76 ou 220px), então a composição interna
-   responde à largura da própria barra (container query), não à da tela.
-
-   Larguras da barra:
-   - estreita (< 440px): capa, título e artista, play e próxima; o progresso vira um fio no pé da barra.
-   - >= 440px: volta o favoritar.
-   - >= 560px: volta "anterior"; capa e play maiores.
-   - >= 900px: três colunas (música, controles, progresso com os tempos), como no esboço do desktop.
-   Abaixo de 900px os tempos ficam só no aria-valuetext do controle de posição. */
+/* A faixa do player: fina, fixa embaixo, ao lado do corredor. A composição responde à largura da própria faixa
+   (container query "barra"), não à da tela.
+   - estreita: tocar e próxima, título e artista, olhar pela janela;
+   - >= 400px: volta "anterior" (ControlesPlayer.module.css);
+   - >= 640px: aparece o tempo "1:24 / 3:41". */
 .barra {
-  --alt-barra: 84px;
+  --alt-barra: 64px;
   --curva-chegada: cubic-bezier(0.16, 1, 0.3, 1);
   position: fixed;
   left: var(--margem-lateral);
@@ -22,7 +18,7 @@
   border: 1px solid var(--cor-borda);
   border-radius: var(--raio-md);
   color: var(--cor-texto);
-  /* Chegada: a barra encosta vinda de baixo, como o ônibus parando no ponto. Só na primeira música. */
+  /* Chegada: a faixa encosta vinda de baixo, como o ônibus parando no ponto. Só na primeira música. */
   animation: encostar 0.42s var(--curva-chegada);
 }
 
@@ -33,37 +29,35 @@
   }
 }
 
+/* O trecho percorrido corre na borda de cima da faixa; a área de toque (44px) fica centrada nessa borda. */
+.progresso {
+  position: absolute;
+  left: var(--raio-md);
+  right: var(--raio-md);
+  top: -22px;
+  z-index: 2;
+}
+
 .interno {
   position: relative;
+  z-index: 3;
   box-sizing: border-box;
-  height: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  column-gap: var(--esp-sm);
-  padding: var(--esp-sm) var(--esp-sm) 0;
-}
-
-.musica,
-.controles {
-  position: relative;
-  z-index: 1;
-}
-
-.musica {
   display: flex;
-  align-items: center;
-  gap: var(--esp-xs);
-  min-width: 0;
-}
-
-/* Troca de música: capa e textos entram pela direita e ganham foco, como a paisagem passando na janela. */
-/* Encolhe até o conteúdo: o favoritar fica colado ao título, não perdido no fim da coluna. */
-.troca {
-  display: flex;
-  flex: 0 1 auto;
   align-items: center;
   gap: var(--esp-sm);
+  height: 100%;
+  padding: 0 var(--esp-sm);
+  /* Só os controles recebem clique aqui; o resto deixa passar para a linha de posição. */
+  pointer-events: none;
+}
+
+.interno > * {
+  pointer-events: auto;
+}
+
+/* Troca de música: título e artista entram pela direita e ganham foco, como a paisagem passando na janela. */
+.musica {
+  flex: 1;
   min-width: 0;
   animation: passar 0.36s var(--curva-chegada);
 }
@@ -74,37 +68,6 @@
     transform: translateX(16px);
     filter: blur(3px);
   }
-}
-
-.capa {
-  flex: none;
-  width: 48px;
-  height: 48px;
-  box-sizing: border-box;
-  border-radius: var(--raio-sm);
-  object-fit: cover;
-  background: var(--cor-superficie);
-}
-
-.iniciais {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  color: var(--cor-texto-sub);
-  font-weight: 700;
-  font-size: var(--tam-pequeno);
-  letter-spacing: 0.04em;
-}
-
-span.capa {
-  display: block;
-  border: 1px solid var(--cor-borda);
-}
-
-.textos {
-  flex: 1;
-  min-width: 0;
 }
 
 .titulo,
@@ -158,7 +121,7 @@ span.capa {
     animation: letreiro var(--dur-letreiro) ease-in-out 0.8s 2;
   }
 
-  /* Mouse ou foco na barra: rola de novo (outro nome de animação reinicia a contagem). */
+  /* Mouse ou foco na faixa: rola de novo (outro nome de animação reinicia a contagem). */
   .barra:hover [data-transborda] > .trilha,
   .barra:focus-within [data-transborda] > .trilha {
     animation: letreiro-de-novo var(--dur-letreiro) ease-in-out 0.3s 1;
@@ -198,7 +161,6 @@ span.capa {
   color: var(--cor-led);
 }
 
-/* As barras do equalizador sobem e descem enquanto toca. Pausado, o ícone some (o ônibus para). */
 .equalizador {
   flex: none;
 }
@@ -232,327 +194,52 @@ span.capa {
   color: var(--cor-erro);
   font-size: var(--tam-pequeno);
   overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-
-/* Favoritar fica fora da barra estreita: lá, cada pixel do título conta. Continua no cartão e na página da música. */
-.favorito {
-  display: none;
-  flex: none;
-}
-
-.controles {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-xs);
-}
-
-.controles > :first-child {
-  display: none;
-}
-
-.botao,
-.play {
-  display: grid;
-  place-items: center;
-  flex: none;
-  border: 0;
-  border-radius: var(--raio-pill);
-  font: inherit;
-  cursor: pointer;
-  transition: background-color 0.15s ease-out, transform 0.15s ease-out;
-}
-
-.secundario {
-  width: 44px;
-  height: 44px;
-  background: none;
-  color: var(--cor-texto);
-}
-
-.secundario:hover {
-  background: var(--cor-superficie);
-}
-
-.secundario:active {
-  background: var(--cor-borda);
-  transform: scale(0.92);
-}
-
-.play {
-  width: 48px;
-  height: 48px;
-  background: var(--cor-led);
-  color: var(--cor-noite);
-}
-
-.play:hover {
-  background: var(--cor-sodio);
-}
-
-/* Anel que pisca na batida (--pulso vem do ritmo da música): o botão de tocar marca o compasso. */
-.play {
-  --pulso: 0;
-  position: relative;
-}
-
-.play::after {
-  content: '';
-  position: absolute;
-  inset: -5px;
-  border: 2px solid var(--cor-led);
-  border-radius: inherit;
-  opacity: calc(var(--pulso) * 0.75);
-  transform: scale(calc(1 + var(--pulso) * 0.16));
-  pointer-events: none;
-}
-
-/* Olhar pela janela: link com cara de botão redondo, sem sublinhado. */
-.janela {
-  text-decoration: none;
-}
-
-.play:active {
-  transform: scale(0.94);
-}
-
-/* Troca do ícone (tocar, pausar, carregando): entra crescendo de leve, confirmando o toque. */
-.icone {
-  display: grid;
-  place-items: center;
-  animation: trocar 0.16s ease-out;
-}
-
-@keyframes trocar {
-  from {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-}
-
-.girando {
-  animation: girar 0.9s linear infinite;
-}
-
-@keyframes girar {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.progresso {
-  position: absolute;
-  left: var(--esp-sm);
-  right: var(--esp-sm);
-  bottom: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  height: 44px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .tempo {
   display: none;
-  color: var(--cor-texto-sub);
-  font-size: var(--tam-pequeno);
-  text-align: center;
 }
 
-/* Trilho de 4px (âmbar até a posição, borda no resto) dentro de uma área de toque de 44px.
-   Os botões ficam acima (z-index) da parte da área que sobe sobre a linha de controles. */
-.faixa {
-  width: 100%;
+/* Olhar pela janela: botão redondo, o mesmo tom dos de pular. */
+.janela {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
   height: 44px;
-  margin: 0;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
+  color: var(--cor-texto);
+  border-radius: var(--raio-pill);
+  text-decoration: none;
+  transition: background-color 0.15s ease-out;
 }
 
-.faixa:disabled {
-  cursor: not-allowed;
+.janela:hover {
+  background: color-mix(in srgb, var(--cor-texto) 10%, transparent);
 }
 
-.faixa::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 2px;
-  background: linear-gradient(to right, var(--cor-led) var(--fracao), var(--cor-borda) var(--fracao));
+.janela:active {
+  background: color-mix(in srgb, var(--cor-texto) 18%, transparent);
 }
 
-.faixa::-moz-range-track {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--cor-borda);
-}
-
-.faixa::-moz-range-progress {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--cor-led);
-}
-
-/* O botão da posição cresce ao passar o mouse, arrastar ou focar: mostra onde pegar. */
-.faixa::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--cor-texto);
-  transition: transform 0.15s ease-out;
-}
-
-.faixa::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--cor-texto);
-  transition: transform 0.15s ease-out;
-}
-
-.faixa:enabled:hover::-webkit-slider-thumb,
-.faixa:enabled:active::-webkit-slider-thumb,
-.faixa:focus-visible::-webkit-slider-thumb {
-  transform: scale(1.35);
-}
-
-.faixa:enabled:hover::-moz-range-thumb,
-.faixa:enabled:active::-moz-range-thumb,
-.faixa:focus-visible::-moz-range-thumb {
-  transform: scale(1.35);
-}
-
-.faixa:disabled::-webkit-slider-thumb {
-  visibility: hidden;
-}
-
-.faixa:disabled::-moz-range-thumb {
-  visibility: hidden;
-}
-
-.faixa:focus-visible {
-  outline-offset: 0;
-  border-radius: var(--raio-sm);
-}
-
-@container barra (min-width: 440px) {
-  .favorito {
-    display: block;
-  }
-}
-
-@container barra (min-width: 560px) {
+@container barra (min-width: 640px) {
   .interno {
-    column-gap: var(--esp-md);
-    padding: 10px var(--esp-md) 0;
-  }
-
-  .troca {
     gap: var(--esp-md);
-  }
-
-  .capa {
-    width: 56px;
-    height: 56px;
-  }
-
-  .controles {
-    gap: var(--esp-sm);
-  }
-
-  .controles > :first-child {
-    display: grid;
-  }
-
-  .secundario {
-    width: 48px;
-    height: 48px;
-  }
-
-  .play {
-    width: 56px;
-    height: 56px;
-  }
-
-  .progresso {
-    left: var(--esp-md);
-    right: var(--esp-md);
-  }
-}
-
-@container barra (min-width: 900px) {
-  .interno {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    align-items: center;
-    column-gap: var(--esp-lg);
-    padding: 0 var(--esp-lg);
-  }
-
-  .capa {
-    width: 64px;
-    height: 64px;
-  }
-
-  .titulo {
-    font-size: var(--tam-titulo-3);
-  }
-
-  .secundario {
-    width: 52px;
-    height: 52px;
-  }
-
-  .play {
-    width: 64px;
-    height: 64px;
-  }
-
-  .progresso {
-    position: static;
-    grid-template-columns: auto minmax(60px, 1fr) auto;
-    align-items: center;
-    column-gap: var(--esp-md);
-    height: auto;
+    padding: 0 var(--esp-md);
   }
 
   .tempo {
     display: block;
-    min-width: 3ch;
-  }
-
-  .faixa {
-    height: 28px;
-  }
-
-  .faixa::-webkit-slider-runnable-track {
-    height: 6px;
-    border-radius: 3px;
-  }
-
-  .faixa::-moz-range-track,
-  .faixa::-moz-range-progress {
-    height: 6px;
-    border-radius: 3px;
-  }
-
-  .faixa::-webkit-slider-thumb {
-    margin-top: -4px;
   }
 }
 
-/* Tablet e desktop (>= 640px): barra de 96px com 24px de margem, ao lado do trilho de navegação. */
+/* Tablet e desktop: ao lado do corredor, com 24px de margem embaixo. */
 @media (min-width: 640px) {
   .barra {
-    --alt-barra: 96px;
-    /* --larg-trilho vem do Layout: 0 sem corredor (tocando agora), 84px no tablet, 236px no desktop. */
+    /* --larg-trilho vem do Layout: 84px no tablet, 236px no desktop. */
     left: calc(var(--larg-trilho, 0px) + var(--margem-lateral));
     bottom: var(--esp-lg);
-    border: 0;
   }
 }
 
@@ -563,7 +250,7 @@ span.capa {
     animation-name: aparecer;
   }
 
-  .troca {
+  .musica {
     animation-name: aparecer;
   }
 

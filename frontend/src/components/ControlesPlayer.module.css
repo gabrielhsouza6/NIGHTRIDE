@@ -1,0 +1,266 @@
+/* Os controles do player, os mesmos na faixa de baixo e na janela do tocando agora. */
+
+.botoes {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-xs);
+}
+
+.botao,
+.play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--raio-pill);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, transform 0.15s ease-out;
+}
+
+.botao {
+  width: 44px;
+  height: 44px;
+  background: none;
+  color: var(--cor-texto);
+}
+
+.botao:hover {
+  background: color-mix(in srgb, var(--cor-texto) 10%, transparent);
+}
+
+.botao:active {
+  background: color-mix(in srgb, var(--cor-texto) 18%, transparent);
+  transform: scale(0.92);
+}
+
+/* O botão de tocar é a luz âmbar do player; o anel pisca na batida (--pulso vem do ritmo da música). */
+.play {
+  --pulso: 0;
+  position: relative;
+  width: 48px;
+  height: 48px;
+  background: var(--cor-led);
+  color: var(--cor-noite);
+}
+
+.play::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 2px solid var(--cor-led);
+  border-radius: inherit;
+  opacity: calc(var(--pulso) * 0.75);
+  transform: scale(calc(1 + var(--pulso) * 0.16));
+  pointer-events: none;
+}
+
+.play:hover {
+  background: var(--cor-sodio);
+}
+
+.play:active {
+  transform: scale(0.94);
+}
+
+/* Faixa estreita (celular): "anterior" sai; tocar e próxima ficam. */
+@container barra (max-width: 399px) {
+  .anterior {
+    display: none;
+  }
+}
+
+.grande {
+  gap: var(--esp-sm);
+}
+
+.grande .botao {
+  width: 48px;
+  height: 48px;
+}
+
+.grande .play {
+  width: 60px;
+  height: 60px;
+}
+
+/* Troca do ícone (tocar, pausar, carregando): entra crescendo de leve, confirmando o toque. */
+.icone {
+  display: grid;
+  place-items: center;
+  animation: trocar 0.16s ease-out;
+}
+
+@keyframes trocar {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.girando {
+  animation: girar 0.9s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- Progresso ---- */
+
+.progresso {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+}
+
+.completa {
+  grid-template-columns: auto minmax(60px, 1fr) auto;
+  column-gap: var(--esp-md);
+}
+
+.tempo {
+  min-width: 3ch;
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+  font-weight: 600;
+  text-align: center;
+}
+
+.tempoTexto {
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Traço de 4px (âmbar até a posição, borda no resto) dentro de uma área de toque de 44px. */
+.faixa {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.faixa:disabled {
+  cursor: not-allowed;
+}
+
+.faixa::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--cor-led) var(--fracao), var(--cor-borda) var(--fracao));
+}
+
+.faixa::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--cor-borda);
+}
+
+.faixa::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--cor-led);
+}
+
+/* O botão da posição cresce ao passar o mouse, arrastar ou focar: mostra onde pegar. */
+.faixa::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cor-texto);
+  transition: transform 0.15s ease-out;
+}
+
+.faixa::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cor-texto);
+  transition: transform 0.15s ease-out;
+}
+
+.faixa:enabled:hover::-webkit-slider-thumb,
+.faixa:enabled:active::-webkit-slider-thumb,
+.faixa:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.35);
+}
+
+.faixa:enabled:hover::-moz-range-thumb,
+.faixa:enabled:active::-moz-range-thumb,
+.faixa:focus-visible::-moz-range-thumb {
+  transform: scale(1.35);
+}
+
+.faixa:disabled::-webkit-slider-thumb {
+  visibility: hidden;
+}
+
+.faixa:disabled::-moz-range-thumb {
+  visibility: hidden;
+}
+
+.faixa:focus-visible {
+  outline-offset: 0;
+  border-radius: var(--raio-sm);
+}
+
+/* Na borda da faixa de baixo: traço de 3px, o botão da posição só aparece ao passar o mouse ou focar. */
+.linha .faixa::-webkit-slider-runnable-track {
+  height: 3px;
+}
+
+.linha .faixa::-moz-range-track,
+.linha .faixa::-moz-range-progress {
+  height: 3px;
+}
+
+.linha .faixa::-webkit-slider-thumb {
+  margin-top: -5.5px;
+  transform: scale(0);
+}
+
+.linha .faixa::-moz-range-thumb {
+  transform: scale(0);
+}
+
+/* Regras separadas: um seletor que o navegador não conhece derrubaria a lista inteira. */
+.linha .faixa:enabled:hover::-webkit-slider-thumb,
+.linha .faixa:enabled:active::-webkit-slider-thumb,
+.linha .faixa:focus-visible::-webkit-slider-thumb {
+  transform: scale(1);
+}
+
+.linha .faixa:enabled:hover::-moz-range-thumb,
+.linha .faixa:enabled:active::-moz-range-thumb,
+.linha .faixa:focus-visible::-moz-range-thumb {
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icone {
+    animation-name: aparecer;
+  }
+
+  .girando {
+    animation-duration: 2.4s;
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}

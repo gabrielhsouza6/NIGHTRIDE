@@ -5,8 +5,7 @@ import { buscarMusicas, listarGeneros } from '../../api/musicas'
 import { buscarPlaylistsPublicas } from '../../api/playlists'
 import type { Genero, MusicaResumo, OpcaoResponse, OrdemBusca, Pagina, PlaylistResumo } from '../../api/tipos'
 import Campo from '../../components/Campo'
-import Carregando from '../../components/Carregando'
-import EsqueletoMusicas from '../../components/EsqueletoMusicas'
+import { EsqueletoParadas, EsqueletoPlaylists } from '../../components/EsqueletosBusca'
 import EstadoVazio from '../../components/EstadoVazio'
 import ParadasMusicas from '../../components/ParadasMusicas'
 import { useTituloPagina } from '../../components/tituloPagina'
@@ -272,7 +271,7 @@ function PainelMusicas({ termo, genero, ordem, rotulos, rotuloGenero, aoLimparBu
       })
   }, [filtros, cursor])
 
-  if (situacao === 'carregando') return <EsqueletoMusicas rotulo="Buscando músicas…" />
+  if (situacao === 'carregando') return <EsqueletoParadas rotulo="Buscando músicas…" />
   if (situacao === 'erro') {
     return (
       <p className={estilos.erro} role="alert">
@@ -399,7 +398,7 @@ function PainelPlaylists({ termo, aoLimparBusca }: { termo: string; aoLimparBusc
       })
   }
 
-  if (situacao === 'carregando') return <Carregando />
+  if (situacao === 'carregando') return <EsqueletoPlaylists rotulo="Buscando playlists…" />
   if (situacao === 'erro') {
     return (
       <p className={estilos.erro} role="alert">

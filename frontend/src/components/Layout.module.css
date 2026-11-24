@@ -3,8 +3,8 @@
   --alt-barra-nav: 64px;
   /* Largura do corredor (navegação) ao lado: 0 no celular, 84px no tablet, 236px no desktop. A barra do player usa. */
   --larg-trilho: 0px;
-  /* Altura que a BarraPlayer ocupa: compacta no celular, 96px + margens no desktop. */
-  --reserva-player: 92px;
+  /* Altura que a faixa do player ocupa (64px + margem + a linha de posição na borda de cima). */
+  --reserva-player: 84px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-height: 100dvh;
@@ -54,7 +54,7 @@
 @media (min-width: 640px) {
   .casca {
     --margem-lateral: var(--esp-lg);
-    --reserva-player: 152px;
+    --reserva-player: 112px;
     --larg-trilho: 84px;
     grid-template-columns: auto minmax(0, 1fr);
   }
@@ -98,4 +98,9 @@
   .semNavegacao {
     --larg-trilho: 0px;
   }
+}
+
+/* Tocando agora: sem faixa do player (os controles ficam na janela), nada a reservar embaixo. */
+.casca[data-lugar='janela'] {
+  --reserva-player: 0px;
 }

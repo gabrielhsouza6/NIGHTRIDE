@@ -22,11 +22,11 @@ flowchart TD
 
 - Rota `/tocando`, pública (quem ouve pela página pública da música também pode abrir). Sem música na fila: redireciona para `/`.
 - O clique em "Olhar pela janela" pede tela cheia ao navegador (precisa do gesto); recusa não atrapalha. "Tela cheia" / "Sair da tela cheia" na coluna alternam depois. Sair da rota sai da tela cheia.
-- Sem corredor de navegação: só janela, coluna e a barra do player (os mesmos controles).
+- Sem corredor de navegação e sem a faixa do player: os controles (anterior, tocar/pausar, próxima, posição com os tempos) ficam na janela, sob o título.
 - **Letreiro interno**: `FILA {posição}/{total}` e `TÍTULO · ARTISTA`, letras acendendo em sequência a cada música.
 - **Janela**: a cidade (canvas), a capa refletida, título e artista no pé.
 - **Coluna**: "Voltar", "Tela cheia", Letra (carregando / indisponível / erro) e "Próximas paradas" (a atual preenchida e as 3 seguintes; tocar numa pula para ela; na atual, toca/pausa). Na última música: "Fim da linha: esta é a última música da fila."
-- Teclado: espaço toca/pausa (barra do player), setas na barra de progresso avançam/voltam 5 s, `Esc` volta (em tela cheia, o primeiro `Esc` é do navegador e só sai da tela cheia).
+- Teclado: espaço toca/pausa, setas na barra de progresso avançam/voltam 5 s, `Esc` volta (em tela cheia, o primeiro `Esc` é do navegador e só sai da tela cheia).
 
 ## Ritmo
 

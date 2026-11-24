@@ -5,6 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '../../auth/AuthContext'
 import Entrar from './Entrar'
 
+const tocar = vi.fn()
+const descartar = vi.fn()
+vi.mock('../../cena/somPartida', () => ({ prepararPartida: () => ({ tocar, descartar }) }))
+
 function montar() {
   return render(
     <MemoryRouter initialEntries={['/entrar']}>
@@ -23,6 +27,8 @@ describe('Entrar', () => {
   beforeEach(() => {
     localStorage.clear()
     fetchMock.mockReset()
+    tocar.mockReset()
+    descartar.mockReset()
     vi.stubGlobal('fetch', fetchMock)
   })
   afterEach(() => vi.unstubAllGlobals())
@@ -46,6 +52,9 @@ describe('Entrar', () => {
     await userEvent.type(screen.getByLabelText('Senha'), 'errada123')
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Usuário ou senha incorretos.')
+    // Senha errada: o ônibus não dá a partida.
+    expect(descartar).toHaveBeenCalledOnce()
+    expect(tocar).not.toHaveBeenCalled()
   })
 
   it('envio vazio move o foco para o primeiro campo inválido', async () => {
@@ -80,5 +89,8 @@ describe('Entrar', () => {
     await userEvent.type(screen.getByLabelText('Senha'), 'senha1234')
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(await screen.findByText('início')).toBeInTheDocument()
+    // Entrou: o ônibus dá a partida.
+    expect(tocar).toHaveBeenCalledOnce()
+    expect(descartar).not.toHaveBeenCalled()
   })
 })

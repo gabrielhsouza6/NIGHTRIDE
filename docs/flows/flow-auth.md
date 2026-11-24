@@ -53,6 +53,7 @@ sequenceDiagram
 
 - O login aceita username ou e-mail no campo de usuário.
 - O frontend monta o cabeçalho Basic a partir do formulário; a senha não é guardada.
+- Entrou: o ônibus dá a partida, um som curto (~2,5 s) de motor diesel pegando, sintetizado no navegador (`cena/somPartida.ts`, sem arquivo de áudio). O som é preparado no clique de "Entrar" (os navegadores só liberam áudio num gesto) e só toca se o login der certo; senha errada não faz som.
 
 ## Requisições autenticadas e sessão
 

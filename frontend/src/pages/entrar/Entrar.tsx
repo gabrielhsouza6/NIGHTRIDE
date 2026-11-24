@@ -6,6 +6,7 @@ import { destinoDepoisDeEntrar } from '../../auth/voltar'
 import Campo from '../../components/Campo'
 import { useTituloPagina } from '../../components/tituloPagina'
 import Placa from '../../components/Placa'
+import { prepararPartida } from '../../cena/somPartida'
 import estilos from './Entrar.module.css'
 
 export default function Entrar() {
@@ -46,9 +47,13 @@ export default function Entrar() {
     }
 
     setEnviando(true)
+    // O som é preparado já no clique (os navegadores só liberam áudio num gesto) e só toca se a entrada der certo.
+    const partida = prepararPartida()
     try {
       await entrar(login.trim(), senha)
+      partida.tocar()
     } catch (e) {
+      partida.descartar()
       if (e instanceof ErroApi) {
         setErro(e.message)
         setCamposComErro(e.campos)

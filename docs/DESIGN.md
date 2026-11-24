@@ -139,7 +139,11 @@ O letreiro de destino na frente do ônibus, com o nome do app. É uma matriz de 
 
 ### Barra do player
 
-Painel inferior fixo: anterior, play/pausa (`botao-play`), próxima, tempo atual, barra de progresso (traço âmbar sobre `borda`), duração, favoritar, abrir "tocando agora". Capa pequena e título à esquerda. Teclado: espaço toca/pausa quando o foco não está num campo; setas avançam 5 s na barra de progresso.
+Os controles (`components/ControlesPlayer`: anterior, tocar/pausar com o anel que pisca na batida, próxima e a posição) aparecem num lugar só por tela, sem repetir o que a tela já mostra:
+
+- **Faixa do player** (`BarraPlayer`), em todas as telas menos o tocando agora: fina (64px), fixa embaixo, ao lado do corredor. O trecho já percorrido é a linha âmbar na borda de cima (traço de 3px; o botão da posição aparece ao passar o mouse ou focar; área de toque de 44px). Embaixo dela: anterior (some na faixa estreita), tocar/pausar, próxima, título e artista (rolam como letreiro quando não cabem), o tempo "1:24 / 3:41" (faixa larga) e "Olhar pela janela". Sem capa nem favoritar: a janela e as páginas já mostram.
+- **Tocando agora:** sem faixa. Os controles ficam na janela, sob o título e o artista, com os tempos dos dois lados da linha.
+- Teclado: espaço toca/pausa em qualquer tela quando o foco não está num campo; setas na linha de posição andam 5 s.
 
 ### Linha e paradas
 
@@ -194,7 +198,12 @@ Vazio (`EstadoVazio`) é uma linha ainda sem paradas: à esquerda, o traço da "
 
 Cada vazio diz o que aconteceu e oferece a saída concreta: "Nada encontrado para “zzz”" com "Limpar busca" e "Tirar filtro de Rock"; "Nenhuma favorita ainda" com "Buscar músicas"; catálogo sem músicas com "Publicar música". Outros textos: "Letra indisponível para esta música." / "O Jamendo não respondeu. Mostrando só as músicas publicadas aqui."
 
-Carregando listas de música (busca, Início): cartões-esqueleto (`EsqueletoMusicas`) com a forma do cartão de música, pulsando por 4,8 s e depois parados; com movimento reduzido, parados desde o início. O leitor de tela ouve "Buscando músicas…". Listas que não são de música seguem com o texto "Carregando…".
+Carregando, o esqueleto tem a forma exata do que vai chegar, pulsando por 4,8 s e depois parado (com movimento reduzido, parado desde o início):
+
+- Busca, aba Músicas: as paradas do mapa da linha (`EsqueletoParadas`): o traço já desenhado, a placa quadrada de cada parada, título e artista, o lugar do botão de tocar. O leitor de tela ouve "Buscando músicas…".
+- Busca, aba Playlists: as linhas de playlist (`EsqueletoPlaylists`), nome e "de @dono"; "Buscando playlists…".
+- Início: cartões-esqueleto (`EsqueletoMusicas`) com a forma do cartão de música.
+- Outras listas seguem com o texto "Carregando…".
 
 ### Compartilhamento e créditos
 

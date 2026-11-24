@@ -56,12 +56,15 @@ describe('BarraPlayer', () => {
     expect(screen.queryByRole('group', { name: 'Player' })).not.toBeInTheDocument()
   })
 
-  it('mostra título, artista, iniciais no lugar da capa e o carregamento', () => {
+  it('mostra título, artista e o carregamento, sem repetir capa nem favoritar (a janela e as páginas mostram)', () => {
     montar()
     act(() => player.tocar(musica(1), [musica(1), musica(2)]))
     expect(screen.getByText('Música 1')).toBeInTheDocument()
-    expect(screen.getByText('M1')).toBeInTheDocument()
+    expect(screen.getByText('Artista')).toBeInTheDocument()
+    expect(screen.queryByText('M1')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Favoritar/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Pausar' })).toHaveAttribute('aria-busy', 'true')
+    expect(screen.getByRole('link', { name: 'Olhar pela janela' })).toHaveAttribute('href', '/tocando')
   })
 
   it('o botão principal alterna entre Tocar e Pausar', async () => {

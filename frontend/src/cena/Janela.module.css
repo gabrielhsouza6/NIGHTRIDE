@@ -126,6 +126,19 @@
   }
 }
 
+/* Controles do player sob o título, no tocando agora: ocupam a largura toda da legenda. */
+.controles {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-sm) var(--esp-lg);
+}
+
+.progresso {
+  flex: 1 1 240px;
+}
+
 .parado {
   margin: 0;
   color: var(--cor-texto-sub);

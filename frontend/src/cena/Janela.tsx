@@ -4,7 +4,9 @@ import { Link } from 'react-router'
 import { urlCapa } from '../api/musicas'
 import type { MusicaResumo } from '../api/tipos'
 import { usePlayer } from '../player/PlayerContext'
+import { BotoesPlayer, ProgressoPlayer } from '../components/ControlesPlayer'
 import Placa from '../components/Placa'
+import { useAtalhoEspaco } from '../player/useAtalhoEspaco'
 import LetreiroLed from './LetreiroLed'
 import Paisagem from './Paisagem'
 import { marcarSentido, type Lugar } from './lugares'
@@ -25,8 +27,10 @@ function Reflexo({ musica }: { musica: MusicaResumo }) {
  * No ponto não há moldura: a cidade é o fundo inteiro.
  */
 export default function Janela({ lugar }: { lugar: Lugar }) {
-  const { atual, fila } = usePlayer()
+  const { atual, fila, alternar } = usePlayer()
   const sentado = lugar === 'banco' || lugar === 'janela'
+  // No tocando agora não há faixa do player: o atalho de espaço vem com os controles da janela.
+  useAtalhoEspaco(lugar === 'janela' && atual !== null, alternar)
 
   return (
     <div className={estilos.celula} data-lugar={lugar}>
@@ -50,6 +54,13 @@ export default function Janela({ lugar }: { lugar: Lugar }) {
               </div>
             ) : (
               <p className={estilos.parado}>Nada tocando. O ônibus espera no ponto.</p>
+            )}
+            {lugar === 'janela' && atual && (
+              // Tocando agora: os controles do player ficam aqui, sob o título, e não numa faixa repetida embaixo.
+              <div className={estilos.controles} role="group" aria-label="Player">
+                <BotoesPlayer tamanho="grande" />
+                <ProgressoPlayer variante="completa" className={estilos.progresso} />
+              </div>
             )}
             {lugar === 'banco' && atual && (
               <Link

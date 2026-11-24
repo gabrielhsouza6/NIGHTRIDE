@@ -1,0 +1,129 @@
+/* Mesmas medidas de ParadasMusicas (linha, placa de 56px, texto, botão de 44px) e das linhas de playlist da busca.
+   Pulsa por 4,8 s e para: a espera longa fica estática, sem movimento infinito. Paradas vizinhas fora de fase. */
+
+.linha {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* O traço da linha, já desenhado: a espera é pela música, não pela linha. */
+.linha::before {
+  content: '';
+  position: absolute;
+  left: 27px;
+  top: 28px;
+  bottom: 28px;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--cor-borda);
+}
+
+.parada {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: var(--esp-md);
+  padding: var(--esp-sm) 0;
+  animation: pulsar 0.8s ease-in-out 6 alternate;
+}
+
+.parada:nth-child(even) {
+  animation-delay: 0.2s;
+}
+
+.placa {
+  position: relative;
+  z-index: 1;
+  display: block;
+  box-sizing: border-box;
+  width: 56px;
+  height: 56px;
+  background: var(--cor-superficie);
+  border: 3px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+}
+
+.textos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.titulo,
+.meta {
+  display: block;
+  height: 0.75em;
+  background: var(--cor-superficie);
+  border-radius: var(--raio-sm);
+}
+
+.meta {
+  height: 0.6em;
+}
+
+.botao {
+  display: block;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-pill);
+}
+
+.playlists {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--esp-sm);
+  max-width: 720px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.playlist {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--esp-md) var(--esp-lg);
+  background: color-mix(in srgb, var(--cor-superficie) 70%, var(--cor-noite));
+  border-radius: var(--raio-md);
+  animation: pulsar 0.8s ease-in-out 6 alternate;
+}
+
+.playlist:nth-child(even) {
+  animation-delay: 0.2s;
+}
+
+.playlist .titulo,
+.playlist .meta {
+  background: var(--cor-borda);
+}
+
+@keyframes pulsar {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parada,
+  .playlist {
+    animation: none;
+  }
+}
+
+.somenteLeitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

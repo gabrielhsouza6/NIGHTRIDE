@@ -22,9 +22,9 @@ export default function Layout() {
           <Outlet />
         </div>
       </div>
-      {/* A barra é fixa; o padding do conteúdo reserva a altura dela (--reserva-player).
-          No ponto não há player. O <audio> vive no PlayerProvider, acima das rotas. */}
-      {lugar !== 'ponto' && (
+      {/* A faixa do player é fixa; o padding do conteúdo reserva a altura dela (--reserva-player).
+          No ponto não há player; no tocando agora os controles ficam na janela. O <audio> vive no PlayerProvider. */}
+      {lugar !== 'ponto' && lugar !== 'janela' && (
         <div className={estilos.slotPlayer}>
           <BarraPlayer />
         </div>
