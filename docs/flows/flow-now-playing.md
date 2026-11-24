@@ -26,6 +26,7 @@ flowchart TD
 - **Letreiro interno**: `FILA {posição}/{total}` e `TÍTULO · ARTISTA`, letras acendendo em sequência a cada música.
 - **Janela**: a cidade (canvas), a capa refletida, título e artista no pé.
 - **Coluna**: "Voltar", "Tela cheia", Letra (carregando / indisponível / erro) e "Próximas paradas" (a atual preenchida e as 3 seguintes; tocar numa pula para ela; na atual, toca/pausa). Na última música: "Fim da linha: esta é a última música da fila."
+- **Trocar de playlist** (só com conta): escolhe uma das suas playlists e "Tocar playlist" troca a fila por ela, do começo, sem sair da janela. Playlists vazias aparecem desativadas; sem playlists, link para criar uma.
 - Teclado: espaço toca/pausa, setas na barra de progresso avançam/voltam 5 s, `Esc` volta (em tela cheia, o primeiro `Esc` é do navegador e só sai da tela cheia).
 
 ## Ritmo
@@ -43,7 +44,7 @@ Letreiro e janela em cima (56% da altura), coluna embaixo, rolando.
 
 ## Testes
 
-- `Tocando.test.tsx`: sem música redireciona; mostra letra e paradas com a atual marcada; letra com tempos destaca o verso da posição e credita a fonte; tocar numa parada pula para ela e mostra "Fim da linha".
+- `Tocando.test.tsx`: sem música redireciona; mostra letra e paradas com a atual marcada; letra com tempos destaca o verso da posição e credita a fonte; tocar numa parada pula para ela e mostra "Fim da linha"; sem conta não aparece a troca de playlist; escolher uma playlist toca ela do começo.
 - `lrc.test.ts`: leitura do formato LRC (vários tempos por linha, metadados, pausas) e o verso de cada posição.
 - `batida.test.ts`: o detector acha cada bumbo e ignora silêncio, grave constante e ruído baixo; o compasso trava em batidas regulares, mantém o andamento com baixo sincopado e com bumbo faltando, não trava em fluxo sem padrão e solta quando o grave para; o envelope sobe sem salto e apaga devagar.
 - `ritmo.test.ts`: escala de energia em dB e o atraso visual (adianta com saída rápida, espera com Bluetooth).

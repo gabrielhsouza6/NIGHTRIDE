@@ -10,7 +10,7 @@
 type Partida = { tocar(): void; descartar(): void }
 
 const NADA: Partida = { tocar() {}, descartar() {} }
-const VOLUME = 0.22
+const VOLUME = 0.38
 const DURACAO_S = 2.8
 
 /** Cria o som já no clique; `tocar` quando o login der certo, `descartar` se não der. */

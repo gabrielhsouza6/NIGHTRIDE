@@ -14,6 +14,14 @@ vi.mock('../../api/musicas', () => ({
   registrarReproducao: () => Promise.resolve(),
 }))
 vi.mock('../../api/sessao', () => ({ lerSessao: () => null }))
+let usuario: { id: number; username: string } | null = null
+vi.mock('../../auth/AuthContext', () => ({ useAuth: () => ({ usuario }) }))
+const minhasPlaylists = vi.fn()
+const obterPlaylist = vi.fn()
+vi.mock('../../api/playlists', () => ({
+  minhasPlaylists: () => minhasPlaylists(),
+  obterPlaylist: (id: number) => obterPlaylist(id),
+}))
 
 function musica(id: number): MusicaResumo {
   return { id, titulo: `Música ${id}`, artista: 'Artista', genero: 'POP', duracaoSegundos: 200, capaUrl: null, origem: 'PUBLICADA', favorita: null }
@@ -51,6 +59,9 @@ function montar(caminho = '/tocando') {
 describe('Tocando', () => {
   beforeEach(() => {
     obterLetra.mockReset()
+    minhasPlaylists.mockReset()
+    obterPlaylist.mockReset()
+    usuario = null
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve())
     vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
   })
@@ -113,5 +124,41 @@ describe('Tocando', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Tocar Música 3' }))
     expect(player.atual?.id).toBe(3)
     expect(screen.getByText('Fim da linha: esta é a última música da fila.')).toBeInTheDocument()
+  })
+
+  it('sem conta não oferece trocar de playlist', async () => {
+    obterLetra.mockResolvedValue({ letra: null, origem: null })
+    montar('/')
+    act(() => player.tocar(musica(1), [musica(1)]))
+    await userEvent.click(screen.getByRole('link', { name: 'Olhar pela janela' }))
+    await screen.findByText('Letra indisponível para esta música.')
+    expect(screen.queryByRole('region', { name: 'Trocar de playlist' })).not.toBeInTheDocument()
+    expect(minhasPlaylists).not.toHaveBeenCalled()
+  })
+
+  it('escolher uma playlist toca ela do começo, sem sair da janela', async () => {
+    usuario = { id: 1, username: 'ana' }
+    obterLetra.mockResolvedValue({ letra: null, origem: null })
+    minhasPlaylists.mockResolvedValue([
+      { id: 7, nome: 'Estrada', publica: false, donoUsername: 'ana', totalMusicas: 2 },
+      { id: 8, nome: 'Vazia', publica: false, donoUsername: 'ana', totalMusicas: 0 },
+    ])
+    obterPlaylist.mockResolvedValue({
+      id: 7, nome: 'Estrada', descricao: null, publica: false, dono: null, souDono: true,
+      itens: [10, 11].map((id, i) => ({ itemId: id, posicao: i, musica: musica(id) })),
+    })
+    montar('/')
+    act(() => player.tocar(musica(1), [musica(1), musica(2)]))
+    await userEvent.click(screen.getByRole('link', { name: 'Olhar pela janela' }))
+
+    const secao = await screen.findByRole('region', { name: 'Trocar de playlist' })
+    const campo = await within(secao).findByRole('combobox', { name: 'Playlist' })
+    expect(within(campo).getByRole('option', { name: 'Vazia (0 músicas)' })).toBeDisabled()
+    await userEvent.selectOptions(campo, '7')
+    await userEvent.click(within(secao).getByRole('button', { name: 'Tocar playlist' }))
+
+    expect(obterPlaylist).toHaveBeenCalledWith(7)
+    await screen.findByRole('heading', { name: 'Tocando agora: Música 10' })
+    expect(player.fila?.itens.map((m) => m.id)).toEqual([10, 11])
   })
 })

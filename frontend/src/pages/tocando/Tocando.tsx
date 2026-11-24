@@ -2,6 +2,7 @@ import { ArrowLeft, Fullscreen, Minimize } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { obterLetra } from '../../api/musicas'
+import { useAuth } from '../../auth/AuthContext'
 import type { LetraOrigem, PlaylistItemResponse } from '../../api/tipos'
 import LinhaParadas from '../../components/LinhaParadas'
 import { useTituloPagina } from '../../components/tituloPagina'
@@ -10,6 +11,7 @@ import { usePlayer } from '../../player/PlayerContext'
 import { movimentoReduzido } from '../../player/ritmo'
 import { lerLrc, versoNaPosicao, type Verso } from './lrc'
 import estilos from './Tocando.module.css'
+import TrocarPlaylist from './TrocarPlaylist'
 
 const PROXIMAS = 3
 const SEM_LETRA = 'Letra indisponível para esta música.'
@@ -85,11 +87,12 @@ function useTelaCheia(): boolean {
 
 /**
  * Tocando agora: o passageiro só olha pela janela (desenhada pelo Layout, à esquerda).
- * Aqui fica a coluna ao lado: letra e as próximas paradas da fila. Esc ou "Voltar" levanta do banco.
+ * Aqui fica a coluna ao lado: letra, as próximas paradas da fila e a troca de playlist. Esc ou "Voltar" levanta do banco.
  */
 export default function Tocando() {
   const { atual, fila, posicao, irPara, alternar, procurandoSugestoes } = usePlayer()
   const navegar = useNavigate()
+  const { usuario } = useAuth()
   const letra = useLetra(atual?.id ?? null)
   const sincronizada = letra?.situacao === 'ok' ? letra.sincronizada : null
   const versos = useMemo(() => (sincronizada ? lerLrc(sincronizada) : []), [sincronizada])
@@ -192,6 +195,8 @@ export default function Tocando() {
           {sobreSugestoes}
         </p>
       </section>
+
+      {usuario && <TrocarPlaylist />}
     </main>
   )
 }

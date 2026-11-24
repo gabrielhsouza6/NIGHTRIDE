@@ -106,3 +106,49 @@
     padding: var(--esp-lg) var(--margem-lateral) var(--esp-lg) var(--esp-lg);
   }
 }
+
+/* Trocar de playlist: escolha e botão na mesma linha; no espaço estreito o botão desce. */
+.trocar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--esp-sm);
+}
+
+.trocar > .aviso {
+  flex-basis: 100%;
+}
+
+.campo {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: var(--esp-xs);
+  min-width: 0;
+  font-size: var(--tam-pequeno);
+  font-weight: 600;
+}
+
+.campo select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--alt-controle);
+  padding: 0 14px;
+  background: var(--cor-painel);
+  color: var(--cor-texto);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  font: inherit;
+  font-weight: 400;
+  font-size: var(--tam-corpo);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.campo select:hover {
+  border-color: var(--cor-texto-sub);
+}
+
+.aviso a {
+  color: var(--cor-texto);
+}
