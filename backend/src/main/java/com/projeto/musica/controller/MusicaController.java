@@ -8,6 +8,7 @@ import com.projeto.musica.integracao.StreamExterno;
 import com.projeto.musica.model.Genero;
 import com.projeto.musica.model.OrdemBusca;
 import com.projeto.musica.service.BuscaService;
+import com.projeto.musica.service.LetraService;
 import com.projeto.musica.service.Midia;
 import com.projeto.musica.service.MidiaService;
 import com.projeto.musica.service.MusicaService;
@@ -49,6 +50,7 @@ public class MusicaController {
 
     private final BuscaService buscaService;
     private final MusicaService musicaService;
+    private final LetraService letraService;
     private final MidiaService midiaService;
     private final ReproducaoService reproducaoService;
     private final PublicacaoService publicacaoService;
@@ -94,7 +96,7 @@ public class MusicaController {
 
     @GetMapping("/{id}/letra")
     public LetraResponse letra(@PathVariable Long id) {
-        return musicaService.letra(id);
+        return letraService.letra(id);
     }
 
     @GetMapping("/{id}/audio")

@@ -57,6 +57,42 @@
   }
 }
 
+/* Letra com tempos: a caixa rola sozinha; o verso cantado acende em âmbar (é o que está tocando). */
+.versos {
+  position: relative;
+  max-height: min(24rem, 46vh);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+}
+
+.verso {
+  padding: 4px 0;
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-letra);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  transition: color 0.35s var(--curva-chegada);
+}
+
+.versoPassado {
+  color: color-mix(in srgb, var(--cor-texto-sub) 78%, var(--cor-superficie));
+}
+
+.versoAtual {
+  color: var(--cor-led);
+  font-weight: 600;
+}
+
+/* Trecho instrumental: só um respiro na lista. */
+.pausa {
+  display: block;
+  height: 0.6em;
+}
+
 .aviso,
 .fim {
   margin: 0;

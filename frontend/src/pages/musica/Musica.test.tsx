@@ -72,7 +72,7 @@ describe('Musica', () => {
     usuario = null
     tocar.mockReset()
     vi.mocked(obterMusica).mockReset().mockResolvedValue(detalhe())
-    vi.mocked(obterLetra).mockReset().mockResolvedValue({ letra: 'Primeira linha\nSegunda linha', origem: 'PUBLICADOR' })
+    vi.mocked(obterLetra).mockReset().mockResolvedValue({ letra: 'Primeira linha\nSegunda linha', origem: 'PUBLICADOR', sincronizada: null })
     vi.mocked(minhasPlaylists).mockReset().mockResolvedValue([])
     vi.mocked(criarPlaylist).mockReset()
     vi.mocked(adicionarMusica).mockReset()
@@ -121,7 +121,7 @@ describe('Musica', () => {
 
   it('sem letra mostra o aviso', async () => {
     vi.mocked(obterMusica).mockResolvedValue(detalhe({ temLetra: false }))
-    vi.mocked(obterLetra).mockResolvedValue({ letra: null, origem: null })
+    vi.mocked(obterLetra).mockResolvedValue({ letra: null, origem: null, sincronizada: null })
     abrir()
     expect(await screen.findByText('Letra indisponível para esta música.')).toBeInTheDocument()
   })

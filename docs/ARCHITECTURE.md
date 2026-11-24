@@ -153,13 +153,17 @@ erDiagram
 | capaPath / capaUrl | String | opcionais, mesma lógica |
 | videoPath | String | opcional, só `PUBLICADA` |
 | letra | Text | até 20.000 caracteres, opcional |
-| letraOrigem | `LetraOrigem` | `PUBLICADOR`, `LRCLIB` ou nulo |
-| letraBuscada | boolean | já consultou o LRCLIB (evita consultar de novo) |
+| letraOrigem | `LetraOrigem` | `PUBLICADOR`, `LRCLIB`, `JAMENDO` ou nulo |
+| letraSincronizada | Text | a letra com tempo por verso (LRC), quando a fonte tem; opcional |
+| letraBuscada | boolean | a busca automática de letra já foi feita (evita buscar de novo) |
 | permiteDownload | boolean | `PUBLICADA`: escolhido por quem publicou (padrão true). `JAMENDO`: `audiodownload_allowed` |
 | downloadUrl | String | só `JAMENDO` |
 | licencaUrl | String | só `JAMENDO` (link Creative Commons) |
 | criadoEm | Instant | nas publicadas, a data de publicação (ordem "Mais recentes") |
 | lancadaEm | LocalDate | só `JAMENDO`: `releasedate` da faixa (ordem "Mais recentes") |
+| etiquetas | String(500) | só `JAMENDO`: gêneros, clima e instrumentos do `musicinfo`, em minúsculas, separados por vírgula (recomendação) |
+| andamento | String(12) | só `JAMENDO`: `speed` (verylow a veryhigh). Texto, sem CHECK no banco |
+| voz | String(14) | só `JAMENDO`: `vocal` ou `instrumental` |
 
 **`Material`** (`materiais`): cifra ou partitura de uma música.
 
@@ -214,11 +218,22 @@ Exclusão: apagar uma música publicada apaga seus arquivos, materiais, itens de
 - Falha ou lentidão (timeout de 5 s): a busca responde só com o acervo local e `externoIndisponivel: true`; nunca vira erro 500.
 - Limite gratuito informado: cerca de 35.000 requisições por mês, o que basta para o projeto.
 
-**LRCLIB** (`LrclibClient`, base `https://lrclib.net/api`, sem chave)
+**LRCLIB** (`LrclibClient`, base `https://lrclib.net/api`, configurável por `app.lrclib.base-url`, sem chave)
 
-- `GET /get?track_name=…&artist_name=…&duration=…`; se der 404, `GET /search?track_name=…&artist_name=…` e usa o primeiro resultado.
-- Usa `plainLyrics`. Envia um `User-Agent` genérico com o nome do projeto, sem dados pessoais.
-- Consultado no máximo uma vez por música (`letraBuscada`). Resultado vazio é gravado como "sem letra".
+- Com duração: `GET /get?track_name=…&artist_name=…&duration=…` (só aceita a faixa com duração parecida, o que evita a letra de outra versão); 404 = não tem. Sem duração: `GET /search?track_name=…&artist_name=…` e usa o primeiro resultado com letra.
+- Usa `plainLyrics` e `syncedLyrics` (letra com tempo por verso, formato LRC); faixa `instrumental` conta como sem letra. Envia `User-Agent: NIGHTRIDE/1.0 (projeto academico)`, sem dados pessoais.
+
+**Letra da música** (`LetraService`). A de quem publicou vem sempre primeiro. Sem ela, a letra é procurada uma vez por música e guardada (`letraBuscada`), nesta ordem:
+
+1. LRCLIB com tempos (permite destacar o verso cantado no "tocando agora");
+2. a letra que o artista enviou ao Jamendo (`JamendoClient.letra`, `/tracks/?id=…&include=lyrics`; cerca de metade das faixas populares tem);
+3. LRCLIB só com texto.
+
+Numa amostra de 30 faixas populares do Jamendo, o LRCLIB achou 18 (12 com tempos), várias delas sem letra no Jamendo: as duas fontes se completam. Falha de rede sem resultado não marca a busca como feita (a próxima visita tenta de novo). A gravação é um `update` condicionado a "ainda sem letra e sem busca" (`MusicaRepository.gravarLetraBuscada`): nunca sobrescreve a letra que quem publicou acabou de salvar. Nenhuma transação fica aberta durante as chamadas externas.
+
+Esquema: o Hibernate cria a restrição CHECK de `letra_origem` com os valores do enum da época e o `ddl-auto=update` não a refaz; `config/AjustesDeEsquema` a recria na subida com os valores atuais de `LetraOrigem` (hoje `PUBLICADOR`, `LRCLIB`, `JAMENDO`).
+
+Rede com inspeção de HTTPS (firewall que reassina os certificados, como o FortiGate de algumas redes de faculdade ou empresa): a JVM recusa o certificado e Jamendo e LRCLIB falham com `SunCertPathBuilderException`. A busca continua com o acervo local e a letra fica para a próxima visita. Para usar nessa rede, a autoridade do firewall precisa ser importada no truststore do JDK por quem administra a máquina.
 
 ### 3.6 Endpoints
 
@@ -245,7 +260,7 @@ Todos sob `/api`, JSON em pt-BR. Listas paginadas usam `?page=` (tamanho fixo de
 | `GET /musicas/{id}/audio`, `/capa`, `/video` | público | arquivos (áudio com `Range`) | [player](flow-player.md) |
 | `POST /musicas/{id}/reproducoes` | JWT | registra uma reprodução | [player](flow-player.md) |
 | `GET /historico` | JWT | ouvidas recentemente | [player](flow-player.md) |
-| `GET /musicas/{id}/letra` | público | letra (busca no LRCLIB na primeira vez) | [lyrics-sheets](flow-lyrics-sheets.md) |
+| `GET /musicas/{id}/letra` | público | `{ letra, origem, sincronizada }` (busca no LRCLIB e no Jamendo na primeira vez) | [lyrics-sheets](flow-lyrics-sheets.md) |
 | `GET /musicas/{id}/materiais` | público | cifras e partituras, com o preferido marcado | [lyrics-sheets](flow-lyrics-sheets.md) |
 | `POST /musicas/{id}/materiais` | JWT, dono | envia cifra/partitura | [lyrics-sheets](flow-lyrics-sheets.md) |
 | `DELETE /musicas/{id}/materiais/{materialId}` | JWT, dono | remove | [lyrics-sheets](flow-lyrics-sheets.md) |
@@ -258,7 +273,8 @@ Todos sob `/api`, JSON em pt-BR. Listas paginadas usam `?page=` (tamanho fixo de
 | `POST /playlists/{id}/musicas` | JWT, dono | adiciona `{musicaId}` | [playlists](flow-playlists.md) |
 | `DELETE /playlists/{id}/itens/{itemId}` | JWT, dono | remove item | [playlists](flow-playlists.md) |
 | `PUT /playlists/{id}/ordem` | JWT, dono | nova ordem `[itemId…]` | [playlists](flow-playlists.md) |
-| `GET /recomendacoes` | JWT | recomendações | [recommendations](flow-recommendations.md) |
+| `GET /recomendacoes/continuacao?sementes=&excluir=&quantidade=` | JWT | sugestões para continuar a fila quando ela acaba | [recommendations](flow-recommendations.md) |
+| `GET /recomendacoes` | JWT | recomendações do início ("Para você"; planejado) | [recommendations](flow-recommendations.md) |
 | `GET /musicas/{id}/download` | JWT | baixa o áudio, se permitido | [download](flow-download.md) |
 | `GET /painel` | JWT | números das minhas músicas publicadas | [dashboard](flow-dashboard.md) |
 
@@ -318,8 +334,14 @@ React 19 + TypeScript + Vite, React Router para as rotas, `fetch` nativo num cli
 O visualizador vale para o app inteiro, não só para o `/tocando`: toda tela tem uma janela com a cidade passando.
 
 - `PlayerContext` cria o `AudioContext` no primeiro gesto de tocar (exigência dos navegadores) e liga o `<audio>` a um `AnalyserNode` (`createMediaElementSource`, `fftSize = 1024`). Depois disso o som passa pelo contexto até o destino.
-- `player/ritmo.ts` tem um laço único de `requestAnimationFrame` que lê o espectro e calcula o ritmo com uma função pura testada (`medirRitmo`): energia do grave (43 a 215 Hz), do médio, a média lenta do grave e o **pulso** (1 na batida, decaindo). O laço só roda enquanto há música ou algo ainda se movendo.
-- Quem assina o laço: a paisagem (`cena/Paisagem.tsx` + `cena/cidade.ts`, desenhada num `<canvas>`) e os elementos que pulsam (`usePulso`, que escreve `--pulso` no elemento: placa, letreiro, ponto "você" do corredor, botão de tocar, parada atual da busca).
+- `player/ritmo.ts` tem um laço único de `requestAnimationFrame` que lê o espectro em dB (`getFloatFrequencyData`, sem a suavização do analisador, que borrava o começo do bumbo) e passa por três peças puras e testadas de `player/batida.ts`:
+  1. **DetectorDeAtaques:** fluxo espectral do grave (43 a 215 Hz) em dB, num passo fixo de no mínimo 12 ms (o resultado não muda com telas de 120/144 Hz). Ataque = fluxo acima da média do último segundo mais 1,8 desvio, com piso e no máximo um a cada 0,2 s.
+  2. **Compasso:** autocorrelação do fluxo dos últimos 6 s (períodos de 0,3 a 1 s, preferência leve por ~120 bpm) dá o andamento; um pente sobre as últimas 8 batidas dá a fase. Modelo de dois estados: depois de travar, só considera períodos perto do atual e só troca de andamento quando um período sem parentesco (não dobro, metade nem 3:2) vence com folga por ~1 s; a fase é corrigida aos poucos (15%, no máximo 15 ms por estimativa), e salto de fase só com evidência repetida. Trava com autocorrelação ≥ 0,25 em duas estimativas seguidas; solta abaixo de 0,15.
+  3. **Envelope:** a luz de cada batida (subida ~45 ms, queda ~260 ms).
+- Com o compasso travado, as batidas são previstas e acendem em `batida + latência da saída de áudio − latência da tela − subida do envelope` (`atrasoVisual`): o pico da luz coincide com o som no ouvido, inclusive com fone Bluetooth. Sem trava, cada ataque detectado acende.
+- Medido numa bancada que roda esse código sobre músicas reais decodificadas (o `AnalyserNode` do navegador avançado quadro a quadro): em 4 de 7 faixas do acervo o compasso trava a maior parte do tempo, com as batidas regulares (desvio de 3 a 53 ms entre intervalos, antes 87 a 247 ms); em músicas muito sincopadas ou com bumbo duplo rápido ele fica solto e a luz segue os ataques.
+- Música nova, salto na posição e pausa reiniciam o rastreamento (`reiniciarRitmo`).
+- Quem assina o laço: a paisagem (`cena/Paisagem.tsx` + `cena/cidade.ts`, desenhada num `<canvas>`), o letreiro de destino (`components/Placa.tsx` + `cena/matriz.ts`, outro `<canvas>`) e os elementos que pulsam (`usePulso`, que escreve `--pulso` no elemento: letreiro interno, ponto "você" do corredor, botão de tocar, parada atual da busca).
 - Funciona porque o áudio vem da mesma origem (`/api/musicas/{id}/audio`). Com `prefers-reduced-motion`, a paisagem é um quadro parado e nada pulsa; pausado, o ônibus desacelera até parar.
 
 Cada rota é um lugar do ônibus (`cena/lugares.ts`); o `Layout` posiciona a janela conforme o lugar. Detalhes visuais em [DESIGN.md](DESIGN.md).

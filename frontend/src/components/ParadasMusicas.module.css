@@ -162,7 +162,7 @@
   transform: scale(0.92);
 }
 
-@media (max-width: 520px) {
+@container tela (max-width: 480px) {
   .parada {
     grid-template-columns: 56px minmax(0, 1fr) auto;
   }

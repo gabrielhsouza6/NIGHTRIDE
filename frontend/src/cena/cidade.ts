@@ -57,7 +57,6 @@ const mundo = {
   deslocamento: 0,
   velocidade: 0,
   farois: [] as Farol[],
-  ultimoPulso: 0,
 }
 
 /** Avança a viagem. Devolve true enquanto o ônibus ainda se move (precisa de mais quadros). */
@@ -68,10 +67,8 @@ export function avancar(ritmo: Ritmo, dt: number, tocando: boolean): boolean {
   mundo.deslocamento += mundo.velocidade * dt
 
   // Faróis na contramão: alguns aleatórios (mais com o médio alto) e um a cada batida.
-  const batida = ritmo.pulso > 0.95 && mundo.ultimoPulso <= 0.95
-  mundo.ultimoPulso = ritmo.pulso
   const chance = tocando ? (0.5 + ritmo.medio * 3) * dt : 0
-  if (batida || Math.random() < chance) {
+  if (ritmo.batida || Math.random() < chance) {
     mundo.farois.push({
       x: 1.08,
       y: Math.random(),
@@ -149,7 +146,8 @@ export function desenhar(ctx: CanvasRenderingContext2D, largura: number, altura:
   // A cidade ilumina as nuvens baixas: brilho de sódio no horizonte, mais forte na batida.
   const brilho = ctx.createLinearGradient(0, horizonte - altura * 0.35, 0, horizonte)
   brilho.addColorStop(0, `rgba(${SODIO}, 0)`)
-  brilho.addColorStop(1, `rgba(${SODIO}, ${0.12 + pulso * 0.1})`)
+  // O horizonte respira com o grave (nivel) e acende mais na batida (pulso).
+  brilho.addColorStop(1, `rgba(${SODIO}, ${0.1 + ritmo.nivel * 0.08 + pulso * 0.1})`)
   ctx.fillStyle = brilho
   ctx.fillRect(0, horizonte - altura * 0.35, largura, altura * 0.35)
 
@@ -169,7 +167,7 @@ export function desenhar(ctx: CanvasRenderingContext2D, largura: number, altura:
     ctx.fillRect(x - 1.5, topo, altura * 0.05, 3)
 
     const cabecaX = x + altura * 0.05
-    const raio = altura * 0.11 * (1 + pulso * 0.55)
+    const raio = altura * 0.11 * (1 + ritmo.nivel * 0.15 + pulso * 0.45)
     const halo = ctx.createRadialGradient(cabecaX, topo + 4, 0, cabecaX, topo + 4, raio)
     halo.addColorStop(0, `rgba(${SODIO}, ${0.7 + pulso * 0.3})`)
     halo.addColorStop(0.25, `rgba(${SODIO}, ${0.22 + pulso * 0.2})`)

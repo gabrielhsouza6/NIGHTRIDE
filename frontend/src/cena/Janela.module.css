@@ -8,12 +8,28 @@
   gap: var(--esp-md);
   min-width: 0;
   padding: var(--esp-md) var(--margem-lateral) 0;
-  height: var(--alt-janela);
+}
+
+/* Letreiro com o nome do app no alto da tela, onde o corredor não tem espaço para ele (celular e tablet). */
+.placaTopo {
+  align-self: flex-start;
+}
+
+.placaTopo canvas {
+  width: auto;
+  height: 22px;
+}
+
+@media (min-width: 1024px) {
+  .placaTopo {
+    display: none;
+  }
 }
 
 .janela {
   position: relative;
-  flex: 1;
+  flex: none;
+  height: var(--alt-janela);
   min-height: 0;
   overflow: hidden;
   background: var(--cor-vidro);
@@ -136,10 +152,6 @@
   --alt-janela: 56vh;
 }
 
-.celula[data-lugar='janela'] .titulo {
-  font-size: var(--tam-titulo-1-compacto);
-}
-
 /* Mapa da linha: a janela é o vidro da porta, dividido ao meio pelas duas folhas. */
 .celula[data-lugar='mapa'] {
   --alt-janela: clamp(120px, 18vh, 180px);
@@ -159,18 +171,17 @@
   background: #1a1d23;
 }
 
-/* Bagageiro: a faixa de janelas vista do corredor, com os trilhos do bagageiro passando na frente. */
+/* Bagageiro: a faixa de janelas vista do corredor, com os trilhos do bagageiro passando na frente do vidro. */
 .celula[data-lugar='bagageiro'] {
   --alt-janela: clamp(120px, 18vh, 200px);
-  position: relative;
 }
 
-.celula[data-lugar='bagageiro']::after {
+.celula[data-lugar='bagageiro'] .janela::before {
   content: '';
   position: absolute;
-  left: var(--margem-lateral);
-  right: var(--margem-lateral);
-  top: calc(var(--esp-md) + 22px);
+  left: 0;
+  right: 0;
+  top: 22px;
   z-index: 4;
   height: 12px;
   border-top: 4px solid var(--cor-moldura);
@@ -188,11 +199,11 @@
   position: fixed;
   inset: 0;
   z-index: 0;
-  height: auto;
   padding: 0;
 }
 
 .celula[data-lugar='ponto'] .janela {
+  height: 100%;
   border-radius: 0;
   box-shadow: none;
 }
@@ -202,24 +213,27 @@
 }
 
 /* Tablet e desktop: no banco a janela fica ao lado do conteúdo e acompanha a rolagem;
-   na porta, o vidro é uma coluna à direita da lista. */
+   na porta, o vidro é uma coluna à direita da lista. A célula tem a altura da tela; a janela ocupa o que sobra. */
 @media (min-width: 900px) {
   .celula[data-lugar='banco'],
   .celula[data-lugar='janela'],
   .celula[data-lugar='mapa'] {
-    --alt-janela: calc(100dvh - var(--reserva-player));
     position: sticky;
     top: 0;
+    height: calc(100dvh - var(--reserva-player));
+    padding-top: var(--esp-lg);
     padding-bottom: var(--esp-lg);
   }
 
-  .celula[data-lugar='banco'] {
-    padding-top: var(--esp-lg);
-    padding-right: 0;
+  .celula[data-lugar='banco'] .janela,
+  .celula[data-lugar='janela'] .janela,
+  .celula[data-lugar='mapa'] .janela {
+    flex: 1;
+    height: auto;
   }
 
+  .celula[data-lugar='banco'],
   .celula[data-lugar='janela'] {
-    padding-top: var(--esp-lg);
     padding-right: 0;
   }
 
@@ -228,17 +242,12 @@
   }
 
   .celula[data-lugar='mapa'] {
-    padding-top: var(--esp-lg);
     padding-left: 0;
   }
 
   .celula[data-lugar='bagageiro'],
   .celula[data-lugar='fundao'] {
     padding-top: var(--esp-lg);
-  }
-
-  .celula[data-lugar='bagageiro']::after {
-    top: calc(var(--esp-lg) + 28px);
   }
 }
 

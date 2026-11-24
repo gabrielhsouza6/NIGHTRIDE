@@ -123,8 +123,8 @@
   color: var(--cor-texto-sub);
 }
 
-/* Telas estreitas: a duração some e os botões descem para baixo do texto, sem estourar a linha. */
-@media (max-width: 520px) {
+/* Coluna estreita (celular, ou a coluna ao lado da janela): a duração some e os botões descem para baixo do texto. */
+@container tela (max-width: 480px) {
   .parada {
     flex-wrap: wrap;
     row-gap: 0;

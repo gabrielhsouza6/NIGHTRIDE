@@ -51,6 +51,7 @@ public class PublicacaoService {
             String letra = textoOuNulo(dados.letra());
             m.setLetra(letra);
             m.setLetraOrigem(letra == null ? null : LetraOrigem.PUBLICADOR);
+            // Sem letra de quem publicou, a busca automática (LetraService) tenta o LRCLIB na primeira visita.
             m.setLetraBuscada(letra != null);
             musicas.saveAndFlush(m);
             // rollback posterior (falha no commit) também limpa o que foi gravado
@@ -88,11 +89,14 @@ public class PublicacaoService {
             if (letra == null) {
                 m.setLetra(null);
                 m.setLetraOrigem(null);
+                m.setLetraSincronizada(null);
                 m.setLetraBuscada(false);
             }
             else if (!letra.equals(m.getLetra())) {
+                // Letra nova de quem publicou: os tempos de uma letra buscada antes não valem mais.
                 m.setLetra(letra);
                 m.setLetraOrigem(LetraOrigem.PUBLICADOR);
+                m.setLetraSincronizada(null);
                 m.setLetraBuscada(true);
             }
             musicas.saveAndFlush(m);

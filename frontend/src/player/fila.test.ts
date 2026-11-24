@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MusicaResumo } from '../api/tipos'
-import { anterior, deveRegistrar, proxima, type Fila } from './fila'
+import { anterior, continuarCom, deveRegistrar, proxima, type Fila } from './fila'
 
 function musica(id: number): MusicaResumo {
   return {
@@ -64,5 +64,31 @@ describe('deveRegistrar', () => {
 
   it('não registra duas vezes', () => {
     expect(deveRegistrar(40, 200, true)).toBe(false)
+  })
+})
+
+describe('continuarCom', () => {
+  it('põe as sugestões no fim, sem repetir o que já está na fila, e marca onde começam', () => {
+    const f: Fila = { itens: [musica(1), musica(2)], indice: 1 }
+    const nova = continuarCom(f, [musica(2), musica(7), musica(8)])
+    expect(nova.itens.map((m) => m.id)).toEqual([1, 2, 7, 8])
+    expect(nova.sugeridasDesde).toBe(2)
+    expect(nova.indice).toBe(1)
+  })
+
+  it('segunda leva de sugestões mantém o começo da primeira', () => {
+    const f: Fila = { itens: [musica(1), musica(7)], indice: 1, sugeridasDesde: 1 }
+    expect(continuarCom(f, [musica(9)]).sugeridasDesde).toBe(1)
+  })
+
+  it('sem nada novo devolve a mesma fila', () => {
+    const f: Fila = { itens: [musica(1)], indice: 0 }
+    expect(continuarCom(f, [musica(1)])).toBe(f)
+  })
+
+  it('andar pela fila não perde a marca das sugestões', () => {
+    const f: Fila = { itens: [musica(1), musica(7), musica(8)], indice: 1, sugeridasDesde: 1 }
+    expect(proxima(f)?.sugeridasDesde).toBe(1)
+    expect(anterior(f, 0).fila.sugeridasDesde).toBe(1)
   })
 })

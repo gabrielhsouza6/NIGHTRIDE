@@ -114,7 +114,8 @@ Vocabulário tirado da referência de movimento (motion-reference.takayustudio.j
 | Você anda no corredor | Encaixe magnético do ponto âmbar | 620 ms |
 | Música nova | Letreiro: letras acendem em sequência (staggered letters, `steps(3)`); título e letra na janela entram desfocados e assentam (blur resolve + tracking) | até 900 ms |
 | Resultados da busca | Traço desenhado (path) e paradas chegando em sequência (stagger) | 700 ms; 35 ms por parada |
-| Batida da música | Pulso: anel, moldura e brilho crescem e decaem | ~160 ms de decaimento |
+| Batida da música | Pulso: anel, moldura e brilho crescem e decaem | subida ~45 ms, queda ~260 ms |
+| Letreiro de destino | Reescrita coluna a coluna, com a cabeça de varredura acesa fraca | 700 ms |
 
 `prefers-reduced-motion`: sem view transition, sem deslocamentos nem letras em sequência (só esmaecimento), cidade parada e nada pulsa.
 
@@ -129,7 +130,12 @@ Vocabulário tirado da referência de movimento (motion-reference.takayustudio.j
 
 ### Placa de LED
 
-Plaqueta preta (`letreiro-fundo`) com moldura de 2px `moldura`, cantos `sm`, e o nome do app em Doto âmbar com brilho leve. Componente `Placa`. Aparece no alto do trilho (desktop) e sobre o formulário de Entrar/Cadastrar, na largura dele. Não é link nem leva estado: o âmbar aqui é a luz do letreiro, a única exceção a "âmbar é estado" (vale também para o letreiro interno). O brilho cresce na batida da música. Nome longo corta com reticências e fica inteiro no `title`.
+O letreiro de destino na frente do ônibus, com o nome do app. É uma matriz de LEDs de verdade, desenhada num `<canvas>` (`cena/matriz.ts`): fonte de pontos 5×7, LEDs acesos âmbar com centro mais claro e halo, e os **apagados à vista** em âmbar escuro (`#21180a`), como num letreiro real. Caixa preta (`letreiro-fundo`) com moldura de 2px `moldura`, cantos `sm`, fundo rebaixado e um vidro com reflexo fraco na metade de cima. Componente `Placa`.
+
+- **Onde:** na frente da planta do ônibus, dentro da carroceria (desktop); no alto da tela, compacta (22px de matriz), no celular e no tablet, onde o corredor não tem espaço; sobre o formulário de Entrar/Cadastrar, na largura dele (o letreiro grande da tela).
+- **Movimento:** ao aparecer, e a cada música nova, o letreiro se reescreve coluna a coluna da esquerda para a direita em 0,7 s, com a coluna sendo escrita acesa fraca (a cabeça de varredura de um painel). O halo cresce com o pulso da música. Com movimento reduzido, aceso e parado.
+- **Acessível:** o texto do nome fica no HTML (escondido da vista); o canvas é decorativo.
+- Não é link nem leva estado: o âmbar aqui é a luz do letreiro, a única exceção a "âmbar é estado" (vale também para o letreiro interno). O texto vira maiúsculas sem acento, como num letreiro de ônibus.
 
 ### Barra do player
 
@@ -147,7 +153,12 @@ A janela é um elemento só, no mesmo lugar da árvore: trocar de tela não rein
 
 ### Ritmo (luzes que pulsam)
 
-O grave da música acelera o ônibus; a batida (pulso de 0 a 1, decaindo em ~0,16 s) acende algumas janelas dos prédios, aumenta o halo dos postes e solta faróis. Na interface, o mesmo pulso (`--pulso`) engrossa o brilho da placa e do letreiro, faz o anel do botão de tocar piscar, o ponto "você" do corredor respirar e a parada atual da busca marcar o compasso. Pausado, o ônibus desacelera e para; `prefers-reduced-motion`: cidade parada e nada pulsa.
+O grave da música acelera o ônibus e faz o horizonte e os postes respirarem (o nível suavizado); a batida acende algumas janelas dos prédios, aumenta o halo dos postes e solta faróis. Na interface, o mesmo pulso (`--pulso`) engrossa o brilho dos letreiros, faz o anel do botão de tocar piscar, o ponto "você" do corredor respirar e a parada atual da busca marcar o compasso. Pausado, o ônibus desacelera e para; `prefers-reduced-motion`: cidade parada e nada pulsa.
+
+Como a batida é achada (`player/batida.ts`, detalhes em ARCHITECTURE §4.3):
+
+- **Suave:** cada batida acende em ~3 quadros (nunca salta de apagado a aceso num quadro) e apaga como lâmpada (~0,26 s). Batida forte acende mais que fraca.
+- **Na hora:** com andamento claro, o compasso trava numa grade de batidas e as prevê; elas acendem de forma regular, mesmo quando um bumbo não é detectado, e o disparo compensa a latência da saída de som (com fone Bluetooth, a luz espera o som chegar). Sem andamento claro (música sincopada, bateria muito rápida), cada ataque forte do grave acende.
 
 ### Corredor (navegação)
 

@@ -5,7 +5,8 @@
   align-items: end;
 }
 
-@media (min-width: 720px) {
+/* Capa ao lado do título só quando a coluna da tela comporta as duas (no banco ela divide a tela com a janela). */
+@container tela (min-width: 820px) {
   .topo {
     grid-template-columns: minmax(240px, 360px) minmax(0, 1fr);
     gap: var(--esp-xl);
@@ -56,10 +57,10 @@
   text-wrap: balance;
 }
 
-/* Cresce com a largura da tela, sem passar do teto do tema: a coluna do título é estreita a ~800px. */
-@media (min-width: 720px) {
+/* Cresce com a largura da coluna, sem passar do teto do tema. */
+@container tela (min-width: 820px) {
   .titulo {
-    font-size: clamp(var(--tam-titulo-1-compacto), 1rem + 4vw, var(--tam-titulo-1));
+    font-size: clamp(var(--tam-titulo-1-compacto), 1rem + 4cqi, var(--tam-titulo-1));
   }
 }
 
@@ -135,6 +136,13 @@
 .semLetra {
   margin: 0;
   color: var(--cor-texto-sub);
+}
+
+.fonteLetra {
+  max-width: 60ch;
+  margin: var(--esp-lg) 0 0;
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
 }
 
 .erro {

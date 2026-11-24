@@ -1,6 +1,5 @@
 package com.projeto.musica.service;
 
-import com.projeto.musica.dto.LetraResponse;
 import com.projeto.musica.dto.MusicaDetalhe;
 import com.projeto.musica.exception.NaoEncontradoException;
 import com.projeto.musica.model.Musica;
@@ -25,12 +24,6 @@ public class MusicaService {
         Boolean favorita = usuarioId == null ? null
                 : !favoritos.idsFavoritas(usuarioId, List.of(id)).isEmpty();
         return mapper.paraDetalhe(m, usuarioId, favorita);
-    }
-
-    @Transactional(readOnly = true)
-    public LetraResponse letra(Long id) {
-        Musica m = buscar(id);
-        return new LetraResponse(m.getLetra(), m.getLetraOrigem());
     }
 
     private Musica buscar(Long id) {

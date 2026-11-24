@@ -1,3 +1,4 @@
 package com.projeto.musica.model;
 
-public enum LetraOrigem { PUBLICADOR, LRCLIB }
+/** De onde veio a letra: quem publicou, o LRCLIB ou o próprio Jamendo. */
+public enum LetraOrigem { PUBLICADOR, LRCLIB, JAMENDO }

@@ -2,6 +2,7 @@ package com.projeto.musica.repository;
 
 import com.projeto.musica.model.Musica;
 import com.projeto.musica.model.Reproducao;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.data.domain.Page;
@@ -29,6 +30,22 @@ public interface ReproducaoRepository extends JpaRepository<Reproducao, Long> {
             countQuery = "select count(m) from Musica m where exists "
                     + "(select 1 from Reproducao r where r.musica = m and r.usuario.id = :u)")
     Page<Musica> historico(@Param("u") Long usuarioId, Pageable p);
+
+    /** Músicas que o usuário tocou desde {@code desde} (a recomendação não as repete logo). */
+    @Query("select distinct r.musica.id from Reproducao r where r.usuario.id = :u and r.tocadaEm >= :desde")
+    List<Long> tocadasDesde(@Param("u") Long usuarioId, @Param("desde") Instant desde);
+
+    /**
+     * "Quem ouviu estas também ouviu": pares [id da música, quantos outros ouvintes] entre as músicas tocadas por
+     * quem tocou alguma das sementes. O próprio usuário e as sementes ficam de fora.
+     */
+    @Query("""
+            select r2.musica.id, count(distinct r2.usuario.id) from Reproducao r1, Reproducao r2
+            where r1.musica.id in :sementes and r2.usuario = r1.usuario and r1.usuario.id <> :u
+              and r2.musica.id not in :sementes
+            group by r2.musica.id
+            """)
+    List<Object[]> coescuta(@Param("sementes") Collection<Long> sementes, @Param("u") Long usuarioId);
 
     /** Pares [id da música, total de reproduções]; música nunca tocada não aparece. */
     @Query("select r.musica.id, count(r) from Reproducao r where r.musica.id in :ids group by r.musica.id")

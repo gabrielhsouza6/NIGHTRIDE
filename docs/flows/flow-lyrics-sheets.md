@@ -1,6 +1,6 @@
 # Fluxo: letra, cifra e partitura
 
-**Ciclo 2.** Ler a letra (do publicador ou do LRCLIB), ver cifras e partituras e escolher automaticamente as do instrumento principal do usuário.
+**Letra: implementada no ciclo 2. Cifras e partituras: ciclo 3.** Ler a letra (de quem publicou, do LRCLIB ou a que o artista enviou ao Jamendo), ver cifras e partituras e escolher automaticamente as do instrumento principal do usuário.
 
 ## Letra
 
@@ -10,28 +10,36 @@ sequenceDiagram
     participant API as MusicaController
     participant S as LetraService
     participant L as LrclibClient
+    participant J as JamendoClient
     participant DB as PostgreSQL
     FE->>API: GET /api/musicas/{id}/letra
-    API->>S: obterLetra(id)
-    alt letraBuscada = true
-        S-->>API: letra (ou vazia)
+    API->>S: letra(id)
+    alt tem letra ou letraBuscada = true
+        S-->>API: o que está no banco
     else ainda não buscada
-        S->>L: get(titulo, artista, duracao)
-        alt achou
-            L-->>S: plainLyrics
-            S->>DB: letra, letraOrigem = LRCLIB, letraBuscada = true
-        else 404 nas duas consultas
-            S->>DB: letraBuscada = true (sem letra)
-        else LRCLIB fora do ar
-            S-->>API: sem letra, letraBuscada continua false
+        S->>L: buscar(titulo, artista, duracao)
+        alt LRCLIB com tempos
+            S->>DB: letra + sincronizada, LRCLIB
+        else faixa do Jamendo
+            S->>J: letra(idExterno)
+            alt o artista enviou letra
+                S->>DB: letra, JAMENDO
+            else só o texto do LRCLIB
+                S->>DB: letra, LRCLIB
+            else nada
+                S->>DB: letraBuscada = true (sem letra)
+            end
         end
+        Note over S,DB: falha de rede e nada achado: não grava, a próxima visita tenta de novo
     end
-    API-->>FE: 200 { letra: "..." | null, origem: "PUBLICADOR" | "LRCLIB" | null }
+    API-->>FE: 200 { letra, origem: "PUBLICADOR" | "LRCLIB" | "JAMENDO" | null, sincronizada }
 ```
 
-- Consulta ao LRCLIB: `/get` com título, artista e duração; se 404, `/search` com título e artista e usa o primeiro resultado.
-- Letra do LRCLIB mostra "Letra: LRCLIB" embaixo. Sem letra: "Letra indisponível para esta música."
-- O publicador pode digitar ou corrigir a letra a qualquer momento (edição da música); isso troca a origem para `PUBLICADOR`.
+- LRCLIB: `/get` com título, artista e duração; sem duração, `/search` e o primeiro resultado com letra. Faixa instrumental conta como sem letra.
+- A gravação só acontece se a música continua sem letra e sem busca: nunca sobrescreve a letra que quem publicou acabou de salvar.
+- Página da música: o texto da letra e o crédito ("Letra do LRCLIB, base aberta de letras." com link, ou "Letra enviada pelo artista ao Jamendo."). Sem letra: "Letra indisponível para esta música."
+- Tocando agora: com `sincronizada`, cada verso aparece na hora em que é cantado (formato LRC lido por `pages/tocando/lrc.ts`): o verso atual em âmbar, os já cantados mais apagados, e a caixa rola sozinha para mantê-lo à vista. Sem tempos, o texto inteiro.
+- Quem publica pode digitar ou corrigir a letra a qualquer momento (edição da música); isso troca a origem para `PUBLICADOR` e apaga os tempos de uma letra buscada antes. Apagar a letra libera a busca automática de novo.
 
 ## Cifras e partituras
 

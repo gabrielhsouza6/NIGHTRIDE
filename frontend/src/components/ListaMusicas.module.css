@@ -11,7 +11,7 @@
   min-width: 0;
 }
 
-@media (min-width: 640px) {
+@container tela (min-width: 560px) {
   .grade {
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   }

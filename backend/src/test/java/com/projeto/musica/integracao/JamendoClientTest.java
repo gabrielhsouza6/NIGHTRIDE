@@ -297,4 +297,25 @@ class JamendoClientTest {
 				.isEqualTo("IllegalStateException: GET ?client_id=***&x=1");
 	}
 
+	@Test
+	void letraDaFaixaPedeLyricsENormalizaQuebras() {
+		servidor.expect(ExpectedCount.once(), method(HttpMethod.GET))
+				.andExpect(requestTo(Matchers.startsWith("https://api.jamendo.test/v3.0/tracks/")))
+				.andExpect(queryParam("id", "1234"))
+				.andExpect(queryParam("include", "lyrics"))
+				.andRespond(withSuccess("""
+						{"headers":{"status":"success"},"results":[{"id":"1234","lyrics":"um\\r\\ndois\\r\\n"}]}
+						""", MediaType.APPLICATION_JSON));
+		assertThat(cliente.letra("1234")).isEqualTo("um\ndois");
+		servidor.verify();
+	}
+
+	@Test
+	void faixaSemLetraNoJamendoDevolveNulo() {
+		servidor.expect(ExpectedCount.once(), method(HttpMethod.GET)).andRespond(withSuccess(
+				"{\"headers\":{\"status\":\"success\"},\"results\":[{\"id\":\"1234\",\"lyrics\":\"\"}]}",
+				MediaType.APPLICATION_JSON));
+		assertThat(cliente.letra("1234")).isNull();
+	}
+
 }

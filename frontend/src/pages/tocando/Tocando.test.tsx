@@ -78,6 +78,30 @@ describe('Tocando', () => {
     expect(itens[0]).toHaveAttribute('aria-current', 'true')
   })
 
+  it('letra com tempos destaca o verso da posição atual e credita a fonte', async () => {
+    obterLetra.mockResolvedValue({
+      letra: 'um\ndois',
+      origem: 'LRCLIB',
+      sincronizada: '[00:00.00] um\n[00:30.00] dois',
+    })
+    montar('/')
+    const lista = [1, 2].map(musica)
+    act(() => player.tocar(lista[0], lista))
+    await userEvent.click(screen.getByRole('link', { name: 'Olhar pela janela' }))
+
+    const letra = screen.getByRole('region', { name: 'Letra' })
+    expect(await within(letra).findByText('um')).toHaveAttribute('aria-current', 'true')
+    expect(within(letra).getByText('dois')).not.toHaveAttribute('aria-current')
+
+    const audio = document.querySelector('audio') as HTMLAudioElement
+    Object.defineProperty(audio, 'currentTime', { configurable: true, value: 31 })
+    act(() => {
+      audio.dispatchEvent(new Event('timeupdate'))
+    })
+    expect(within(letra).getByText('dois')).toHaveAttribute('aria-current', 'true')
+    expect(within(letra).getByText('Letra do LRCLIB, base aberta de letras.')).toBeInTheDocument()
+  })
+
   it('tocar numa parada pula para ela', async () => {
     obterLetra.mockResolvedValue({ letra: null, origem: null })
     montar('/')

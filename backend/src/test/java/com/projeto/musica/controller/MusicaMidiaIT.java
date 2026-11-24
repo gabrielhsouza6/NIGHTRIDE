@@ -42,6 +42,9 @@ class MusicaMidiaIT {
     AppProperties props;
     @MockitoBean
     JamendoClient jamendoClient;
+    /** Nenhum teste acessa a internet: sem configuração, o mock responde "o LRCLIB não tem esta faixa". */
+    @MockitoBean
+    com.projeto.musica.integracao.LrclibClient lrclibClient;
 
     private String arquivo;
 
@@ -154,6 +157,28 @@ class MusicaMidiaIT {
                 .andExpect(jsonPath("$.letra").value("la la la"))
                 .andExpect(jsonPath("$.origem").value("PUBLICADOR"));
         mvc.perform(get("/api/musicas/999999/letra")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void letraBuscadaUmaVezNoLrclibEGuardadaComTempos() throws Exception {
+        Musica m = salvar(Origem.JAMENDO, true);
+        m.setDuracaoSegundos(200);
+        musicas.save(m);
+        when(lrclibClient.buscar("Faixa", "Artista", 200)).thenReturn(java.util.Optional.of(
+                new com.projeto.musica.integracao.LetraLrclib("Primeiro verso", "[00:01.00] Primeiro verso")));
+
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(get("/api/musicas/" + m.getId() + "/letra"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.letra").value("Primeiro verso"))
+                    .andExpect(jsonPath("$.origem").value("LRCLIB"))
+                    .andExpect(jsonPath("$.sincronizada").value("[00:01.00] Primeiro verso"));
+        }
+        // A segunda visita lê do banco: o LRCLIB foi consultado uma vez só, e o Jamendo nem precisou.
+        org.mockito.Mockito.verify(lrclibClient, org.mockito.Mockito.times(1)).buscar(any(), any(), any());
+        org.mockito.Mockito.verify(jamendoClient, org.mockito.Mockito.never()).letra(any());
+        Musica gravada = musicas.findById(m.getId()).orElseThrow();
+        org.junit.jupiter.api.Assertions.assertTrue(gravada.isLetraBuscada());
     }
 
     private static class FluxoRastreado extends java.io.InputStream {

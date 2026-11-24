@@ -28,6 +28,9 @@
   position: relative;
   z-index: 1;
   min-width: 0;
+  /* As telas se ajustam à largura desta coluna (container queries), não à da tela inteira:
+     no banco ela é só a coluna ao lado da janela. */
+  container: tela / inline-size;
   /* Nunca deixa o conteúdo escondido sob a barra de navegação nem sob o player. */
   padding-bottom: calc(var(--alt-barra-nav) + var(--reserva-player) + env(safe-area-inset-bottom));
   view-transition-name: conteudo;

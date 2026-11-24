@@ -5,6 +5,10 @@ import com.projeto.musica.model.Genero;
 import com.projeto.musica.model.Musica;
 import com.projeto.musica.model.Origem;
 import com.projeto.musica.repository.MusicaRepository;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,7 +40,37 @@ public class CatalogoService {
         m.setLicencaUrl(f.licencaUrl());
         m.setGenero(f.genero() == null ? Genero.OUTRO : f.genero());
         m.setLancadaEm(f.lancadaEm());
+        // Só sobrescreve o que o Jamendo de fato mandou: uma resposta sem musicinfo não apaga o que já se sabia.
+        if (!f.info().etiquetas().isEmpty()) {
+            m.setEtiquetas(juntarEtiquetas(f.info().etiquetas()));
+        }
+        if (f.info().andamento() != null) {
+            m.setAndamento(f.info().andamento());
+        }
+        if (f.info().voz() != null) {
+            m.setVoz(f.info().voz());
+        }
         return musicas.save(m);
+    }
+
+    /** Etiquetas distintas, em minúsculas, separadas por vírgula, até caber na coluna (500). */
+    static String juntarEtiquetas(List<String> etiquetas) {
+        StringBuilder sb = new StringBuilder();
+        Set<String> vistas = new LinkedHashSet<>();
+        for (String e : etiquetas) {
+            String limpa = e == null ? "" : e.trim().toLowerCase(Locale.ROOT).replace(",", " ");
+            if (limpa.isEmpty() || !vistas.add(limpa)) {
+                continue;
+            }
+            if (sb.length() + limpa.length() + 1 > 500) {
+                break;
+            }
+            if (!sb.isEmpty()) {
+                sb.append(',');
+            }
+            sb.append(limpa);
+        }
+        return sb.isEmpty() ? null : sb.toString();
     }
 
     private static String limitar(String texto, String padrao) {

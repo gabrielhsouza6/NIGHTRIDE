@@ -33,7 +33,7 @@ sequenceDiagram
 - Jamendo fora do ar ao tocar: 502; o player mostra "Não foi possível tocar esta música agora." e pula para a próxima depois de 3 s.
 - **Reprodução**: registrada uma vez por vez que a música toca, aos 30 s ou no fim. Só com usuário logado (visitante na página pública ouve, mas não registra).
 - **Fila**: tocar a partir de uma lista (busca, playlist, favoritas, perfil) usa aquela lista como fila, começando na música escolhida. Tocar de uma página de música isolada cria uma fila de um item.
-- Fim da fila: para. Sem repetição nem aleatório neste projeto.
+- Fim da fila: com sessão, quando a última música começa, a fila ganha sugestões pelo que foi ouvido e segue tocando ([flow-recommendations.md](flow-recommendations.md)). Sem sessão, ou sem nada a sugerir, para. Sem repetição nem aleatório neste projeto.
 - "Anterior" volta ao início da música se ela passou de 3 s; senão vai para a anterior.
 - Trocar de tela não interrompe a música (o `<audio>` vive fora das rotas).
 - Sair da conta para o player e limpa a fila.

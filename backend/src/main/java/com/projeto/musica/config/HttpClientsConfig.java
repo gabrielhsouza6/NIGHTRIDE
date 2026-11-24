@@ -3,7 +3,9 @@ package com.projeto.musica.config;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpHeaders;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
@@ -35,6 +37,22 @@ public class HttpClientsConfig {
 		return RestClient.builder()
 				.baseUrl(props.jamendo().baseUrl())
 				.requestFactory(fabrica)
+				.build();
+	}
+
+	/**
+	 * LRCLIB (letras). Usa o mesmo HttpClient (HTTP/1.1, segue redirecionamento). O LRCLIB pede que o cliente se
+	 * identifique no User-Agent; vai só o nome do app, sem dado de usuário.
+	 */
+	@Bean
+	RestClient lrclibRestClient(HttpClient jamendoHttpClient,
+			@Value("${app.lrclib.base-url:https://lrclib.net/api}") String baseUrl) {
+		JdkClientHttpRequestFactory fabrica = new JdkClientHttpRequestFactory(jamendoHttpClient);
+		fabrica.setReadTimeout(TIMEOUT);
+		return RestClient.builder()
+				.baseUrl(baseUrl)
+				.requestFactory(fabrica)
+				.defaultHeader(HttpHeaders.USER_AGENT, "NIGHTRIDE/1.0 (projeto academico)")
 				.build();
 	}
 

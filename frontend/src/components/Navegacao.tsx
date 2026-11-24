@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject }
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import { marcarSentido, type Lugar } from '../cena/lugares'
+import { usePlayer } from '../player/PlayerContext'
 import { usePulso } from '../player/ritmo'
 import Placa from './Placa'
 import estilos from './Navegacao.module.css'
@@ -51,6 +52,7 @@ export default function Navegacao({ lugar }: { lugar: Lugar }) {
   const { usuario, sair } = useAuth()
   const navegar = useNavigate()
   const local = useLocation()
+  const { atual } = usePlayer()
   const lista = useRef<HTMLUListElement>(null)
   const voce = useRef<HTMLSpanElement>(null)
   const posicao = useVoce(lista, lugar, local.pathname)
@@ -65,8 +67,10 @@ export default function Navegacao({ lugar }: { lugar: Lugar }) {
 
   return (
     <nav className={estilos.navegacao} aria-label="Principal">
-      <Placa className={estilos.placa} />
       <div className={estilos.onibus}>
+        {/* A frente do ônibus: o letreiro de destino, que se reescreve a cada música. */}
+        <Placa className={estilos.placa} chave={atual?.id} />
+        <div className={estilos.corredor}>
         <span ref={voce} className={estilos.voce} style={estiloVoce} data-visivel={posicao !== null || undefined} aria-hidden="true" />
         <ul ref={lista} className={estilos.lista}>
           {usuario ? (
@@ -101,6 +105,7 @@ export default function Navegacao({ lugar }: { lugar: Lugar }) {
             </li>
           )}
         </ul>
+        </div>
       </div>
       {usuario && (
         <button type="button" className={`${estilos.item} ${estilos.sair}`} onClick={aoSair}>

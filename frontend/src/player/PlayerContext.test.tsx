@@ -1,6 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { MusicaResumo } from '../api/tipos'
+import type { MusicaResumo, RecomendacaoResponse } from '../api/tipos'
 import { PlayerProvider, usePlayer } from './PlayerContext'
 
 const registrarReproducao = vi.fn<(id: number) => Promise<void>>()
@@ -12,6 +12,10 @@ vi.mock('../api/musicas', async (original) => ({
 }))
 vi.mock('../api/sessao', () => ({
   lerSessao: () => (comSessao ? { token: 't' } : null),
+}))
+const recomendarContinuacao = vi.fn<(sementes: number[], excluir: number[], quantidade?: number) => Promise<RecomendacaoResponse>>()
+vi.mock('../api/recomendacoes', () => ({
+  recomendarContinuacao: (s: number[], e: number[], q?: number) => recomendarContinuacao(s, e, q),
 }))
 
 function musica(id: number): MusicaResumo {
@@ -56,6 +60,7 @@ describe('PlayerProvider', () => {
     vi.useFakeTimers()
     comSessao = true
     registrarReproducao.mockReset().mockResolvedValue(undefined)
+    recomendarContinuacao.mockReset().mockResolvedValue({ musicas: [], externoIndisponivel: false })
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve())
     vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
   })
@@ -211,5 +216,58 @@ describe('PlayerProvider', () => {
     act(() => player.tocar(A, [B]))
     expect(player.fila?.itens.map((m) => m.id)).toEqual([1, 2])
     expect(player.fila?.indice).toBe(0)
+  })
+
+  describe('fila acabando', () => {
+    const C = musica(3)
+    const D = musica(4)
+
+    it('quando a última música começa, pede sugestões pelo que tocou e as põe no fim', async () => {
+      recomendarContinuacao.mockResolvedValue({ musicas: [C, A, D], externoIndisponivel: false })
+      const audio = montar()
+      act(() => player.tocar(B, [A, B]))
+      fireEvent.playing(audio)
+      await act(async () => {})
+      expect(recomendarContinuacao).toHaveBeenCalledOnce()
+      expect(recomendarContinuacao).toHaveBeenCalledWith([1, 2], [1, 2], 5)
+      expect(player.fila?.itens.map((m) => m.id)).toEqual([1, 2, 3, 4])
+      expect(player.fila?.sugeridasDesde).toBe(2)
+      expect(player.procurandoSugestoes).toBe(false)
+
+      // Ao terminar, segue para a primeira sugestão em vez de parar.
+      fireEvent.ended(audio)
+      expect(player.atual?.id).toBe(3)
+    })
+
+    it('antes da última música não pede nada', () => {
+      const audio = montar()
+      act(() => player.tocar(A, [A, B]))
+      fireEvent.playing(audio)
+      expect(recomendarContinuacao).not.toHaveBeenCalled()
+    })
+
+    it('sem sessão não pede e a fila acaba como antes', () => {
+      comSessao = false
+      const audio = montar()
+      act(() => player.tocar(A))
+      fireEvent.playing(audio)
+      expect(recomendarContinuacao).not.toHaveBeenCalled()
+      expect(player.procurandoSugestoes).toBe(false)
+    })
+
+    it('falha mantém a fila e não pede de novo para a mesma fila', async () => {
+      recomendarContinuacao.mockRejectedValue(new Error('fora do ar'))
+      const audio = montar()
+      act(() => player.tocar(A))
+      fireEvent.playing(audio)
+      expect(player.procurandoSugestoes).toBe(true)
+      await act(async () => {})
+      expect(player.fila?.itens.map((m) => m.id)).toEqual([1])
+      expect(player.procurandoSugestoes).toBe(false)
+      fireEvent.pause(audio)
+      fireEvent.playing(audio)
+      await act(async () => {})
+      expect(recomendarContinuacao).toHaveBeenCalledOnce()
+    })
   })
 })

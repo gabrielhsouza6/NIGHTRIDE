@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ErroApi } from '../../api/cliente'
 import { obterLetra, obterMusica, urlCapa } from '../../api/musicas'
-import type { LetraResponse, MusicaDetalhe, MusicaResumo } from '../../api/tipos'
+import type { LetraOrigem, LetraResponse, MusicaDetalhe, MusicaResumo } from '../../api/tipos'
 import BotaoFavorito from '../../components/BotaoFavorito'
 import Carregando from '../../components/Carregando'
 import DialogoAdicionarPlaylist from '../../components/DialogoAdicionarPlaylist'
@@ -20,7 +20,24 @@ type Situacao =
   | { tipo: 'carregando' }
   | { tipo: 'ausente' }
   | { tipo: 'erro'; mensagem: string }
-  | { tipo: 'ok'; musica: MusicaDetalhe; letra: string | null }
+  | { tipo: 'ok'; musica: MusicaDetalhe; letra: string | null; origemLetra: LetraOrigem | null }
+
+/** Crédito da letra quando ela veio de fora; a de quem publicou não precisa de nota. */
+function FonteLetra({ origem }: { origem: LetraOrigem | null }) {
+  if (origem === 'JAMENDO') return <p className={estilos.fonteLetra}>Letra enviada pelo artista ao Jamendo.</p>
+  if (origem === 'LRCLIB') {
+    return (
+      <p className={estilos.fonteLetra}>
+        Letra do{' '}
+        <a href="https://lrclib.net" target="_blank" rel="noopener noreferrer" className={estilos.linkLicenca}>
+          LRCLIB
+        </a>
+        , base aberta de letras.
+      </p>
+    )
+  }
+  return null
+}
 
 function iniciais(titulo: string): string {
   const letras = titulo
@@ -65,13 +82,13 @@ export default function Musica() {
     let ativo = true
     setSituacao({ tipo: 'carregando' })
     // Detalhe e letra em paralelo; a letra nunca derruba a página.
-    const letra = obterLetra(id).catch((): LetraResponse => ({ letra: null, origem: null }))
+    const letra = obterLetra(id).catch((): LetraResponse => ({ letra: null, origem: null, sincronizada: null }))
     obterMusica(id)
       .then(async (musica) => {
         const resposta = await letra
         if (!ativo) return
         const texto = musica.temLetra === false ? null : resposta.letra?.trim() ? resposta.letra : null
-        setSituacao({ tipo: 'ok', musica, letra: texto })
+        setSituacao({ tipo: 'ok', musica, letra: texto, origemLetra: texto ? resposta.origem : null })
       })
       .catch((e: unknown) => {
         if (!ativo) return
@@ -119,10 +136,10 @@ export default function Musica() {
       </main>
     )
   }
-  return <Detalhe musica={situacao.musica} letra={situacao.letra} />
+  return <Detalhe musica={situacao.musica} letra={situacao.letra} origemLetra={situacao.origemLetra} />
 }
 
-function Detalhe({ musica, letra }: { musica: MusicaDetalhe; letra: string | null }) {
+function Detalhe({ musica, letra, origemLetra }: { musica: MusicaDetalhe; letra: string | null; origemLetra: LetraOrigem | null }) {
   const { usuario } = useAuth()
   const { atual, estado, tocar, alternar } = usePlayer()
   const [capaFalhou, setCapaFalhou] = useState(false)
@@ -205,6 +222,7 @@ function Detalhe({ musica, letra }: { musica: MusicaDetalhe; letra: string | nul
           Letra
         </h2>
         {letra ? <p className={estilos.letra}>{letra}</p> : <p className={estilos.semLetra}>{SEM_LETRA}</p>}
+        <FonteLetra origem={origemLetra} />
       </section>
 
       {usuario && <DialogoAdicionarPlaylist musicaId={musica.id} aberto={dialogo} aoFechar={() => setDialogo(false)} />}

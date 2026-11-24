@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { urlCapa } from '../api/musicas'
 import type { MusicaResumo } from '../api/tipos'
 import { usePlayer } from '../player/PlayerContext'
+import Placa from '../components/Placa'
 import LetreiroLed from './LetreiroLed'
 import Paisagem from './Paisagem'
 import { marcarSentido, type Lugar } from './lugares'
@@ -36,6 +37,7 @@ export default function Janela({ lugar }: { lugar: Lugar }) {
           destino={`${atual.titulo} · ${atual.artista}`}
         />
       )}
+      {lugar !== 'janela' && lugar !== 'ponto' && <Placa className={estilos.placaTopo} chave={atual?.id} />}
       <div className={estilos.janela}>
         <Paisagem className={estilos.paisagem} />
         {sentado && atual && <Reflexo musica={atual} />}

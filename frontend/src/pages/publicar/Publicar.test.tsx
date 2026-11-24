@@ -70,7 +70,7 @@ beforeEach(() => {
     { valor: 'ROCK', rotulo: 'Rock' },
     { valor: 'OUTRO', rotulo: 'Outro' },
   ])
-  vi.mocked(obterLetra).mockResolvedValue({ letra: 'Linha um', origem: 'PUBLICADOR' })
+  vi.mocked(obterLetra).mockResolvedValue({ letra: 'Linha um', origem: 'PUBLICADOR', sincronizada: null })
   URL.createObjectURL = vi.fn(() => 'blob:previa')
   URL.revokeObjectURL = vi.fn()
 })

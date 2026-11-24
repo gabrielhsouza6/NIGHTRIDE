@@ -42,7 +42,7 @@
   max-width: 560px;
 }
 
-@media (min-width: 800px) {
+@container tela (min-width: 700px) {
   .secao {
     grid-template-columns: 220px minmax(0, 1fr);
     gap: var(--esp-xl);
@@ -271,7 +271,7 @@
   gap: var(--esp-md);
 }
 
-@media (max-width: 480px) {
+@container tela (max-width: 450px) {
   .primario,
   .secundario,
   .perigo,

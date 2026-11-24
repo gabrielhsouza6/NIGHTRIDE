@@ -198,7 +198,7 @@
   font-size: var(--tam-pequeno);
 }
 
-@media (min-width: 640px) {
+@container tela (min-width: 560px) {
   .playlist {
     flex-direction: row;
     align-items: baseline;

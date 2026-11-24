@@ -1,21 +1,41 @@
-/* A placa é a única coisa que brilha fora do "tocando agora": é uma fonte de luz do mundo (DESIGN.md). */
+/* O letreiro de destino: caixa preta com moldura, a matriz de LEDs (canvas) e um vidro por cima.
+   É fonte de luz do mundo, por isso o âmbar aqui não é estado (DESIGN.md, "Placa de LED"). */
 .placa {
+  position: relative;
   box-sizing: border-box;
   max-width: 100%;
   margin: 0;
-  padding: 10px 14px 8px;
-  overflow: hidden;
+  padding: 7px 8px;
   background: var(--cor-letreiro-fundo);
   border: 2px solid var(--cor-moldura);
   border-radius: var(--raio-sm);
-  color: var(--cor-led);
-  font-family: var(--fonte-letreiro);
-  font-size: var(--tam-placa);
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: 0.06em;
-  text-overflow: ellipsis;
-  text-shadow: 0 0 calc(8px + var(--pulso, 0) * 10px) color-mix(in srgb, var(--cor-led) calc(55% + var(--pulso, 0) * 35%), transparent);
-  text-transform: uppercase;
+  /* Fundo da caixa mais escuro embaixo: os LEDs ficam num rebaixo, atrás do vidro. */
+  box-shadow: inset 0 -8px 14px rgba(0, 0, 0, 0.7);
+}
+
+/* O vidro do letreiro: um reflexo fraco na metade de cima. */
+.placa::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: 5px;
+  background: linear-gradient(to bottom, rgba(223, 230, 242, 0.07), rgba(223, 230, 242, 0) 48%);
+  pointer-events: none;
+}
+
+/* A proporção vem da matriz (colunas × linhas de LEDs): a altura é conhecida antes do desenho, sem pulo de layout. */
+.matriz {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--colunas) / var(--linhas);
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
 }

@@ -65,6 +65,11 @@ public class Musica {
     @Column(name = "letra_origem", length = 20)
     private LetraOrigem letraOrigem;
 
+    /** Letra com tempos (formato LRC, "[mm:ss.cc] verso"), quando a fonte tem. Só o LRCLIB fornece. */
+    @Column(name = "letra_sincronizada", columnDefinition = "TEXT")
+    private String letraSincronizada;
+
+    /** A busca automática de letra (LetraService) já foi feita, com ou sem resultado. */
     @Column(name = "letra_buscada", nullable = false)
     private boolean letraBuscada;
 
@@ -79,6 +84,21 @@ public class Musica {
 
     @Column(name = "criado_em", nullable = false)
     private Instant criadoEm;
+
+    /**
+     * Etiquetas do som (gêneros, clima, instrumentos) vindas do Jamendo, em minúsculas e separadas por vírgula.
+     * Alimentam a recomendação; nulas nas publicadas e nas faixas importadas antes de existirem.
+     */
+    @Column(length = 500)
+    private String etiquetas;
+
+    /** Andamento segundo o Jamendo: verylow, low, medium, high ou veryhigh. Texto livre (sem CHECK no banco). */
+    @Column(length = 12)
+    private String andamento;
+
+    /** "vocal" ou "instrumental", segundo o Jamendo. */
+    @Column(length = 14)
+    private String voz;
 
     /** Data de lançamento informada pelo Jamendo; nula nas publicadas (a data delas é {@code criadoEm}). */
     @Column(name = "lancada_em")

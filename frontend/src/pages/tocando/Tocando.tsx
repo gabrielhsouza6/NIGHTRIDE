@@ -1,18 +1,22 @@
 import { ArrowLeft, Fullscreen, Minimize } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { obterLetra } from '../../api/musicas'
-import type { PlaylistItemResponse } from '../../api/tipos'
+import type { LetraOrigem, PlaylistItemResponse } from '../../api/tipos'
 import LinhaParadas from '../../components/LinhaParadas'
 import { useTituloPagina } from '../../components/tituloPagina'
 import { pedirTelaCheia, sairDaTelaCheia } from '../../cena/telaCheia'
 import { usePlayer } from '../../player/PlayerContext'
+import { movimentoReduzido } from '../../player/ritmo'
+import { lerLrc, versoNaPosicao, type Verso } from './lrc'
 import estilos from './Tocando.module.css'
 
 const PROXIMAS = 3
 const SEM_LETRA = 'Letra indisponível para esta música.'
 
-type EstadoLetra = { id: number; situacao: 'erro' } | { id: number; situacao: 'ok'; letra: string | null }
+type EstadoLetra =
+  | { id: number; situacao: 'erro' }
+  | { id: number; situacao: 'ok'; letra: string | null; sincronizada: string | null; origem: LetraOrigem | null }
 
 /** Letra da música atual; null enquanto a resposta dela não chega (resposta de música anterior não conta). */
 function useLetra(id: number | null): EstadoLetra | null {
@@ -21,13 +25,52 @@ function useLetra(id: number | null): EstadoLetra | null {
     if (id === null) return
     let ativo = true
     obterLetra(id)
-      .then((r) => ativo && setEstado({ id, situacao: 'ok', letra: r.letra }))
+      .then((r) => ativo && setEstado({ id, situacao: 'ok', letra: r.letra, sincronizada: r.sincronizada ?? null, origem: r.origem }))
       .catch(() => ativo && setEstado({ id, situacao: 'erro' }))
     return () => {
       ativo = false
     }
   }, [id])
   return estado && estado.id === id ? estado : null
+}
+
+/**
+ * Letra com tempos: o verso sendo cantado fica em âmbar (é o que está tocando) e a caixa rola sozinha para
+ * mantê-lo à vista, um pouco acima do meio. Só a caixa rola, nunca a página.
+ */
+function LetraCantada({ versos, posicao }: { versos: Verso[]; posicao: number }) {
+  const atual = versoNaPosicao(versos, posicao)
+  const caixa = useRef<HTMLOListElement>(null)
+
+  useEffect(() => {
+    const lista = caixa.current
+    const verso = lista?.querySelector<HTMLElement>('[aria-current="true"]')
+    if (!lista || !verso || typeof lista.scrollTo !== 'function') return
+    lista.scrollTo({
+      top: verso.offsetTop - lista.clientHeight * 0.35,
+      behavior: movimentoReduzido() ? 'auto' : 'smooth',
+    })
+  }, [atual])
+
+  return (
+    <ol ref={caixa} className={estilos.versos}>
+      {versos.map((v, i) => (
+        <li
+          key={`${v.tempo}-${i}`}
+          className={i === atual ? `${estilos.verso} ${estilos.versoAtual}` : i < atual ? `${estilos.verso} ${estilos.versoPassado}` : estilos.verso}
+          aria-current={i === atual && v.texto ? 'true' : undefined}
+        >
+          {v.texto || <span className={estilos.pausa} aria-hidden="true" />}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function FonteLetra({ origem }: { origem: LetraOrigem | null }) {
+  if (origem === 'LRCLIB') return <p className={estilos.fim}>Letra do LRCLIB, base aberta de letras.</p>
+  if (origem === 'JAMENDO') return <p className={estilos.fim}>Letra enviada pelo artista ao Jamendo.</p>
+  return null
 }
 
 function useTelaCheia(): boolean {
@@ -45,9 +88,11 @@ function useTelaCheia(): boolean {
  * Aqui fica a coluna ao lado: letra e as próximas paradas da fila. Esc ou "Voltar" levanta do banco.
  */
 export default function Tocando() {
-  const { atual, fila, irPara, alternar } = usePlayer()
+  const { atual, fila, posicao, irPara, alternar, procurandoSugestoes } = usePlayer()
   const navegar = useNavigate()
   const letra = useLetra(atual?.id ?? null)
+  const sincronizada = letra?.situacao === 'ok' ? letra.sincronizada : null
+  const versos = useMemo(() => (sincronizada ? lerLrc(sincronizada) : []), [sincronizada])
   const telaCheia = useTelaCheia()
   const podeTelaCheia = document.fullscreenEnabled === true
   useTituloPagina(atual ? atual.titulo : 'Tocando agora')
@@ -80,6 +125,17 @@ export default function Tocando() {
     .slice(fila.indice, fila.indice + 1 + PROXIMAS)
     .map((musica, i) => ({ itemId: fila.indice + i, posicao: fila.indice + i, musica }))
   const ultima = fila.indice === fila.itens.length - 1
+  const inicioSugestoes = fila.sugeridasDesde
+  // Diz de onde vêm as próximas paradas: a fila do ouvinte, as sugestões, a espera por elas ou o fim.
+  const sobreSugestoes = procurandoSugestoes
+    ? 'Procurando músicas parecidas com o que você ouviu para continuar.'
+    : ultima
+      ? 'Fim da linha: esta é a última música da fila.'
+      : inicioSugestoes === undefined
+        ? ''
+        : fila.indice >= inicioSugestoes
+          ? 'Tocando sugestões escolhidas pelo que você ouviu.'
+          : `Depois de “${fila.itens[inicioSugestoes - 1].titulo}”, a fila segue com sugestões pelo que você ouviu.`
 
   return (
     <main className={estilos.coluna}>
@@ -110,6 +166,8 @@ export default function Tocando() {
           <p className={estilos.aviso} role="alert">
             Não foi possível carregar a letra agora.
           </p>
+        ) : versos.length > 0 ? (
+          <LetraCantada key={atual.id} versos={versos} posicao={posicao} />
         ) : letra.letra ? (
           <p key={atual.id} className={estilos.letra}>
             {letra.letra}
@@ -117,6 +175,7 @@ export default function Tocando() {
         ) : (
           <p className={estilos.aviso}>{SEM_LETRA}</p>
         )}
+        {letra?.situacao === 'ok' && letra.letra && <FonteLetra origem={letra.origem} />}
       </section>
 
       <section className={estilos.cartao} aria-labelledby="titulo-paradas">
@@ -129,7 +188,9 @@ export default function Tocando() {
           editavel={false}
           aoTocar={(item) => (item.itemId === fila.indice ? alternar() : irPara(item.itemId))}
         />
-        {ultima && <p className={estilos.fim}>Fim da linha: esta é a última música da fila.</p>}
+        <p className={estilos.fim} role="status">
+          {sobreSugestoes}
+        </p>
       </section>
     </main>
   )

@@ -32,10 +32,10 @@ flowchart TD
 
 Ver [ARCHITECTURE.md §4.3](../ARCHITECTURE.md#43-visualizador) e [DESIGN.md](../DESIGN.md) ("Ritmo"). Resumo:
 
-- `AudioContext` criado no primeiro gesto de tocar e reaproveitado; `createMediaElementSource(audio)` → `AnalyserNode` (`fftSize = 1024`) → destino.
-- A cada quadro, `medirRitmo` (função pura) devolve grave, médio, a média lenta do grave e o pulso (1 na batida, decaindo).
-- O grave dá a velocidade do ônibus; a batida acende janelas, aumenta o halo dos postes, solta faróis e pulsa a interface.
-- O laço só roda com música tocando ou algo ainda se movendo; o navegador o suspende com a aba escondida.
+- `AudioContext` criado no primeiro gesto de tocar e reaproveitado; `createMediaElementSource(audio)` → `AnalyserNode` (`fftSize = 1024`, sem suavização) → destino.
+- A cada quadro: detector de ataques no grave → compasso (andamento por autocorrelação, batidas previstas quando travado) → envelope da luz (`player/batida.ts`). O disparo compensa a latência da saída de som.
+- O grave dá a velocidade do ônibus e o "respirar" do horizonte; a batida acende janelas, aumenta o halo dos postes, solta faróis e pulsa a interface.
+- O laço só roda com música tocando ou algo ainda se movendo; o navegador o suspende com a aba escondida. Música nova, salto e pausa reiniciam o rastreamento.
 
 ## Celular
 
@@ -43,6 +43,8 @@ Letreiro e janela em cima (56% da altura), coluna embaixo, rolando.
 
 ## Testes
 
-- `Tocando.test.tsx`: sem música redireciona; mostra letra e paradas com a atual marcada; tocar numa parada pula para ela e mostra "Fim da linha".
-- `ritmo.test.ts`: silêncio não pulsa; batida acima da média vira pulso 1; decaimento; grave constante não pisca; período refratário; som fraco não pulsa.
+- `Tocando.test.tsx`: sem música redireciona; mostra letra e paradas com a atual marcada; letra com tempos destaca o verso da posição e credita a fonte; tocar numa parada pula para ela e mostra "Fim da linha".
+- `lrc.test.ts`: leitura do formato LRC (vários tempos por linha, metadados, pausas) e o verso de cada posição.
+- `batida.test.ts`: o detector acha cada bumbo e ignora silêncio, grave constante e ruído baixo; o compasso trava em batidas regulares, mantém o andamento com baixo sincopado e com bumbo faltando, não trava em fluxo sem padrão e solta quando o grave para; o envelope sobe sem salto e apaga devagar.
+- `ritmo.test.ts`: escala de energia em dB e o atraso visual (adianta com saída rápida, espera com Bluetooth).
 - `lugares.test.ts`: cada rota no seu lugar e o sentido da caminhada.

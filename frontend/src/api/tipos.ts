@@ -11,7 +11,7 @@ export type Instrumento =
   | 'VIOLAO' | 'GUITARRA' | 'BAIXO' | 'TECLADO' | 'PIANO' | 'BATERIA'
   | 'VOZ' | 'UKULELE' | 'CAVAQUINHO' | 'SAXOFONE' | 'FLAUTA' | 'VIOLINO'
 
-export type LetraOrigem = 'PUBLICADOR' | 'LRCLIB'
+export type LetraOrigem = 'PUBLICADOR' | 'LRCLIB' | 'JAMENDO'
 
 export interface UsuarioResponse {
   id: number
@@ -47,6 +47,12 @@ export interface Pagina<T> {
 export type OrdemBusca = 'MAIS_TOCADAS' | 'RELEVANCIA' | 'NOME' | 'RECENTES'
 
 /** Uma lista só (publicadas e Jamendo intercaladas). Os dois "proximo" voltam no "Mostrar mais". */
+/** Sugestões para continuar a fila. `externoIndisponivel`: o Jamendo não respondeu, vieram só músicas do acervo. */
+export interface RecomendacaoResponse {
+  musicas: MusicaResumo[]
+  externoIndisponivel: boolean
+}
+
 export interface BuscaResponse {
   itens: MusicaResumo[]
   proximoLocal: number
@@ -88,6 +94,8 @@ export interface MusicaDetalhe {
 export interface LetraResponse {
   letra: string | null
   origem: LetraOrigem | null
+  /** A mesma letra com tempos (formato LRC), quando a fonte tem: destaca o verso cantado no "tocando agora". */
+  sincronizada: string | null
 }
 
 export interface PlaylistResumo {

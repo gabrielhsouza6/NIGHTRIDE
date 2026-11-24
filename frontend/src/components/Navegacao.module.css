@@ -15,9 +15,13 @@
 }
 
 .onibus {
-  position: relative;
   flex: 1;
   min-width: 0;
+}
+
+/* O corredor: referência de posição do ponto "você" (as medidas dos links são relativas a ele). */
+.corredor {
+  position: relative;
 }
 
 .lista {
@@ -153,8 +157,9 @@
     flex: none;
   }
 
+  /* Fica no recuo esquerdo da carroceria (14px), fora do corredor dos ícones. */
   .voce {
-    left: 2px;
+    left: -12px;
     margin: -6px 0 0 0;
     transform: translateY(var(--voce-y, 0px));
   }
@@ -185,27 +190,33 @@
 
 /* Desktop: planta do ônibus com a placa na frente, o corredor tracejado e o nome de cada lugar. */
 @media (min-width: 1024px) {
+  /* A frente do ônibus: o letreiro logo abaixo do para-brisa, na largura da carroceria. */
   .navegacao .placa {
     display: block;
     width: 100%;
+    margin-bottom: var(--esp-md);
   }
 
   .onibus {
-    padding: var(--esp-md) var(--esp-sm) var(--esp-md) 28px;
+    padding: 10px var(--esp-sm) var(--esp-md);
   }
 
-  /* O corredor: o ponto anda sobre esta linha. */
-  .onibus::before {
+  .corredor {
+    padding-left: 20px;
+  }
+
+  /* O corredor tracejado: o ponto anda sobre esta linha. */
+  .corredor::before {
     content: '';
     position: absolute;
-    left: 13px;
-    top: var(--esp-md);
-    bottom: var(--esp-md);
+    left: 5px;
+    top: 0;
+    bottom: 0;
     border-left: 2px dashed var(--cor-borda);
   }
 
   .voce {
-    left: 8px;
+    left: 0;
   }
 
   .item {

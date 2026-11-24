@@ -15,10 +15,13 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -39,7 +42,8 @@ public class JamendoClient {
 	private final HttpClient http;
 	private final AppProperties props;
 
-	public JamendoClient(RestClient jamendoRestClient, HttpClient jamendoHttpClient, AppProperties props) {
+	public JamendoClient(@Qualifier("jamendoRestClient") RestClient jamendoRestClient, HttpClient jamendoHttpClient,
+			AppProperties props) {
 		this.restClient = jamendoRestClient;
 		this.http = jamendoHttpClient;
 		this.props = props;
@@ -114,6 +118,40 @@ public class JamendoClient {
 	}
 
 	/**
+	 * A letra que o artista enviou ao Jamendo para a faixa, ou nulo quando não há. Cerca de metade das faixas
+	 * populares tem. Quebras de linha do Windows viram "\n".
+	 */
+	public String letra(String idExterno) {
+		RespostaJamendo resposta;
+		try {
+			resposta = restClient.get()
+					.uri(b -> b.path("/tracks/")
+							.queryParam("client_id", "{clientId}")
+							.queryParam("format", "json")
+							.queryParam("id", "{id}")
+							.queryParam("include", "lyrics")
+							.build(Map.of("clientId", props.jamendo().clientId(), "id", idExterno)))
+					.retrieve()
+					.body(RespostaJamendo.class);
+		} catch (RestClientResponseException e) {
+			log.warn("Jamendo letra falhou: HTTP {}", e.getStatusCode().value());
+			throw new ServicoExternoException(MSG_FALHA);
+		} catch (RuntimeException e) {
+			log.warn("Jamendo letra falhou: {}", descrever(e));
+			throw new ServicoExternoException(MSG_FALHA);
+		}
+		if (resposta == null || resposta.headers() == null
+				|| !"success".equalsIgnoreCase(resposta.headers().status())) {
+			log.warn("Jamendo letra respondeu com status de falha no JSON");
+			throw new ServicoExternoException(MSG_FALHA);
+		}
+		if (resposta.results() == null || resposta.results().isEmpty()) {
+			return null;
+		}
+		return LrclibClient.limpar(resposta.results().get(0).lyrics());
+	}
+
+	/**
 	 * Abre a URL absoluta sem fechar o corpo; quem chama fecha o {@code corpo}.
 	 *
 	 * Vai direto no HttpClient do JDK, não no RestClient: no JdkClientHttpRequestFactory o readTimeout é um prazo
@@ -174,7 +212,73 @@ public class JamendoClient {
 				vazioParaNulo(i.image()),
 				vazioParaNulo(i.licenseCcurl()),
 				Genero.daTagJamendo(generos, pedido),
-				data(i.releasedate()));
+				data(i.releasedate()),
+				info(i.musicinfo()));
+	}
+
+	/** Gêneros, clima (vartags) e instrumentos viram etiquetas; andamento e voz vêm como o Jamendo manda. */
+	private static InfoMusical info(MusicInfo mi) {
+		if (mi == null) {
+			return InfoMusical.VAZIA;
+		}
+		List<String> etiquetas = new ArrayList<>();
+		if (mi.tags() != null) {
+			for (List<String> grupo : Arrays.asList(mi.tags().genres(), mi.tags().vartags(), mi.tags().instruments())) {
+				if (grupo != null) {
+					etiquetas.addAll(grupo);
+				}
+			}
+		}
+		return new InfoMusical(etiquetas, vazioParaNulo(mi.speed()), vazioParaNulo(mi.vocalinstrumental()));
+	}
+
+	/**
+	 * Até {@code limite} faixas populares no mês que tenham alguma das etiquetas (gênero, clima, instrumento) ou,
+	 * sem etiquetas, a do gênero. Alimenta a recomendação quando o acervo local não tem músicas parecidas o bastante.
+	 */
+	public List<FaixaJamendo> semelhantes(List<String> etiquetas, Genero genero, int limite) {
+		boolean porEtiqueta = etiquetas != null && !etiquetas.isEmpty();
+		if (!porEtiqueta && (genero == null || genero.getTagJamendo() == null)) {
+			return List.of();
+		}
+		RespostaJamendo resposta;
+		try {
+			resposta = restClient.get()
+					.uri(b -> {
+						Map<String, Object> vars = new HashMap<>();
+						vars.put("clientId", props.jamendo().clientId());
+						b.path("/tracks/")
+								.queryParam("client_id", "{clientId}")
+								.queryParam("format", "json")
+								.queryParam("limit", Math.max(1, Math.min(limite, 50)))
+								.queryParam("include", "musicinfo")
+								.queryParam("audioformat", "mp32")
+								.queryParam("order", "popularity_month");
+						if (porEtiqueta) {
+							// fuzzytags: qualquer uma das etiquetas (o Jamendo separa por espaço/"+").
+							b.queryParam("fuzzytags", "{etiquetas}");
+							vars.put("etiquetas", String.join(" ", etiquetas));
+						} else {
+							b.queryParam("tags", "{tag}");
+							vars.put("tag", genero.getTagJamendo());
+						}
+						return b.build(vars);
+					})
+					.retrieve()
+					.body(RespostaJamendo.class);
+		} catch (RestClientResponseException e) {
+			log.warn("Jamendo semelhantes falhou: HTTP {}", e.getStatusCode().value());
+			throw new ServicoExternoException(MSG_FALHA);
+		} catch (RuntimeException e) {
+			log.warn("Jamendo semelhantes falhou: {}", descrever(e));
+			throw new ServicoExternoException(MSG_FALHA);
+		}
+		if (resposta == null || resposta.headers() == null
+				|| !"success".equalsIgnoreCase(resposta.headers().status())) {
+			throw new ServicoExternoException(MSG_FALHA);
+		}
+		List<ItemJamendo> itens = resposta.results() == null ? List.of() : resposta.results();
+		return itens.stream().map(i -> paraFaixa(i, null)).toList();
 	}
 
 	/** "2012-07-04" vira data; ausente ou em outro formato vira nulo (a faixa entra como a mais antiga). */
@@ -235,15 +339,16 @@ public class JamendoClient {
 			String image,
 			@JsonProperty("license_ccurl") String licenseCcurl,
 			String releasedate,
-			MusicInfo musicinfo) {
+			MusicInfo musicinfo,
+			String lyrics) {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
-	record MusicInfo(TagsInfo tags) {
+	record MusicInfo(TagsInfo tags, String speed, String vocalinstrumental) {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
-	record TagsInfo(List<String> genres) {
+	record TagsInfo(List<String> genres, List<String> instruments, List<String> vartags) {
 	}
 
 }

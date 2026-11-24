@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { registrarReproducao, urlAudio } from '../api/musicas'
+import { recomendarContinuacao } from '../api/recomendacoes'
 import { lerSessao } from '../api/sessao'
 import type { MusicaResumo } from '../api/tipos'
-import { anterior as anteriorNaFila, deveRegistrar, proxima as proximaNaFila, type Fila } from './fila'
-import { definirAnalisador, definirTocando, TAMANHO_FFT } from './ritmo'
+import { anterior as anteriorNaFila, continuarCom, deveRegistrar, proxima as proximaNaFila, type Fila } from './fila'
+import { definirAnalisador, definirTocando, reiniciarRitmo, TAMANHO_FFT } from './ritmo'
 
 export type EstadoPlayer = 'parado' | 'carregando' | 'tocando' | 'pausado' | 'erro'
 
@@ -23,7 +24,12 @@ type PlayerValor = {
   irPara(indice: number): void
   /** Vai para a posição absoluta, em segundos. */
   buscar(segundos: number): void
+  /** A fila está na última música e as sugestões para continuar ainda não chegaram. */
+  procurandoSugestoes: boolean
 }
+
+/** Quantas sugestões entram de cada vez quando a fila acaba. */
+const SUGESTOES = 5
 
 const MENSAGEM_ERRO = 'Não foi possível tocar esta música agora.'
 const ESPERA_PULAR_MS = 3000
@@ -46,6 +52,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [posicao, setPosicao] = useState(0)
   const [duracao, setDuracao] = useState(0)
   const [mensagemErro, setMensagemErro] = useState<string | null>(null)
+  /** Fila (ids) para a qual a sugestão já foi pedida / já respondeu. Evita pedir duas vezes e mostra a espera. */
+  const sugestaoPedida = useRef<string | null>(null)
+  const [sugestaoRespondida, setSugestaoRespondida] = useState<string | null>(null)
 
   const definirFila = useCallback((nova: Fila | null) => {
     filaRef.current = nova
@@ -74,7 +83,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         const fonte = contexto.createMediaElementSource(audio)
         const analisador = contexto.createAnalyser()
         analisador.fftSize = TAMANHO_FFT
-        analisador.smoothingTimeConstant = 0.6
+        // Sem suavização do próprio analisador: ela borra o começo do bumbo e atrasa a batida.
+        // A suavização que importa (pulso e nível) é feita em ritmo.ts.
+        analisador.smoothingTimeConstant = 0
         fonte.connect(analisador)
         analisador.connect(contexto.destination)
         contextoRef.current = contexto
@@ -110,6 +121,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setDuracao(0)
       setMensagemErro(null)
       setEstado('carregando')
+      reiniciarRitmo()
       audio.src = urlAudio(nova.itens[nova.indice].id)
       iniciarReproducao()
     },
@@ -120,7 +132,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     (indice: number) => {
       const atual = filaRef.current
       if (!atual || indice < 0 || indice >= atual.itens.length) return
-      carregar({ itens: atual.itens, indice })
+      carregar({ ...atual, indice })
     },
     [carregar],
   )
@@ -191,6 +203,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const total = Number.isFinite(audio.duration) ? audio.duration : Infinity
     const destino = Math.min(Math.max(0, segundos), total)
     audio.currentTime = destino
+    // Saltar muda a hora das batidas: a grade antiga não vale mais.
+    reiniciarRitmo()
     setPosicao(destino)
   }, [])
 
@@ -268,7 +282,29 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setEstado((atual) => (atual === 'erro' ? atual : 'pausado'))
   }
 
+  // Fila acabando: quando a última música começa a tocar, pede sugestões pelo que foi ouvido e as põe no fim,
+  // para a música não parar. Uma vez por fila (a chave é a lista de ids); exige sessão; falha só deixa a fila acabar.
+  useEffect(() => {
+    if (!fila || estado !== 'tocando' || fila.indice < fila.itens.length - 1 || lerSessao() === null) return
+    const ids = fila.itens.map((m) => m.id)
+    const chave = ids.join(',')
+    if (sugestaoPedida.current === chave) return
+    sugestaoPedida.current = chave
+    const pedidaPara = fila.itens
+    recomendarContinuacao(ids.slice(0, fila.indice + 1), ids, SUGESTOES)
+      .then((r) => {
+        const agora = filaRef.current
+        // A fila mudou enquanto esperava (outra música escolhida): a sugestão não vale mais.
+        if (agora && agora.itens === pedidaPara) definirFila(continuarCom(agora, r.musicas))
+      })
+      .catch(() => {})
+      .finally(() => setSugestaoRespondida(chave))
+  }, [fila, estado, definirFila])
+
   const atual = fila ? fila.itens[fila.indice] : null
+  const chaveFila = fila ? fila.itens.map((m) => m.id).join(',') : ''
+  const procurandoSugestoes =
+    fila !== null && fila.indice === fila.itens.length - 1 && lerSessao() !== null && sugestaoRespondida !== chaveFila
 
   const valor = useMemo<PlayerValor>(
     () => ({
@@ -284,8 +320,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       anterior,
       irPara,
       buscar,
+      procurandoSugestoes,
     }),
-    [atual, estado, posicao, duracao, fila, mensagemErro, tocar, alternar, avancar, anterior, irPara, buscar],
+    [atual, estado, posicao, duracao, fila, mensagemErro, tocar, alternar, avancar, anterior, irPara, buscar, procurandoSugestoes],
   )
 
   return (

@@ -38,7 +38,7 @@ A música vem com o material para tocá-la. Cada música pode ter um arquivo de 
 - Playlists públicas ou privadas (privada: só o dono vê).
 - Publicar música com áudio e, opcionalmente, capa, clipe de vídeo, letra e arquivos de cifra/partitura.
 - Seguir outros perfis e ver as novas publicações de quem se segue.
-- Recomendação simples: músicas dos gêneros que o usuário mais escuta.
+- Recomendação: quando a fila acaba, ela continua com músicas parecidas com as que acabaram de tocar (gênero, artista, clima e instrumentos do som, andamento) e com o que outros ouvintes das mesmas músicas também ouviram, sem repetir o que tocou nos últimos dias. No início, "Para você" pelos gêneros mais ouvidos (planejado).
 - Compartilhar: link público da música (menu de compartilhamento nativo quando houver).
 - Painel com os números das músicas publicadas pelo usuário.
 - O app inteiro acontece dentro de um ônibus à noite: cada tela é um lugar dele, e a cidade passa pela janela em todas. Buscar é levantar e olhar o mapa da linha; ouvir é sentar na janela.
