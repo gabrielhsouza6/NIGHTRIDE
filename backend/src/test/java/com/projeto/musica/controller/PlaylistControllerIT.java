@@ -12,11 +12,16 @@ import com.projeto.musica.integracao.JamendoClient;
 import com.projeto.musica.model.Genero;
 import com.projeto.musica.model.Musica;
 import com.projeto.musica.model.Origem;
+import com.projeto.musica.model.Playlist;
 import com.projeto.musica.model.Usuario;
 import com.projeto.musica.repository.MusicaRepository;
+import com.projeto.musica.model.PlaylistItem;
 import com.projeto.musica.repository.PlaylistItemRepository;
+import com.projeto.musica.repository.PlaylistRepository;
 import com.projeto.musica.repository.UsuarioRepository;
 import com.projeto.musica.service.TokenService;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,6 +43,8 @@ class PlaylistControllerIT {
     MusicaRepository musicas;
     @Autowired
     PlaylistItemRepository itensRepo;
+    @Autowired
+    PlaylistRepository playlistsRepo;
     @Autowired
     TokenService tokens;
     @MockitoBean
@@ -81,13 +88,82 @@ class PlaylistControllerIT {
     }
 
     @Test
-    void criarSemPublicaNasceePrivada() throws Exception {
+    void criarSemPublicaFicaPrivada() throws Exception {
         Usuario u = usuario();
         mvc.perform(post("/api/playlists").header("Authorization", bearer(u))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\"Minha\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.publica").value(false))
                 .andExpect(jsonPath("$.souDono").value(true));
+    }
+
+    @Test
+    void editarSemPublicaMantemVisibilidade() throws Exception {
+        Usuario u = usuario();
+        long id = criar(u, "{\"nome\":\"Aberta\",\"publica\":true}");
+        mvc.perform(put("/api/playlists/" + id).header("Authorization", bearer(u))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\"Nova\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome").value("Nova"))
+                .andExpect(jsonPath("$.publica").value(true));
+    }
+
+    @Test
+    void adicionarNaPlaylistCom500ItensDa409() throws Exception {
+        Usuario u = usuario();
+        long id = criar(u, "{\"nome\":\"Cheia\"}");
+        Playlist p = playlistsRepo.findById(id).orElseThrow();
+        Musica base = musica("Base");
+        List<PlaylistItem> itens = new ArrayList<>();
+        for (int i = 0; i < 500; i++) {
+            PlaylistItem item = new PlaylistItem();
+            item.setPlaylist(p);
+            item.setMusica(base);
+            item.setPosicao(i);
+            itens.add(item);
+        }
+        itensRepo.saveAll(itens);
+        mvc.perform(post("/api/playlists/" + id + "/musicas").header("Authorization", bearer(u))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"musicaId\":" + musica("Extra").getId() + "}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensagem").value("Uma playlist pode ter no máximo 500 músicas."));
+    }
+
+    @Test
+    void reordenarComItemDeOutraPlaylistDa400() throws Exception {
+        Usuario u = usuario();
+        long id = criar(u, "{\"nome\":\"P\"}");
+        long outra = criar(u, "{\"nome\":\"Outra\"}");
+        adicionar(u, id, musica("A"));
+        long itemAlheio = adicionar(u, outra, musica("B"));
+        mvc.perform(put("/api/playlists/" + id + "/ordem").header("Authorization", bearer(u))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"itemIds\":[" + itemAlheio + "]}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void minhasOrdenaPelaMaisRecente() throws Exception {
+        Usuario u = usuario();
+        criar(u, "{\"nome\":\"Antiga\"}");
+        criar(u, "{\"nome\":\"Recente\"}");
+        mvc.perform(get("/api/playlists/minhas").header("Authorization", bearer(u)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].nome").value("Recente"))
+                .andExpect(jsonPath("$[1].nome").value("Antiga"));
+    }
+
+    @Test
+    void adicoesSeguidasTemPosicoesDistintas() throws Exception {
+        Usuario u = usuario();
+        long id = criar(u, "{\"nome\":\"P\"}");
+        String primeira = mvc.perform(post("/api/playlists/" + id + "/musicas").header("Authorization", bearer(u))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"musicaId\":" + musica("A").getId() + "}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String segunda = mvc.perform(post("/api/playlists/" + id + "/musicas").header("Authorization", bearer(u))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"musicaId\":" + musica("B").getId() + "}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        Assertions.assertEquals(0, ((Number) JsonPath.read(primeira, "$.posicao")).intValue());
+        Assertions.assertEquals(1, ((Number) JsonPath.read(segunda, "$.posicao")).intValue());
     }
 
     @Test

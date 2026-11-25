@@ -4,6 +4,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.projeto.musica.model.Genero;
+import com.projeto.musica.model.Instrumento;
 import com.projeto.musica.model.Usuario;
 import com.projeto.musica.repository.UsuarioRepository;
 import com.projeto.musica.service.TokenService;
@@ -57,13 +59,19 @@ class MusicaControllerTest {
     @Test
     void listaGenerosEInstrumentos() throws Exception {
         String t = "Bearer " + token();
-        mvc.perform(get("/api/generos").header("Authorization", t))
+        var generos = mvc.perform(get("/api/generos").header("Authorization", t))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].valor").value("POP"))
-                .andExpect(jsonPath("$[0].rotulo").value("Pop"));
-        mvc.perform(get("/api/instrumentos").header("Authorization", t))
+                .andExpect(jsonPath("$.length()").value(Genero.values().length));
+        for (int i = 0; i < Genero.values().length; i++) {
+            generos.andExpect(jsonPath("$[" + i + "].valor").value(Genero.values()[i].name()))
+                    .andExpect(jsonPath("$[" + i + "].rotulo").value(Genero.values()[i].getRotulo()));
+        }
+        var instrumentos = mvc.perform(get("/api/instrumentos").header("Authorization", t))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].valor").value("VIOLAO"))
-                .andExpect(jsonPath("$[0].rotulo").value("Violão"));
+                .andExpect(jsonPath("$.length()").value(Instrumento.values().length));
+        for (int i = 0; i < Instrumento.values().length; i++) {
+            instrumentos.andExpect(jsonPath("$[" + i + "].valor").value(Instrumento.values()[i].name()))
+                    .andExpect(jsonPath("$[" + i + "].rotulo").value(Instrumento.values()[i].getRotulo()));
+        }
     }
 }

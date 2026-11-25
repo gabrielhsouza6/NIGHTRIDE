@@ -49,6 +49,7 @@ public class PlaylistService {
     public PlaylistDetalhe criar(Long usuarioId, PlaylistRequest req) {
         Playlist p = new Playlist();
         p.setDono(usuarios.getReferenceById(usuarioId));
+        p.setPublica(false);
         aplicar(p, req);
         playlists.save(p);
         return detalhe(p, usuarioId);
@@ -132,8 +133,9 @@ public class PlaylistService {
                 Function.identity());
     }
 
+    /** Trava a linha da playlist até o fim da transação, para que escritas concorrentes não corram. */
     private Playlist paraEscrita(Long usuarioId, Long id) {
-        Playlist p = playlists.findById(id).orElseThrow(() -> new NaoEncontradoException(NAO_ENCONTRADA));
+        Playlist p = playlists.travarPorId(id).orElseThrow(() -> new NaoEncontradoException(NAO_ENCONTRADA));
         if (!ehDono(p, usuarioId)) {
             if (!p.isPublica()) {
                 throw new NaoEncontradoException(NAO_ENCONTRADA);
@@ -150,7 +152,9 @@ public class PlaylistService {
     private void aplicar(Playlist p, PlaylistRequest req) {
         p.setNome(req.nome().trim());
         p.setDescricao(req.descricao());
-        p.setPublica(Boolean.TRUE.equals(req.publica()));
+        if (req.publica() != null) {
+            p.setPublica(req.publica());
+        }
     }
 
     private PlaylistDetalhe detalhe(Playlist p, Long usuarioId) {

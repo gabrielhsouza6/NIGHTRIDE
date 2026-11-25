@@ -16,6 +16,7 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetSocketAddress;
+import java.net.SocketTimeoutException;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -27,6 +28,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
 class JamendoClientTest {
@@ -202,6 +204,30 @@ class JamendoClientTest {
 	@Test
 	void status500ViraServicoExterno() {
 		servidor.expect(ExpectedCount.once(), method(HttpMethod.GET)).andRespond(withServerError());
+
+		assertThatThrownBy(() -> cliente.buscar("x", null, OrdemBusca.MAIS_TOCADAS, 0))
+				.isInstanceOf(ServicoExternoException.class);
+	}
+
+	@Test
+	void ultimaPaginaTemTemMaisFalse() throws IOException {
+		// busca.json traz 2 faixas; fullcount 2 com offset 0 => offset + itens == fullcount.
+		String ultima = json("busca.json").replace("\"results_fullcount\":45", "\"results_fullcount\":2");
+		servidor.expect(ExpectedCount.once(), method(HttpMethod.GET))
+				.andRespond(withSuccess(ultima, MediaType.APPLICATION_JSON));
+
+		PaginaJamendo pagina = cliente.buscar("mar", null, OrdemBusca.MAIS_TOCADAS, 0);
+
+		assertThat(pagina.faixas()).hasSize(2);
+		assertThat(pagina.temMais()).isFalse();
+		servidor.verify();
+	}
+
+	@Test
+	void timeoutViraServicoExterno() {
+		servidor.expect(ExpectedCount.once(), method(HttpMethod.GET)).andRespond(request -> {
+			throw new ResourceAccessException("timeout", new SocketTimeoutException("Read timed out"));
+		});
 
 		assertThatThrownBy(() -> cliente.buscar("x", null, OrdemBusca.MAIS_TOCADAS, 0))
 				.isInstanceOf(ServicoExternoException.class);

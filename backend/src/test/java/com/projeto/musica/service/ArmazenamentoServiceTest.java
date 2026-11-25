@@ -21,6 +21,9 @@ class ArmazenamentoServiceTest {
 	@TempDir
 	Path raiz;
 
+	@TempDir
+	Path externo;
+
 	ArmazenamentoService service;
 
 	@BeforeEach
@@ -83,6 +86,13 @@ class ArmazenamentoServiceTest {
 	}
 
 	@Test
+	void audioDeExatamente20MbEAceito() {
+		var arquivo = new MockMultipartFile("audio", "a.mp3", "audio/mpeg", new byte[20 * 1024 * 1024]);
+
+		assertThat(service.gravar(arquivo, TipoArquivo.AUDIO, "audio")).endsWith(".mp3");
+	}
+
+	@Test
 	void rejeitaAudioAcimaDe20Mb() {
 		var arquivo = new MockMultipartFile("audio", "a.mp3", "audio/mpeg", new byte[20 * 1024 * 1024 + 1]);
 
@@ -99,6 +109,33 @@ class ArmazenamentoServiceTest {
 	@Test
 	void abrirInexistenteLancaNaoEncontrado() {
 		assertThatThrownBy(() -> service.abrir("audio/nada.mp3")).isInstanceOf(NaoEncontradoException.class);
+	}
+
+	@Test
+	void abrirNuloLancaNaoEncontrado() {
+		assertThatThrownBy(() -> service.abrir(null)).isInstanceOf(NaoEncontradoException.class);
+	}
+
+	@Test
+	void abrirVazioLancaNaoEncontrado() {
+		assertThatThrownBy(() -> service.abrir("")).isInstanceOf(NaoEncontradoException.class);
+	}
+
+	@Test
+	void abrirCaminhoAbsolutoLancaIllegalArgument() {
+		String absoluto = raiz.getParent().resolve("fora.txt").toString();
+
+		assertThatThrownBy(() -> service.abrir(absoluto)).isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
+	void apagarComTravessiaNaoApagaForaDaRaiz() throws Exception {
+		Path alvo = externo.resolve("fora.txt");
+		Files.writeString(alvo, "fora");
+		String travessia = raiz.relativize(alvo).toString();
+
+		assertThatThrownBy(() -> service.apagar(travessia)).isInstanceOf(IllegalArgumentException.class);
+		assertThat(Files.exists(alvo)).isTrue();
 	}
 
 	@Test

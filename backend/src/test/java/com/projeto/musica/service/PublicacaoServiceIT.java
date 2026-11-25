@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.projeto.musica.config.AppProperties;
 import com.projeto.musica.model.Favorito;
 import com.projeto.musica.model.Genero;
+import com.projeto.musica.model.LetraOrigem;
 import com.projeto.musica.model.Musica;
 import com.projeto.musica.model.Origem;
 import com.projeto.musica.model.Playlist;
@@ -192,6 +193,22 @@ class PublicacaoServiceIT {
         assertNull(depois.getLetra());
         assertNull(depois.getLetraOrigem());
         assertFalse(depois.isLetraBuscada());
+    }
+
+    @Test
+    void editarSemMudarLetraMantemOrigem() throws Exception {
+        Usuario u = usuario("A");
+        Musica m = publicar(u, ",\"letra\":\"la la\"", false);
+        m.setLetraOrigem(LetraOrigem.LRCLIB);
+        m.setLetraSincronizada("[00:01.00] la la");
+        musicas.saveAndFlush(m);
+        mvc.perform(put(m.getId()).file(dados(json(",\"letra\":\"la la\""))).header("Authorization", auth(u)))
+                .andExpect(status().isOk());
+        Musica depois = musicas.findById(m.getId()).orElseThrow();
+        assertEquals("la la", depois.getLetra());
+        assertEquals(LetraOrigem.LRCLIB, depois.getLetraOrigem());
+        assertEquals("[00:01.00] la la", depois.getLetraSincronizada());
+        assertTrue(depois.isLetraBuscada());
     }
 
     @Test

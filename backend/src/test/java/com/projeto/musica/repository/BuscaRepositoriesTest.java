@@ -6,6 +6,7 @@ import com.projeto.musica.model.Genero;
 import com.projeto.musica.model.Musica;
 import com.projeto.musica.model.OrdemBusca;
 import com.projeto.musica.model.Origem;
+import com.projeto.musica.model.Playlist;
 import com.projeto.musica.model.Reproducao;
 import com.projeto.musica.model.Usuario;
 import java.util.List;
@@ -24,6 +25,8 @@ class BuscaRepositoriesTest {
     ReproducaoRepository reproducoes;
     @Autowired
     UsuarioRepository usuarios;
+    @Autowired
+    PlaylistRepository playlists;
 
     private Musica musica(String titulo, String artista, Genero genero, Origem origem) {
         Musica m = new Musica();
@@ -154,6 +157,21 @@ class BuscaRepositoriesTest {
         Page<Musica> p2 = reproducoes.maisTocadas(PageRequest.of(0, 2));
         assertEquals(2, p2.getTotalPages());
         assertEquals(List.of("M3", "M2"), titulos(p2));
+    }
+
+    @Test
+    void buscaDePlaylistComPorcentagemCasaLiteralmente() {
+        Usuario dono = usuario();
+        for (String nome : List.of("50% off", "500 off")) {
+            Playlist p = new Playlist();
+            p.setNome(nome);
+            p.setDono(dono);
+            p.setPublica(true);
+            playlists.save(p);
+        }
+        var r = playlists.buscarPublicas("50%", PageRequest.of(0, 20));
+        assertEquals(List.of("50% off"), r.getContent().stream().map(x -> x.nome()).toList());
+        assertEquals(1, r.getTotalElements());
     }
 
     private void tocar(Usuario u, Musica m, int vezes) {

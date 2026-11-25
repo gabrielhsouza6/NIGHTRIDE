@@ -148,4 +148,59 @@ class AuthControllerTest {
     void buscaSemTokenNaoEPublica() throws Exception {
         mvc.perform(get("/api/musicas/busca").param("q", "x")).andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void senhaAcimaDe72BytesDa400NoCampoSenha() throws Exception {
+        mvc.perform(post("/api/auth/registrar").contentType(MediaType.APPLICATION_JSON)
+                        .content(corpo("Dora", "dora", "dora@exemplo.com", "ç".repeat(40))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.senha")
+                        .value("A senha passa do limite. Use uma senha mais curta ou com menos acentos."));
+    }
+
+    @Test
+    void senhaDe72BytesExatosCadastra() throws Exception {
+        registrar("Eli", "eli", "eli@exemplo.com", "ç".repeat(36));
+    }
+
+    @Test
+    void loginComSenhaAcimaDe72BytesDa401() throws Exception {
+        registrar("Fabi", "fabi", "fabi@exemplo.com", "senha1234");
+        mvc.perform(post("/api/auth/login").header("Authorization", basic("fabi", "ç".repeat(40))))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.mensagem").value("Usuário ou senha incorretos."));
+    }
+
+    @Test
+    void usuarioInexistenteESenhaErradaRespondemIgual() throws Exception {
+        registrar("Gil", "gil", "gil@exemplo.com", "senha1234");
+        String comSenhaErrada = mvc.perform(post("/api/auth/login").header("Authorization", basic("gil", "errada1234")))
+                .andExpect(status().isUnauthorized()).andReturn().getResponse().getContentAsString();
+        String inexistente = mvc.perform(post("/api/auth/login").header("Authorization", basic("ninguem", "errada1234")))
+                .andExpect(status().isUnauthorized()).andReturn().getResponse().getContentAsString();
+        org.junit.jupiter.api.Assertions.assertEquals(comSenhaErrada, inexistente);
+    }
+
+    @Test
+    void tokenExpiradoDa401() throws Exception {
+        var chave = new SecretKeySpec("segredo-de-teste-com-mais-de-32-caracteres".getBytes(StandardCharsets.UTF_8),
+                "HmacSHA256");
+        var encoder = new NimbusJwtEncoder(new ImmutableSecret<>(chave));
+        var claims = JwtClaimsSet.builder().subject("1").issuedAt(Instant.now().minusSeconds(7200))
+                .expiresAt(Instant.now().minusSeconds(3600)).build();
+        String jwt = encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
+                .getTokenValue();
+        mvc.perform(get("/api/auth/eu").header("Authorization", "Bearer " + jwt))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void tokenAlgNoneDa401() throws Exception {
+        var b64 = Base64.getUrlEncoder().withoutPadding();
+        String cabecalho = b64.encodeToString("{\"alg\":\"none\"}".getBytes(StandardCharsets.UTF_8));
+        String payload = b64.encodeToString(("{\"sub\":\"1\",\"exp\":" + (Instant.now().getEpochSecond() + 3600) + "}")
+                .getBytes(StandardCharsets.UTF_8));
+        mvc.perform(get("/api/auth/eu").header("Authorization", "Bearer " + cabecalho + "." + payload + "."))
+                .andExpect(status().isUnauthorized());
+    }
 }

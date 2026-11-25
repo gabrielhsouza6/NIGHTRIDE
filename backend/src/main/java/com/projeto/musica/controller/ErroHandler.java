@@ -7,6 +7,7 @@ import com.projeto.musica.exception.NaoEncontradoException;
 import com.projeto.musica.exception.ProibidoException;
 import com.projeto.musica.exception.ServicoExternoException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -27,6 +28,7 @@ import java.util.Map;
 public class ErroHandler {
 
     private static final String REQUISICAO_INVALIDA = "Requisição inválida";
+    private static final String MENSAGEM_PADRAO = "Confira os dados enviados.";
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErroResponse> validacao(MethodArgumentNotValidException ex) {
@@ -38,12 +40,13 @@ public class ErroHandler {
 
     @ExceptionHandler({MissingServletRequestPartException.class, HttpMessageNotReadableException.class})
     public ResponseEntity<ErroResponse> dadosInvalidos(Exception ex) {
-        return resposta(HttpStatus.BAD_REQUEST, REQUISICAO_INVALIDA, "Confira os dados enviados.", Map.of());
+        return resposta(HttpStatus.BAD_REQUEST, REQUISICAO_INVALIDA, MENSAGEM_PADRAO, Map.of());
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErroResponse> argumentoIlegal(IllegalArgumentException ex) {
-        return resposta(HttpStatus.BAD_REQUEST, REQUISICAO_INVALIDA, ex.getMessage(), Map.of());
+        return resposta(HttpStatus.BAD_REQUEST, REQUISICAO_INVALIDA,
+                ex.getMessage() == null ? MENSAGEM_PADRAO : ex.getMessage(), Map.of());
     }
 
     @ExceptionHandler(ArquivoInvalidoException.class)
@@ -110,15 +113,16 @@ public class ErroHandler {
         } else {
             log.debug("Erro de requisição: {}", ex.toString());
         }
+        HttpHeaders cabecalhos = erro.getHeaders();
         return switch (status) {
-            case BAD_REQUEST -> resposta(status, REQUISICAO_INVALIDA, "Confira os dados enviados.", Map.of());
-            case NOT_FOUND -> resposta(status, "Não encontrado", "Recurso não encontrado.", Map.of());
+            case BAD_REQUEST -> resposta(status, REQUISICAO_INVALIDA, MENSAGEM_PADRAO, Map.of(), cabecalhos);
+            case NOT_FOUND -> resposta(status, "Não encontrado", "Recurso não encontrado.", Map.of(), cabecalhos);
             case METHOD_NOT_ALLOWED -> resposta(status, "Método não permitido",
-                    "Este método não é aceito neste endereço.", Map.of());
+                    "Este método não é aceito neste endereço.", Map.of(), cabecalhos);
             case UNSUPPORTED_MEDIA_TYPE -> resposta(status, "Tipo de conteúdo não suportado",
-                    "Envie os dados em um formato aceito.", Map.of());
+                    "Envie os dados em um formato aceito.", Map.of(), cabecalhos);
             default -> resposta(status, status.getReasonPhrase(),
-                    "Não foi possível concluir a requisição.", Map.of());
+                    "Não foi possível concluir a requisição.", Map.of(), cabecalhos);
         };
     }
 
@@ -128,7 +132,13 @@ public class ErroHandler {
 
     private static ResponseEntity<ErroResponse> resposta(HttpStatus status, String erro, String mensagem,
                                                          Map<String, String> campos) {
+        return resposta(status, erro, mensagem, campos, HttpHeaders.EMPTY);
+    }
+
+    private static ResponseEntity<ErroResponse> resposta(HttpStatus status, String erro, String mensagem,
+                                                         Map<String, String> campos, HttpHeaders cabecalhos) {
         return ResponseEntity.status(status)
+                .headers(cabecalhos)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(new ErroResponse(status.value(), erro, mensagem, campos));
     }

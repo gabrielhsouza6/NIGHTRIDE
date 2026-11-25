@@ -18,13 +18,13 @@ class AppPropertiesTest {
 					"app.jwt.expiracao-horas=24");
 
 	@Test
-	void seguredoComTamanhoMinimoSobe() {
+	void segredoComTamanhoMinimoSobe() {
 		contexto.withPropertyValues("app.jwt.secret=segredo-de-teste-com-mais-de-32-caracteres")
 				.run(ctx -> assertThat(ctx).hasNotFailed());
 	}
 
 	@Test
-	void seguredoCurtoImpedeSubir() {
+	void segredoCurtoImpedeSubir() {
 		contexto.withPropertyValues("app.jwt.secret=curta")
 				.run(ctx -> {
 					assertThat(ctx).hasFailed();

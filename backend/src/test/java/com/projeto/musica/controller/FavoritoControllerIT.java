@@ -85,6 +85,33 @@ class FavoritoControllerIT {
     }
 
     @Test
+    void desfavoritarIdInexistenteDa204() throws Exception {
+        Usuario u = usuario();
+        mvc.perform(delete("/api/favoritos/999999999").header("Authorization", bearer(u)))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void paginaDeFavoritasRespeitaLimite() throws Exception {
+        Usuario u = usuario();
+        for (int i = 0; i < 21; i++) {
+            mvc.perform(put("/api/favoritos/" + musica("F" + i).getId()).header("Authorization", bearer(u)))
+                    .andExpect(status().isNoContent());
+        }
+        mvc.perform(get("/api/favoritos").header("Authorization", bearer(u)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo.length()").value(20))
+                .andExpect(jsonPath("$.pagina").value(0))
+                .andExpect(jsonPath("$.totalPaginas").value(2))
+                .andExpect(jsonPath("$.totalItens").value(21));
+        mvc.perform(get("/api/favoritos").param("page", "1").header("Authorization", bearer(u)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo.length()").value(1))
+                .andExpect(jsonPath("$.pagina").value(1))
+                .andExpect(jsonPath("$.totalItens").value(21));
+    }
+
+    @Test
     void desfavoritarRemoveDaLista() throws Exception {
         Usuario u = usuario();
         Musica a = musica("A");

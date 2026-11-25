@@ -28,6 +28,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -49,6 +50,11 @@ class ErroHandlerTest {
         @GetMapping("/ilegal")
         void ilegal() {
             throw new IllegalArgumentException("Informe uma busca com ao menos 2 letras.");
+        }
+
+        @GetMapping("/ilegal-sem-mensagem")
+        void ilegalSemMensagem() {
+            throw new IllegalArgumentException();
         }
 
         @GetMapping("/arquivo")
@@ -249,5 +255,19 @@ class ErroHandlerTest {
                 .andExpect(jsonPath("$.erro").value("Erro interno"))
                 .andExpect(jsonPath("$.mensagem").value("Algo deu errado. Tente de novo."))
                 .andExpect(content().string(not(containsString("segredo interno"))));
+    }
+
+    @Test
+    void argumentoIlegalSemMensagemUsaTextoPadrao() throws Exception {
+        mvc.perform(get("/ilegal-sem-mensagem"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensagem").value("Confira os dados enviados."));
+    }
+
+    @Test
+    void metodoNaoPermitidoRepassaCabecalhoAllow() throws Exception {
+        mvc.perform(post("/ilegal"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().string("Allow", containsString("GET")));
     }
 }

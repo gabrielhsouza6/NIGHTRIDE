@@ -50,6 +50,9 @@ public class ArmazenamentoService {
 	}
 
 	public Resource abrir(String caminho) {
+		if (caminho == null || caminho.isBlank()) {
+			throw new NaoEncontradoException("Arquivo não encontrado.");
+		}
 		Path arquivo = resolver(caminho);
 		if (!Files.isRegularFile(arquivo)) {
 			throw new NaoEncontradoException("Arquivo não encontrado.");

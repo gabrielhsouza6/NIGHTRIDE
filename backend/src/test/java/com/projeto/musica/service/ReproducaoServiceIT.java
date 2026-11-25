@@ -11,11 +11,13 @@ import com.projeto.musica.dto.Pagina;
 import com.projeto.musica.model.Genero;
 import com.projeto.musica.model.Musica;
 import com.projeto.musica.model.Origem;
+import com.projeto.musica.model.Reproducao;
 import com.projeto.musica.model.Usuario;
 import com.projeto.musica.repository.FavoritoRepository;
 import com.projeto.musica.repository.MusicaRepository;
 import com.projeto.musica.repository.ReproducaoRepository;
 import com.projeto.musica.repository.UsuarioRepository;
+import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -91,16 +93,28 @@ class ReproducaoServiceIT {
                 .andExpect(status().isNotFound());
     }
 
+    private void tocar(Usuario u, Musica m, Instant quando) {
+        Reproducao r = new Reproducao();
+        r.setUsuario(u);
+        r.setMusica(m);
+        r.setTocadaEm(quando);
+        reproducoes.save(r);
+    }
+
+    @Test
+    void historicoSemTokenDa401() throws Exception {
+        mvc.perform(get("/api/historico")).andExpect(status().isUnauthorized());
+    }
+
     @Test
     void historicoTemUmaEntradaPorMusicaPelaMaisRecente() throws Exception {
         Usuario u = usuario();
         Musica a = musica("A");
         Musica b = musica("B");
-        servico.registrar(u.getId(), a.getId());
-        Thread.sleep(5);
-        servico.registrar(u.getId(), b.getId());
-        Thread.sleep(5);
-        servico.registrar(u.getId(), a.getId());
+        Instant base = Instant.parse("2026-01-01T00:00:00Z");
+        tocar(u, a, base);
+        tocar(u, b, base.plusSeconds(1));
+        tocar(u, a, base.plusSeconds(2));
         Pagina<MusicaResumo> h = servico.historico(u.getId(), 0);
         assertEquals(List.of(a.getId(), b.getId()), h.conteudo().stream().map(MusicaResumo::id).toList());
         assertEquals(2, h.totalItens());
