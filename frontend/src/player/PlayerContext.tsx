@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { registrarReproducao, urlAudio } from '../api/musicas'
+import { marcarEscutaCompleta, registrarReproducao, urlAudio } from '../api/musicas'
 import { recomendarContinuacao } from '../api/recomendacoes'
 import { lerSessao } from '../api/sessao'
 import type { MusicaResumo } from '../api/tipos'
 import { anterior as anteriorNaFila, continuarCom, deveRegistrar, proxima as proximaNaFila, type Fila } from './fila'
+import { avancarEscuta, escutaCompleta, escutaNova, saltarEscuta, type Escuta } from './escuta'
 import { definirAnalisador, definirTocando, reiniciarRitmo, TAMANHO_FFT } from './ritmo'
 
 export type EstadoPlayer = 'parado' | 'carregando' | 'tocando' | 'pausado' | 'erro'
@@ -44,6 +45,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement>(null)
   const filaRef = useRef<Fila | null>(null)
   const registradoRef = useRef(false)
+  /** Quanto desta música foi realmente ouvido (saltos não contam). */
+  const escutaRef = useRef<Escuta>(escutaNova())
+  /** Id da reprodução registrada nesta música (null se falhou), para marcar a escuta completa depois. */
+  const registroRef = useRef<Promise<number | null> | null>(null)
+  const completaMarcadaRef = useRef(false)
+  const estadoRef = useRef<EstadoPlayer>('parado')
   /** O src atual falhou: o elemento não toca mais nada até a música ser recarregada. */
   const falhouRef = useRef(false)
   const temporizadorRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -119,6 +126,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       cancelarPulo()
       definirFila(nova)
       registradoRef.current = false
+      escutaRef.current = escutaNova()
+      registroRef.current = null
+      completaMarcadaRef.current = false
       falhouRef.current = false
       setPosicao(0)
       setDuracao(0)
@@ -207,6 +217,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const total = Number.isFinite(audio.duration) ? audio.duration : Infinity
     const destino = Math.min(Math.max(0, segundos), total)
     audio.currentTime = destino
+    escutaRef.current = saltarEscuta(escutaRef.current)
     // Saltar muda a hora das batidas: a grade antiga não vale mais.
     reiniciarRitmo()
     setPosicao(destino)
@@ -223,6 +234,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }
       definirFila(null)
       registradoRef.current = false
+      escutaRef.current = escutaNova()
+      registroRef.current = null
       setPosicao(0)
       setDuracao(0)
       setMensagemErro(null)
@@ -235,6 +248,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => cancelarPulo, [cancelarPulo])
 
   useEffect(() => {
+    estadoRef.current = estado
     definirTocando(estado === 'tocando')
   }, [estado])
 
@@ -244,7 +258,25 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     registradoRef.current = true
     if (lerSessao() === null) return
     // Registrar é secundário: nunca interrompe a reprodução.
-    registrarReproducao(atual.itens[atual.indice].id).catch(() => {})
+    registroRef.current = registrarReproducao(atual.itens[atual.indice].id).catch(() => null)
+  }
+
+  /** Marca a escuta completa uma vez por carga, depois que o registro devolver o id da reprodução. */
+  function marcarCompletaSePreciso(posicaoAtual: number, duracaoTotal: number) {
+    if (estadoRef.current === 'tocando') {
+      escutaRef.current = avancarEscuta(escutaRef.current, posicaoAtual)
+    } else {
+      // Pausado ou carregando: o tempo que passa não é escuta e o próximo avanço parte de um ponto novo.
+      escutaRef.current = saltarEscuta(escutaRef.current)
+    }
+    if (completaMarcadaRef.current || !escutaCompleta(escutaRef.current, duracaoTotal)) return
+    if (lerSessao() === null || !filaRef.current) return
+    completaMarcadaRef.current = true
+    // Música curta: os 90% chegam antes dos 30 s / fim, então registra agora para ter o id.
+    registrarSePreciso(duracaoTotal, duracaoTotal)
+    registroRef.current
+      ?.then((id) => (id === null ? undefined : marcarEscutaCompleta(id)))
+      .catch(() => {})
   }
 
   function aoAtualizarTempo() {
@@ -252,7 +284,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (!audio || !filaRef.current) return
     const pos = numeroFinito(audio.currentTime)
     setPosicao(pos)
-    registrarSePreciso(pos, numeroFinito(audio.duration))
+    const total = numeroFinito(audio.duration)
+    registrarSePreciso(pos, total)
+    marcarCompletaSePreciso(pos, total)
   }
 
   function aoMudarDuracao() {

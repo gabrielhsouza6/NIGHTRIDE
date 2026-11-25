@@ -12,7 +12,9 @@ describe('lugarDaRota', () => {
     ['/favoritos', 'bagageiro'],
     ['/playlists', 'bagageiro'],
     ['/playlist/3', 'bagageiro'],
+    ['/buscar/playlist/7', 'mapa'],
     ['/publicar', 'fundao'],
+    ['/painel', 'fundao'],
     ['/musica/7/editar', 'fundao'],
   ])('%s fica em %s', (caminho, lugar) => {
     expect(lugarDaRota(caminho)).toBe(lugar)
@@ -41,5 +43,11 @@ describe('itemDaRota', () => {
     ['/tocando', null],
   ])('%s -> %s', (caminho, item) => {
     expect(itemDaRota(caminho)).toBe(item)
+  })
+})
+
+describe('itemDaRota', () => {
+  it('a playlist aberta pela busca marca Buscar', () => {
+    expect(itemDaRota('/buscar/playlist/7')).toBe('/buscar')
   })
 })

@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { ErroApi } from '../../api/cliente'
-import { criarPlaylist, minhasPlaylists } from '../../api/playlists'
+import { criarPlaylist, minhasPlaylists, playlistsFavoritas } from '../../api/playlists'
 import type { PlaylistResumo } from '../../api/tipos'
 import Campo from '../../components/Campo'
 import Carregando from '../../components/Carregando'
 import EstadoVazio from '../../components/EstadoVazio'
+import ItemPlaylist, { ListaPlaylists } from '../../components/ItemPlaylist'
+import { totalMusicas } from '../../components/totalMusicas'
 import { useTituloPagina } from '../../components/tituloPagina'
 import estilosPagina from '../../components/Pagina.module.css'
 import estilos from './Playlists.module.css'
@@ -20,10 +22,13 @@ function mensagemDe(e: unknown): string {
 }
 
 export default function Playlists() {
-  useTituloPagina('Suas playlists')
+  useTituloPagina('Playlists')
   const [situacao, setSituacao] = useState<Situacao>('carregando')
   const [playlists, setPlaylists] = useState<PlaylistResumo[]>([])
   const [mensagemCarga, setMensagemCarga] = useState('')
+  const [situacaoFav, setSituacaoFav] = useState<Situacao>('carregando')
+  const [favoritas, setFavoritas] = useState<PlaylistResumo[]>([])
+  const [mensagemFav, setMensagemFav] = useState('')
   const [nome, setNome] = useState('')
   const [erroNome, setErroNome] = useState('')
   const [erroCriar, setErroCriar] = useState('')
@@ -43,6 +48,26 @@ export default function Playlists() {
           e instanceof ErroApi && e.message ? e.message : 'Não foi possível carregar suas playlists. Tente de novo.',
         )
         setSituacao('erro')
+      })
+    return () => {
+      ativo = false
+    }
+  }, [])
+
+  useEffect(() => {
+    let ativo = true
+    playlistsFavoritas()
+      .then((lista) => {
+        if (!ativo) return
+        setFavoritas(lista)
+        setSituacaoFav('ok')
+      })
+      .catch((e: unknown) => {
+        if (!ativo) return
+        setMensagemFav(
+          e instanceof ErroApi && e.message ? e.message : 'Não foi possível carregar suas favoritas. Tente de novo.',
+        )
+        setSituacaoFav('erro')
       })
     return () => {
       ativo = false
@@ -78,6 +103,7 @@ export default function Playlists() {
     <main className={estilosPagina.pagina}>
       <h1 className={estilosPagina.titulo}>Playlists</h1>
 
+      <h2 className={estilos.secao}>Suas playlists</h2>
       <form className={estilos.nova} onSubmit={criar} noValidate>
         <Campo
           rotulo="Nome da playlist"
@@ -105,20 +131,48 @@ export default function Playlists() {
       )}
       {situacao === 'ok' &&
         (playlists.length === 0 ? (
-          <EstadoVazio titulo="Nenhuma playlist ainda" texto="Dê um nome acima para criar a primeira." />
+          <EstadoVazio texto="Nenhuma playlist ainda. Dê um nome acima para criar a primeira." />
         ) : (
-          <ul className={estilos.lista}>
+          <ListaPlaylists>
             {playlists.map((p) => (
-              <li key={p.id}>
-                <Link to={`/playlist/${p.id}`} className={estilos.item}>
-                  <span className={estilos.nomePlaylist}>{p.nome}</span>
-                  <span className={estilos.metaItem}>
-                    {p.publica ? 'Pública' : 'Privada'} · {p.totalMusicas} {p.totalMusicas === 1 ? 'música' : 'músicas'}
-                  </span>
-                </Link>
-              </li>
+              <ItemPlaylist
+                key={p.id}
+                para={`/playlist/${p.id}`}
+                nome={p.nome}
+                meta={`${p.publica ? 'Pública' : 'Privada'} · ${totalMusicas(p.totalMusicas)}`}
+              />
             ))}
-          </ul>
+          </ListaPlaylists>
+        ))}
+
+      <h2 className={estilos.secao}>Favoritas</h2>
+      {situacaoFav === 'carregando' && <Carregando />}
+      {situacaoFav === 'erro' && (
+        <p className={estilos.erro} role="alert">
+          {mensagemFav}
+        </p>
+      )}
+      {situacaoFav === 'ok' &&
+        (favoritas.length === 0 ? (
+          <EstadoVazio
+            texto="Você ainda não favoritou playlists."
+            acao={
+              <Link to="/buscar?aba=playlists" className={estilos.secundario}>
+                Buscar playlists
+              </Link>
+            }
+          />
+        ) : (
+          <ListaPlaylists>
+            {favoritas.map((p) => (
+              <ItemPlaylist
+                key={p.id}
+                para={`/playlist/${p.id}`}
+                nome={p.nome}
+                meta={`de @${p.donoUsername} · ${totalMusicas(p.totalMusicas)}`}
+              />
+            ))}
+          </ListaPlaylists>
         ))}
     </main>
   )

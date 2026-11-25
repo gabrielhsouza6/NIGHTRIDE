@@ -43,3 +43,15 @@ export async function removerItem(id: number, itemId: number): Promise<void> {
 export function reordenar(id: number, itemIds: number[]): Promise<PlaylistDetalhe> {
   return requisitar<PlaylistDetalhe>(`/playlists/${id}/ordem`, { metodo: 'PUT', corpo: { itemIds } })
 }
+
+export function playlistsFavoritas(): Promise<PlaylistResumo[]> {
+  return requisitar<PlaylistResumo[]>('/playlists/favoritas')
+}
+
+export async function favoritarPlaylist(id: number): Promise<void> {
+  await requisitar<void>(`/playlists/${id}/favorita`, { metodo: 'PUT' })
+}
+
+export async function desfavoritarPlaylist(id: number): Promise<void> {
+  await requisitar<void>(`/playlists/${id}/favorita`, { metodo: 'DELETE' })
+}

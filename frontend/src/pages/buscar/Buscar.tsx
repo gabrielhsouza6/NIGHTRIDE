@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ErroApi } from '../../api/cliente'
 import { buscarMusicas, listarGeneros } from '../../api/musicas'
 import { buscarPlaylistsPublicas } from '../../api/playlists'
@@ -7,6 +7,8 @@ import type { Genero, MusicaResumo, OpcaoResponse, OrdemBusca, Pagina, PlaylistR
 import Campo from '../../components/Campo'
 import { EsqueletoParadas, EsqueletoPlaylists } from '../../components/EsqueletosBusca'
 import EstadoVazio from '../../components/EstadoVazio'
+import ItemPlaylist, { ListaPlaylists } from '../../components/ItemPlaylist'
+import { totalMusicas } from '../../components/totalMusicas'
 import ParadasMusicas from '../../components/ParadasMusicas'
 import { useTituloPagina } from '../../components/tituloPagina'
 import estilosPagina from '../../components/Pagina.module.css'
@@ -22,6 +24,7 @@ const ABAS: { id: Aba; rotulo: string }[] = [
   { id: 'musicas', rotulo: 'Músicas' },
   { id: 'playlists', rotulo: 'Playlists' },
 ]
+const ORDEM_PADRAO: OrdemBusca = 'MAIS_TOCADAS'
 type Situacao = 'carregando' | 'ok' | 'erro'
 
 // "Mais tocadas" primeiro: é a ordem padrão do servidor.
@@ -31,6 +34,14 @@ const ORDENS: { id: OrdemBusca; rotulo: string }[] = [
   { id: 'NOME', rotulo: 'Nome' },
   { id: 'RECENTES', rotulo: 'Mais recentes' },
 ]
+
+function abaDe(valor: string | null): Aba {
+  return valor === 'playlists' ? 'playlists' : 'musicas'
+}
+
+function ordemDe(valor: string | null): OrdemBusca {
+  return ORDENS.some((o) => o.id === valor) ? (valor as OrdemBusca) : ORDEM_PADRAO
+}
 
 function mensagemDe(e: unknown): string {
   return e instanceof ErroApi && e.message ? e.message : MENSAGEM_ERRO
@@ -44,12 +55,52 @@ function unirPorId(atuais: MusicaResumo[], novas: MusicaResumo[]): MusicaResumo[
 export default function Buscar() {
   useTituloPagina('Buscar músicas')
 
-  const [entrada, setEntrada] = useState('')
-  const [termo, setTermo] = useState('')
-  const [genero, setGenero] = useState<Genero | null>(null)
-  const [ordem, setOrdem] = useState<OrdemBusca>('MAIS_TOCADAS')
-  const [aba, setAba] = useState<Aba>('musicas')
+  // O endereço é a fonte única do estado da busca; o campo só guarda o que está sendo digitado.
+  const [params, setParams] = useSearchParams()
+  const termo = (params.get('q') ?? '').trim()
+  const aba = abaDe(params.get('aba'))
+  const ordem = ordemDe(params.get('ordem'))
+  const generoParam = params.get('genero')
+  const [entrada, setEntrada] = useState(termo)
+  // Último q que este componente escreveu no endereço: se o q mudar para outro valor, a mudança é externa (voltar/avançar).
+  const [escrito, setEscrito] = useState(termo)
+  const [termoVisto, setTermoVisto] = useState(termo)
+  if (termo !== termoVisto) {
+    setTermoVisto(termo)
+    if (termo !== escrito) {
+      setEntrada(termo)
+      setEscrito(termo)
+    }
+  }
   const [generos, setGeneros] = useState<OpcaoResponse[]>([])
+  const [listaGeneros, setListaGeneros] = useState<'carregando' | 'ok' | 'falhou'>('carregando')
+  // Com a lista na mão, só vale um gênero que ela conhece. Se ela falhar, vale o formato do valor (o servidor recusa o que não existir).
+  // Enquanto ela não chega, o gênero do endereço espera: a busca não roda (ver aguardandoGeneros).
+  const generoValido =
+    generoParam !== null &&
+    (listaGeneros === 'ok' ? generos.some((g) => g.valor === generoParam) : listaGeneros === 'falhou' && /^[A-Z_]+$/.test(generoParam))
+  const genero = (generoValido ? generoParam : null) as Genero | null
+  const aguardandoGeneros = generoParam !== null && listaGeneros === 'carregando'
+
+  /** Troca um parâmetro; o valor padrão sai do endereço para ele ficar curto. */
+  function mudar(chave: string, valor: string | null, padrao: string | null = null, substituir = false) {
+      setParams(
+        (atuais) => {
+          const novos = new URLSearchParams(atuais)
+          if (valor === null || valor === padrao || valor === '') novos.delete(chave)
+          else novos.set(chave, valor)
+          // Digitação ainda na espera vai junto, para a entrada nova do histórico já ter o texto atual.
+          if (chave !== 'q') {
+            const texto = entrada.trim()
+            if (texto) novos.set('q', texto)
+            else novos.delete('q')
+          }
+          return novos
+        },
+        { replace: substituir },
+      )
+      setEscrito(chave === 'q' ? (valor ?? '') : entrada.trim())
+  }
 
   const campoRef = useRef<HTMLDivElement>(null)
 
@@ -61,32 +112,48 @@ export default function Buscar() {
     let ativo = true
     listarGeneros()
       .then((lista) => {
-        if (ativo) setGeneros(lista)
+        if (!ativo) return
+        setGeneros(lista)
+        setListaGeneros('ok')
       })
       .catch(() => {
         // sem os chips a busca por texto segue funcionando; o cartão mostra o valor cru
+        if (ativo) setListaGeneros('falhou')
       })
     return () => {
       ativo = false
     }
   }, [])
 
-  // Debounce: o termo só vale depois de 300 ms sem digitar.
+  // Debounce: o termo só vai para o endereço depois de 300 ms sem digitar (sem empilhar histórico).
   useEffect(() => {
-    const id = setTimeout(() => setTermo(entrada.trim()), ESPERA_MS)
+    if (entrada.trim() === termo) return
+    const id = setTimeout(() => {
+      const texto = entrada.trim()
+      setEscrito(texto)
+      setParams(
+        (atuais) => {
+          const novos = new URLSearchParams(atuais)
+          if (texto) novos.set('q', texto)
+          else novos.delete('q')
+          return novos
+        },
+        { replace: true },
+      )
+    }, ESPERA_MS)
     return () => clearTimeout(id)
-  }, [entrada])
+  }, [entrada, termo, setParams])
 
   const rotulos = useMemo(() => Object.fromEntries(generos.map((g) => [g.valor, g.rotulo])), [generos])
   const curto = termo.length === 1
   const buscando = (termo !== '' && !curto) || genero !== null
 
   // Limpa na hora (sem esperar o debounce) e devolve o foco ao campo para digitar outra coisa.
-  const limparBusca = useCallback(() => {
+  function limparBusca() {
     setEntrada('')
-    setTermo('')
+    mudar('q', null, null, true)
     campoRef.current?.querySelector('input')?.focus()
-  }, [])
+  }
 
   // Padrão ARIA de abas: setas, Home e End movem foco e seleção juntos.
   function aoTeclarAba(e: KeyboardEvent<HTMLButtonElement>) {
@@ -98,7 +165,7 @@ export default function Buscar() {
     else if (e.key === 'End') destino = ABAS.length - 1
     if (destino < 0) return
     e.preventDefault()
-    setAba(ABAS[destino].id)
+    mudar('aba', ABAS[destino].id, 'musicas')
     document.getElementById(`aba-${ABAS[destino].id}`)?.focus()
   }
 
@@ -109,6 +176,7 @@ export default function Buscar() {
       <div className={estilos.busca} ref={campoRef}>
         <Campo
           rotulo="Buscar músicas"
+          ocultarRotulo
           type="search"
           value={entrada}
           onChange={(e) => setEntrada(e.target.value)}
@@ -129,7 +197,7 @@ export default function Buscar() {
             aria-controls={`painel-${item.id}`}
             tabIndex={aba === item.id ? 0 : -1}
             className={estilos.aba}
-            onClick={() => setAba(item.id)}
+            onClick={() => mudar('aba', item.id, 'musicas')}
             onKeyDown={aoTeclarAba}
           >
             {item.rotulo}
@@ -147,7 +215,7 @@ export default function Buscar() {
                     type="button"
                     className={estilos.chip}
                     aria-pressed={genero === g.valor}
-                    onClick={() => setGenero(genero === g.valor ? null : (g.valor as Genero))}
+                    onClick={() => mudar('genero', genero === g.valor ? null : g.valor)}
                   >
                     {g.rotulo}
                   </button>
@@ -159,7 +227,7 @@ export default function Buscar() {
           {buscando && (
             <label className={estilos.ordem}>
               <span>Ordenar por</span>
-              <select value={ordem} onChange={(e) => setOrdem(e.target.value as OrdemBusca)}>
+              <select value={ordem} onChange={(e) => mudar('ordem', e.target.value, ORDEM_PADRAO)}>
                 {ORDENS.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.rotulo}
@@ -189,10 +257,11 @@ export default function Buscar() {
               termo={termo}
               genero={genero}
               ordem={ordem}
+              aguardando={aguardandoGeneros}
               rotulos={rotulos}
               rotuloGenero={genero ? rotulos[genero] : undefined}
               aoLimparBusca={limparBusca}
-              aoLimparGenero={() => setGenero(null)}
+              aoLimparGenero={() => mudar('genero', null)}
             />
           ) : (
             <PainelPlaylists termo={termo} aoLimparBusca={limparBusca} />
@@ -207,6 +276,8 @@ type PropsMusicas = {
   termo: string
   genero: Genero | null
   ordem: OrdemBusca
+  /** Há um gênero no endereço e a lista de gêneros ainda não chegou: não busca, mostra o esqueleto. */
+  aguardando: boolean
   rotulos: Record<string, string>
   rotuloGenero?: string
   aoLimparBusca: () => void
@@ -216,7 +287,7 @@ type PropsMusicas = {
 /** De onde cada fonte continua no "Mostrar mais" (devolvido pelo servidor a cada página). */
 type Cursor = { local: number; jamendo: number; temMais: boolean }
 
-function PainelMusicas({ termo, genero, ordem, rotulos, rotuloGenero, aoLimparBusca, aoLimparGenero }: PropsMusicas) {
+function PainelMusicas({ termo, genero, ordem, aguardando, rotulos, rotuloGenero, aoLimparBusca, aoLimparGenero }: PropsMusicas) {
   const [situacao, setSituacao] = useState<Situacao>('carregando')
   const [erro, setErro] = useState('')
   const [itens, setItens] = useState<MusicaResumo[]>([])
@@ -231,6 +302,7 @@ function PainelMusicas({ termo, genero, ordem, rotulos, rotuloGenero, aoLimparBu
   const filtros = useMemo(() => ({ q: termo, genero: genero ?? undefined, ordem }), [termo, genero, ordem])
 
   useEffect(() => {
+    if (aguardando) return
     const numero = ++ultima.current
     setSituacao('carregando')
     setErro('')
@@ -249,7 +321,7 @@ function PainelMusicas({ termo, genero, ordem, rotulos, rotuloGenero, aoLimparBu
         setErro(mensagemDe(e))
         setSituacao('erro')
       })
-  }, [filtros])
+  }, [filtros, aguardando])
 
   const carregarMais = useCallback(() => {
     const numero = ultima.current
@@ -271,7 +343,7 @@ function PainelMusicas({ termo, genero, ordem, rotulos, rotuloGenero, aoLimparBu
       })
   }, [filtros, cursor])
 
-  if (situacao === 'carregando') return <EsqueletoParadas rotulo="Buscando músicas…" />
+  if (aguardando || situacao === 'carregando') return <EsqueletoParadas rotulo="Buscando músicas…" />
   if (situacao === 'erro') {
     return (
       <p className={estilos.erro} role="alert">
@@ -432,18 +504,17 @@ function PainelPlaylists({ termo, aoLimparBusca }: { termo: string; aoLimparBusc
 
   return (
     <div className={estilos.secao}>
-      <ul className={estilos.playlists}>
+      <ListaPlaylists>
         {itens.map((p) => (
-          <li key={p.id}>
-            <Link to={`/playlist/${p.id}`} className={estilos.playlist}>
-              <span className={estilos.playlistNome}>{p.nome}</span>
-              <span className={estilos.playlistMeta}>
-                de @{p.donoUsername} · {p.totalMusicas} {p.totalMusicas === 1 ? 'música' : 'músicas'}
-              </span>
-            </Link>
-          </li>
+          <ItemPlaylist
+            key={p.id}
+            para={`/buscar/playlist/${p.id}`}
+            state={{ deBusca: true }}
+            nome={p.nome}
+            meta={`de @${p.donoUsername} · ${totalMusicas(p.totalMusicas)}`}
+          />
         ))}
-      </ul>
+      </ListaPlaylists>
       {pagina.pagina + 1 < pagina.totalPaginas && (
         <button type="button" className={estilos.mais} onClick={mostrarMais} disabled={carregandoMais}>
           {carregandoMais ? 'Carregando…' : 'Mostrar mais'}

@@ -119,6 +119,8 @@ export interface PlaylistDetalhe {
   publica: boolean
   dono: PublicadorResumo
   souDono: boolean
+  /** null para o dono: não favorita a própria playlist. */
+  favorita: boolean | null
   itens: PlaylistItemResponse[]
 }
 
@@ -127,4 +129,31 @@ export interface ErroResponse {
   erro: string
   mensagem: string
   campos: Record<string, string> | null
+}
+
+export interface ReproducoesDia {
+  /** Data ISO (AAAA-MM-DD). */
+  data: string
+  total: number
+}
+
+export interface PainelMusica {
+  id: number
+  titulo: string
+  noPainel: boolean
+  reproducoes: number
+  minutosOuvidos: number
+  favoritos: number
+  emPlaylists: number
+  publicadaEm: string
+}
+
+export interface PainelResponse {
+  totalReproducoes: number
+  minutosOuvidos: number
+  totalFavoritos: number
+  totalEmPlaylists: number
+  /** Os últimos 30 dias, do mais antigo ao mais recente. */
+  reproducoesPorDia: ReproducoesDia[]
+  musicas: PainelMusica[]
 }

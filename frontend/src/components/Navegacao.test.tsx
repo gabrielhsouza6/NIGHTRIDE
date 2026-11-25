@@ -16,6 +16,7 @@ function alvoDoPonto(caminho: string) {
         <Routes>
           <Route element={<Layout />}>
             <Route path="/playlist/:id" element={<h1>Playlist</h1>} />
+            <Route path="/buscar/playlist/:id" element={<h1>Playlist da busca</h1>} />
             <Route path="/musica/:id" element={<h1>Música</h1>} />
           </Route>
         </Routes>
@@ -28,6 +29,10 @@ function alvoDoPonto(caminho: string) {
 describe('ponto da navegação', () => {
   it('pontoMarcaPlaylistsNaPaginaDeUmaPlaylist', () => {
     expect(alvoDoPonto('/playlist/7')).toBe('/playlists')
+  })
+
+  it('pontoMarcaBuscarNaPlaylistAbertaPelaBusca', () => {
+    expect(alvoDoPonto('/buscar/playlist/7')).toBe('/buscar')
   })
 
   it('pontoMarcaInicioNaPaginaDaMusica', () => {

@@ -1,0 +1,115 @@
+/* Linha em --cor-texto (âmbar é "tocando", não dado). Grade e área só sugerem a escala. */
+.grafico {
+  display: flex;
+  gap: var(--esp-sm);
+  max-width: 920px;
+}
+
+.escala {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  justify-content: space-between;
+  /* Alinha o número com a primeira e a última linha da grade (6% e 94% da área de 200px). */
+  height: 200px;
+  padding: 6px 0;
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-legenda);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: right;
+}
+
+.coluna {
+  flex: 1;
+  min-width: 0;
+}
+
+.area {
+  position: relative;
+  height: 200px;
+  touch-action: pan-y;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.grade {
+  stroke: var(--cor-borda);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.preenchimento {
+  fill: color-mix(in srgb, var(--cor-texto) 8%, transparent);
+}
+
+.linha {
+  fill: none;
+  stroke: var(--cor-texto);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.datas {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--esp-sm);
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-legenda);
+  font-variant-numeric: tabular-nums;
+}
+
+.foco {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  pointer-events: none;
+}
+
+.guia {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -0.5px;
+  border-left: 1px solid var(--cor-texto-sub);
+}
+
+/* Marca com anel da cor da superfície, para não se fundir à linha. */
+.ponto {
+  position: absolute;
+  left: -6px;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  box-sizing: border-box;
+  background: var(--cor-texto);
+  border: 2px solid var(--cor-noite);
+  border-radius: var(--raio-pill);
+}
+
+.dica {
+  position: absolute;
+  top: 0;
+  left: var(--esp-sm);
+  padding: var(--esp-xs) var(--esp-sm);
+  background: var(--cor-painel);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  color: var(--cor-texto);
+  font-size: var(--tam-pequeno);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dicaEsquerda {
+  left: auto;
+  right: var(--esp-sm);
+}

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErroApi } from '../../api/cliente'
 import { buscarMusicas, listarGeneros } from '../../api/musicas'
@@ -34,10 +34,24 @@ function resposta(parcial: Partial<BuscaResponse> = {}): BuscaResponse {
 
 const VAZIA: Partial<BuscaResponse> = { itens: [], proximoLocal: 0, proximoJamendo: 0, temMais: false }
 
-async function abrir() {
+function Endereco() {
+  const l = useLocation()
+  const navegar = useNavigate()
+  return (
+    <>
+      <output data-testid="endereco">{l.pathname + l.search}</output>
+      <button type="button" onClick={() => navegar(-1)}>
+        voltar-historico
+      </button>
+    </>
+  )
+}
+
+async function abrir(endereco = '/buscar', historico?: string[]) {
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={historico ?? [endereco]} initialIndex={historico ? historico.length - 1 : undefined}>
       <Buscar />
+      <Endereco />
     </MemoryRouter>,
   )
   await act(async () => {})
@@ -221,5 +235,118 @@ describe('Buscar', () => {
     vi.mocked(buscarMusicas).mockRejectedValue(new ErroApi(400, 'Digite pelo menos 2 letras.'))
     await abrir()
     expect(screen.getByRole('alert')).toHaveTextContent('Digite pelo menos 2 letras.')
+  })
+
+  it('semRotuloVisivelMasCampoComNomeAcessivel', async () => {
+    await abrir()
+    expect(screen.getAllByText('Buscar músicas')).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1, name: 'Buscar músicas' })).toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: 'Buscar músicas' })).toBeInTheDocument()
+  })
+
+  it('abrirComQNoEnderecoBuscaOTermo', async () => {
+    await abrir('/buscar?q=rock')
+    expect(screen.getByRole('searchbox', { name: 'Buscar músicas' })).toHaveValue('rock')
+    expect(buscarMusicas).toHaveBeenCalledWith(expect.objectContaining({ q: 'rock' }))
+  })
+
+  it('digitar atualiza q no endereço depois da espera, sem empilhar histórico', async () => {
+    await abrir()
+    await digitar('mar')
+    expect(screen.getByTestId('endereco')).toHaveTextContent('/buscar?q=mar')
+  })
+
+  it('abaPlaylistsVemDoEndereco', async () => {
+    await abrir('/buscar?aba=playlists')
+    expect(screen.getByRole('tab', { name: 'Playlists' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('genero e ordem vêm do endereço', async () => {
+    await abrir('/buscar?genero=POP&ordem=NOME')
+    expect(buscarMusicas).toHaveBeenCalledWith(expect.objectContaining({ genero: 'POP', ordem: 'NOME' }))
+  })
+
+  it('trocar de aba grava aba no endereço', async () => {
+    await abrir()
+    fireEvent.click(screen.getByRole('tab', { name: 'Playlists' }))
+    expect(screen.getByTestId('endereco')).toHaveTextContent('aba=playlists')
+  })
+
+  it('valorInvalidoNoEnderecoUsaPadrao', async () => {
+    await abrir('/buscar?aba=xyz&ordem=foo&genero=nao-existe')
+    expect(screen.getByRole('tab', { name: 'Músicas' })).toHaveAttribute('aria-selected', 'true')
+    expect(buscarMusicas).toHaveBeenCalledWith(expect.objectContaining({ ordem: 'MAIS_TOCADAS', genero: undefined }))
+  })
+
+  it('resultadoDePlaylistLevaParaRotaDaBusca', async () => {
+    vi.mocked(buscarPlaylistsPublicas).mockResolvedValue({
+      conteudo: [{ id: 42, nome: 'Estrada', donoUsername: 'ana', totalMusicas: 3 }] as never,
+      pagina: 0,
+      totalPaginas: 1,
+      totalItens: 1,
+    })
+    await abrir('/buscar?aba=playlists')
+    expect(screen.getByRole('link', { name: /Estrada/ })).toHaveAttribute('href', '/buscar/playlist/42')
+  })
+
+  it('voltar no histórico traz o q antigo para o campo e ele não é desfeito pela espera', async () => {
+    await abrir('', ['/buscar?q=rock', '/buscar?q=jazz'])
+    expect(screen.getByRole('searchbox', { name: 'Buscar músicas' })).toHaveValue('jazz')
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'voltar-historico' }))
+    })
+    expect(screen.getByRole('searchbox', { name: 'Buscar músicas' })).toHaveValue('rock')
+    await act(async () => {
+      vi.advanceTimersByTime(600)
+    })
+    expect(screen.getByTestId('endereco')).toHaveTextContent('/buscar?q=rock')
+  })
+
+  it('trocar a aba com digitação pendente leva o texto atual na entrada nova', async () => {
+    await abrir()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar músicas' }), { target: { value: 'jazz' } })
+    fireEvent.click(screen.getByRole('tab', { name: 'Playlists' }))
+    const endereco = screen.getByTestId('endereco')
+    expect(endereco).toHaveTextContent('q=jazz')
+    expect(endereco).toHaveTextContent('aba=playlists')
+  })
+
+  it('genero inválido no endereço não vai para a API e não mostra erro', async () => {
+    await abrir('/buscar?genero=FOO')
+    expect(buscarMusicas).toHaveBeenCalled()
+    for (const [filtros] of vi.mocked(buscarMusicas).mock.calls) expect(filtros.genero).toBeUndefined()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('genero do endereço: sem busca nenhuma até a lista de gêneros chegar, depois uma só com o gênero', async () => {
+    let resolver: (v: { valor: string; rotulo: string }[]) => void = () => {}
+    vi.mocked(listarGeneros).mockReturnValue(new Promise((r) => (resolver = r)))
+    await abrir('/buscar?genero=POP')
+    expect(buscarMusicas).not.toHaveBeenCalled()
+    await act(async () => {
+      resolver([{ valor: 'POP', rotulo: 'Pop' }])
+    })
+    expect(buscarMusicas).toHaveBeenCalledTimes(1)
+    expect(buscarMusicas).toHaveBeenCalledWith(expect.objectContaining({ genero: 'POP' }))
+  })
+
+  it('se a lista de gêneros falha, o gênero do endereço com formato válido segue para a API', async () => {
+    vi.mocked(listarGeneros).mockRejectedValue(new Error('caiu'))
+    await abrir('/buscar?genero=POP')
+    expect(buscarMusicas).toHaveBeenCalledTimes(1)
+    expect(buscarMusicas).toHaveBeenCalledWith(expect.objectContaining({ genero: 'POP' }))
+  })
+
+  it('as playlists da busca usam o mesmo estilo do ItemPlaylist, com o nome por inteiro', async () => {
+    vi.mocked(buscarPlaylistsPublicas).mockResolvedValue({
+      conteudo: [{ id: 42, nome: 'Uma playlist com um nome bem comprido', donoUsername: 'ana', totalMusicas: 3 }] as never,
+      pagina: 0,
+      totalPaginas: 1,
+      totalItens: 1,
+    })
+    await abrir('/buscar?aba=playlists')
+    const link = screen.getByRole('link', { name: /Uma playlist com um nome bem comprido/ })
+    expect(link).toHaveTextContent('de @ana · 3 músicas')
+    expect(link.className).toMatch(/item/)
   })
 })

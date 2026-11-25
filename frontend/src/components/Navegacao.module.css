@@ -69,7 +69,8 @@
   width: 100%;
   min-height: var(--alt-barra-nav);
   box-sizing: border-box;
-  padding: var(--esp-sm) var(--esp-xs);
+  /* Seis alvos e o Sair dividem 390px: o recuo lateral é mínimo para "Playlists" caber sem reticências. */
+  padding: var(--esp-sm) 2px;
   background: none;
   border: 0;
   border-radius: var(--raio-sm);
@@ -118,7 +119,35 @@
 .sair {
   flex: 0 0 auto;
   width: auto;
-  min-width: 56px;
+  min-width: var(--alt-controle);
+}
+
+/* Celular: o Sair é só o ícone (o nome fica em aria-label e title), e os seis lugares dividem o resto da largura. */
+.sair .textos {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Telas estreitas: "Favoritas", o rótulo mais largo (~52px a 12px), precisa caber sem reticências.
+   Sair (44px) + seis lugares: 390px dá 57px por lugar, 360px dá 52px e 320px dá 46px. */
+@media (max-width: 389px) {
+  .item:not(.sair) {
+    padding-inline: 0;
+  }
+
+  .item:not(.sair) .rotulo {
+    font-size: calc(var(--tam-legenda) * 0.875);
+  }
+}
+
+@media (max-width: 339px) {
+  .item:not(.sair) .rotulo {
+    font-size: calc(var(--tam-legenda) * 0.8333);
+  }
 }
 
 /* Tablet (640 a 1023px): trilho só com ícones. */
@@ -249,6 +278,14 @@
 
   .sair {
     padding-left: 28px;
+  }
+
+  .sair .textos {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
   }
 }
 

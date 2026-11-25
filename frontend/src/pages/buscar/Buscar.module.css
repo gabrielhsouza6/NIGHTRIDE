@@ -1,3 +1,8 @@
+/*
+ * Ritmo vertical da tela, igual em qualquer largura (um token por relação):
+ * título→campo lg · campo→abas lg · abas (+ respiro sob a pílula)→filtros lg ·
+ * entre fileiras de chips md · chips→"Ordenar por" lg · filtros→resultados xl · aviso→lista lg.
+ */
 .busca {
   max-width: 720px;
   margin-top: var(--esp-lg);
@@ -14,6 +19,8 @@
   display: flex;
   gap: var(--esp-sm);
   margin-top: var(--esp-lg);
+  /* A pílula âmbar não encosta na linha divisória. */
+  padding-bottom: var(--esp-sm);
   border-bottom: 1px solid var(--cor-borda);
 }
 
@@ -47,14 +54,14 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: var(--esp-md) var(--esp-lg);
-  margin-top: var(--esp-md);
+  gap: var(--esp-lg);
+  margin-top: var(--esp-lg);
 }
 
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--esp-sm);
+  gap: var(--esp-md) var(--esp-sm);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -127,7 +134,7 @@
 .secao {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-md);
+  gap: var(--esp-lg);
   align-items: flex-start;
 }
 
@@ -160,51 +167,3 @@
   composes: primario from '../../components/Controles.module.css';
 }
 
-.playlists {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--esp-sm);
-  max-width: 720px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.playlist {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-xs);
-  min-height: var(--alt-controle);
-  padding: var(--esp-md) var(--esp-lg);
-  background: var(--cor-superficie);
-  color: var(--cor-texto);
-  border: 1px solid transparent;
-  border-radius: var(--raio-md);
-  text-decoration: none;
-  transition: border-color 0.15s ease-out;
-}
-
-.playlist:hover {
-  border-color: var(--cor-texto-sub);
-}
-
-.playlistNome {
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.playlistMeta {
-  color: var(--cor-texto-sub);
-  font-size: var(--tam-pequeno);
-}
-
-@container tela (min-width: 560px) {
-  .playlist {
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--esp-md);
-  }
-}

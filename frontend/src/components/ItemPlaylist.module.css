@@ -1,0 +1,44 @@
+/* A aparência de uma playlist em lista: busca, "Suas playlists" e "Favoritas" usam esta e mais nenhuma. */
+.lista {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--esp-sm);
+  max-width: 720px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-xs);
+  box-sizing: border-box;
+  min-height: var(--alt-controle);
+  padding: var(--esp-md) var(--esp-lg);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  border: 1px solid transparent;
+  border-radius: var(--raio-md);
+  text-decoration: none;
+  transition: border-color 0.15s ease-out, background-color 0.15s ease-out;
+}
+
+.item:hover {
+  border-color: var(--cor-texto-sub);
+}
+
+.item:active {
+  background: var(--cor-borda);
+}
+
+/* O nome inteiro aparece: nome longo quebra linha em vez de virar reticências. */
+.nome {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+}

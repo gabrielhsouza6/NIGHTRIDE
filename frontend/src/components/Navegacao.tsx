@@ -1,4 +1,4 @@
-import { Heart, House, ListMusic, LogIn, LogOut, Search, Upload, type LucideIcon } from 'lucide-react'
+import { ChartColumn, Heart, House, ListMusic, LogIn, LogOut, Search, Upload, type LucideIcon } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
@@ -15,6 +15,7 @@ const ITENS: { para: string; rotulo: string; onde: string; lugar: Lugar; Icone: 
   { para: '/favoritos', rotulo: 'Favoritas', onde: 'Mochila', lugar: 'bagageiro', Icone: Heart },
   { para: '/playlists', rotulo: 'Playlists', onde: 'Bagageiro', lugar: 'bagageiro', Icone: ListMusic },
   { para: '/publicar', rotulo: 'Publicar', onde: 'Fundão', lugar: 'fundao', Icone: Upload },
+  { para: '/painel', rotulo: 'Painel', onde: 'Última fila', lugar: 'fundao', Icone: ChartColumn },
 ]
 
 function classeDoItem({ isActive }: { isActive: boolean }) {
@@ -116,7 +117,7 @@ export default function Navegacao({ lugar }: { lugar: Lugar }) {
         </div>
       </div>
       {usuario && (
-        <button type="button" className={`${estilos.item} ${estilos.sair}`} onClick={aoSair}>
+        <button type="button" className={`${estilos.item} ${estilos.sair}`} onClick={aoSair} aria-label="Sair" title="Sair">
           <LogOut aria-hidden="true" size={22} />
           <span className={estilos.textos}>
             <span className={estilos.rotulo}>Sair</span>

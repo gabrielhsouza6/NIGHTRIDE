@@ -11,7 +11,7 @@ vi.mock('../../api/musicas', () => ({
   obterLetra: (id: number) => obterLetra(id),
   urlAudio: (id: number) => `/api/musicas/${id}/audio`,
   urlCapa: () => null,
-  registrarReproducao: () => Promise.resolve(),
+  registrarReproducao: () => Promise.resolve(1),
 }))
 vi.mock('../../api/sessao', () => ({ lerSessao: () => null }))
 let usuario: { id: number; username: string } | null = null

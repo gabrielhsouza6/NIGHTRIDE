@@ -9,6 +9,7 @@ import Cadastrar from './pages/cadastrar/Cadastrar'
 import Entrar from './pages/entrar/Entrar'
 import Favoritos from './pages/favoritos/Favoritos'
 import Inicio from './pages/inicio/Inicio'
+import Painel from './pages/painel/Painel'
 import Musica from './pages/musica/Musica'
 import Playlist from './pages/playlist/Playlist'
 import Playlists from './pages/playlists/Playlists'
@@ -39,7 +40,9 @@ function App() {
                 <Route path="/favoritos" element={<Favoritos />} />
                 <Route path="/playlists" element={<Playlists />} />
                 <Route path="/playlist/:id" element={<Playlist />} />
+                <Route path="/buscar/playlist/:id" element={<Playlist />} />
                 <Route path="/publicar" element={<Publicar />} />
+                <Route path="/painel" element={<Painel />} />
                 {/* A edição reaproveita o formulário de publicação (fase 5). */}
                 <Route path="/musica/:id/editar" element={<Publicar />} />
               </Route>

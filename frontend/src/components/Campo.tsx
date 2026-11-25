@@ -3,11 +3,13 @@ import estilos from './Campo.module.css'
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> & {
   rotulo: string
+  /** Sem rótulo visível (o título da tela já diz o que é); o nome acessível continua sendo `rotulo`. */
+  ocultarRotulo?: boolean
   erro?: string
   dica?: string
 }
 
-export default function Campo({ rotulo, erro, dica, className, ...entrada }: Props) {
+export default function Campo({ rotulo, ocultarRotulo, erro, dica, className, ...entrada }: Props) {
   const id = useId()
   const idErro = `${id}-erro`
   const idDica = `${id}-dica`
@@ -15,12 +17,15 @@ export default function Campo({ rotulo, erro, dica, className, ...entrada }: Pro
 
   return (
     <div className={estilos.campo}>
-      <label htmlFor={id} className={estilos.rotulo}>
-        {rotulo}
-      </label>
+      {!ocultarRotulo && (
+        <label htmlFor={id} className={estilos.rotulo}>
+          {rotulo}
+        </label>
+      )}
       <input
         {...entrada}
         id={id}
+        aria-label={ocultarRotulo ? rotulo : undefined}
         className={`${estilos.entrada} ${erro ? estilos.comErro : ''} ${className ?? ''}`}
         aria-invalid={erro ? true : undefined}
         aria-describedby={descricao}

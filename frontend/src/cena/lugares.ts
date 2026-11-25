@@ -12,14 +12,15 @@ const POSICAO: Record<Lugar, number> = { ponto: -1, mapa: 0, banco: 1, janela: 1
 export function lugarDaRota(caminho: string): Lugar {
   if (caminho === '/entrar' || caminho === '/cadastrar') return 'ponto'
   if (caminho === '/tocando') return 'janela'
-  if (caminho === '/buscar') return 'mapa'
+  if (caminho === '/buscar' || caminho.startsWith('/buscar/')) return 'mapa'
   if (caminho === '/favoritos' || caminho === '/playlists' || caminho.startsWith('/playlist/')) return 'bagageiro'
-  if (caminho === '/publicar' || caminho.endsWith('/editar')) return 'fundao'
+  if (caminho === '/publicar' || caminho === '/painel' || caminho.endsWith('/editar')) return 'fundao'
   return 'banco'
 }
 
 /** O item do corredor que representa a rota: a página de uma playlist marca "Playlists". Null quando a rota não tem item próprio. */
 export function itemDaRota(caminho: string): string | null {
+  if (caminho.startsWith('/buscar/playlist/')) return '/buscar'
   if (caminho === '/playlists' || caminho.startsWith('/playlist/')) return '/playlists'
   return null
 }

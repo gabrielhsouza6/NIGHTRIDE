@@ -3,12 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MusicaResumo, RecomendacaoResponse } from '../api/tipos'
 import { PlayerProvider, usePlayer } from './PlayerContext'
 
-const registrarReproducao = vi.fn<(id: number) => Promise<void>>()
+const registrarReproducao = vi.fn<(id: number) => Promise<number>>()
+const marcarEscutaCompleta = vi.fn<(id: number) => Promise<void>>()
 let comSessao = true
 
 vi.mock('../api/musicas', async (original) => ({
   ...(await original<typeof import('../api/musicas')>()),
   registrarReproducao: (id: number) => registrarReproducao(id),
+  marcarEscutaCompleta: (id: number) => marcarEscutaCompleta(id),
 }))
 vi.mock('../api/sessao', () => ({
   lerSessao: () => (comSessao ? { token: 't' } : null),
@@ -59,7 +61,8 @@ describe('PlayerProvider', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     comSessao = true
-    registrarReproducao.mockReset().mockResolvedValue(undefined)
+    registrarReproducao.mockReset().mockResolvedValue(77)
+    marcarEscutaCompleta.mockReset().mockResolvedValue(undefined)
     recomendarContinuacao.mockReset().mockResolvedValue({ musicas: [], externoIndisponivel: false })
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve())
     vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
@@ -231,6 +234,99 @@ describe('PlayerProvider', () => {
     act(() => player.tocar(A, [B]))
     expect(player.fila?.itens.map((m) => m.id)).toEqual([1, 2])
     expect(player.fila?.indice).toBe(0)
+  })
+
+  describe('escuta completa', () => {
+    /** Toca de `de` a `ate` em passos de 0,25 s, como o timeupdate do navegador. */
+    async function ouvir(audio: HTMLAudioElement, de: number, ate: number, duracao: number) {
+      for (let t = de; t <= ate + 1e-9; t += 0.25) {
+        definirTempo(audio, t, duracao)
+        fireEvent.timeUpdate(audio)
+      }
+      await act(async () => {})
+    }
+
+    it('ouvir90PorCentoMarcaACompletaUmaVez', async () => {
+      const audio = montar()
+      act(() => player.tocar(A, [A, B]))
+      fireEvent.playing(audio)
+      await ouvir(audio, 0, 179.75, 200)
+      expect(marcarEscutaCompleta).not.toHaveBeenCalled()
+      await ouvir(audio, 180, 190, 200)
+      expect(marcarEscutaCompleta).toHaveBeenCalledTimes(1)
+      expect(marcarEscutaCompleta).toHaveBeenCalledWith(77)
+      await ouvir(audio, 190.25, 199, 200)
+      expect(marcarEscutaCompleta).toHaveBeenCalledTimes(1)
+    })
+
+    it('arrastarAteOFimNaoMarcaCompleta', async () => {
+      const audio = montar()
+      act(() => player.tocar(A, [A, B]))
+      fireEvent.playing(audio)
+      await ouvir(audio, 0, 5, 200)
+      act(() => player.buscar(190))
+      definirTempo(audio, 190, 200)
+      await ouvir(audio, 190.25, 199.75, 200)
+      fireEvent.ended(audio)
+      await act(async () => {})
+      expect(marcarEscutaCompleta).not.toHaveBeenCalled()
+    })
+
+    it('pausado não conta como ouvido', async () => {
+      const audio = montar()
+      act(() => player.tocar(A, [A, B]))
+      await ouvir(audio, 0, 190, 200)
+      expect(marcarEscutaCompleta).not.toHaveBeenCalled()
+    })
+
+    it('musicaCurtaRegistraAntesDeMarcar', async () => {
+      const audio = montar()
+      act(() => player.tocar(A, [A, B]))
+      fireEvent.playing(audio)
+      await ouvir(audio, 0, 17.75, 20)
+      expect(registrarReproducao).not.toHaveBeenCalled()
+      await ouvir(audio, 18, 18.25, 20)
+      expect(registrarReproducao).toHaveBeenCalledTimes(1)
+      expect(marcarEscutaCompleta).toHaveBeenCalledTimes(1)
+      expect(marcarEscutaCompleta).toHaveBeenCalledWith(77)
+      await ouvir(audio, 18.5, 20, 20)
+      fireEvent.ended(audio)
+      expect(registrarReproducao).toHaveBeenCalledTimes(1)
+    })
+
+    it('carregarDeNovoComecaContagemNova', async () => {
+      registrarReproducao.mockResolvedValueOnce(77).mockResolvedValueOnce(88)
+      const audio = montar()
+      act(() => player.tocar(A))
+      fireEvent.playing(audio)
+      await ouvir(audio, 0, 185, 200)
+      expect(marcarEscutaCompleta).toHaveBeenLastCalledWith(77)
+      act(() => player.tocar(A))
+      fireEvent.playing(audio)
+      await ouvir(audio, 0, 185, 200)
+      expect(marcarEscutaCompleta).toHaveBeenCalledTimes(2)
+      expect(marcarEscutaCompleta).toHaveBeenLastCalledWith(88)
+    })
+
+    it('sem sessão não registra nem marca', async () => {
+      comSessao = false
+      const audio = montar()
+      act(() => player.tocar(A))
+      fireEvent.playing(audio)
+      await ouvir(audio, 0, 190, 200)
+      expect(registrarReproducao).not.toHaveBeenCalled()
+      expect(marcarEscutaCompleta).not.toHaveBeenCalled()
+    })
+
+    it('falha no registro ou na marcação é silenciosa', async () => {
+      registrarReproducao.mockRejectedValue(new Error('rede'))
+      const audio = montar()
+      act(() => player.tocar(A))
+      fireEvent.playing(audio)
+      await ouvir(audio, 0, 190, 200)
+      expect(marcarEscutaCompleta).not.toHaveBeenCalled()
+      expect(player.estado).toBe('tocando')
+    })
   })
 
   describe('fila acabando', () => {

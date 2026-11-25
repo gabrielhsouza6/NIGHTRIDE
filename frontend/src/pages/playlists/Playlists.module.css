@@ -4,7 +4,7 @@
   align-items: flex-start;
   gap: var(--esp-md);
   width: min(100%, 440px);
-  margin: var(--esp-lg) 0 var(--esp-xl);
+  margin: var(--esp-md) 0 var(--esp-lg);
 }
 
 .nova > :first-child {
@@ -15,50 +15,20 @@
   composes: primario from '../../components/Controles.module.css';
 }
 
-.lista {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-sm);
-  max-width: 640px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  box-sizing: border-box;
-  min-height: 56px;
-  padding: 12px var(--esp-md);
-  background: var(--cor-superficie);
-  color: var(--cor-texto);
-  border: 1px solid var(--cor-borda);
-  border-radius: var(--raio-sm);
-  text-decoration: none;
-  transition: border-color 0.15s ease-out;
-}
-
-.item:hover {
-  border-color: var(--cor-texto-sub);
-}
-
-.item:active {
-  background: var(--cor-borda);
-}
-
-.nomePlaylist {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.metaItem {
-  color: var(--cor-texto-sub);
-  font-size: var(--tam-pequeno);
-}
-
 .erro {
   composes: alerta from '../../components/Controles.module.css';
   margin-bottom: var(--esp-md);
+}
+
+.secundario {
+  composes: secundario from '../../components/Controles.module.css';
+}
+
+.secao {
+  composes: tituloSecao from '../../components/Pagina.module.css';
+  margin: var(--esp-xl) 0 var(--esp-md);
+}
+
+.secao:first-of-type {
+  margin-top: 0;
 }

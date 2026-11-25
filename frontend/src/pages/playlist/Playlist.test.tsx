@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation, type InitialEntry } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErroApi } from '../../api/cliente'
-import { apagarPlaylist, editarPlaylist, obterPlaylist, removerItem, reordenar } from '../../api/playlists'
+import { apagarPlaylist, editarPlaylist, favoritarPlaylist, obterPlaylist, removerItem, reordenar } from '../../api/playlists'
 import type { PlaylistDetalhe, PlaylistItemResponse } from '../../api/tipos'
 import Playlist from './Playlist'
 
@@ -12,6 +12,8 @@ vi.mock('../../api/playlists', () => ({
   apagarPlaylist: vi.fn(),
   removerItem: vi.fn(),
   reordenar: vi.fn(),
+  favoritarPlaylist: vi.fn(),
+  desfavoritarPlaylist: vi.fn(),
 }))
 
 const tocar = vi.fn()
@@ -44,6 +46,7 @@ function playlist(parcial: Partial<PlaylistDetalhe> = {}): PlaylistDetalhe {
     publica: false,
     dono: { username: 'ana', nomeExibicao: 'Ana Lima' },
     souDono: true,
+    favorita: null,
     itens: [item(1, 10, 'Sal da Tarde'), item(2, 11, 'Ladeira'), item(3, 12, 'Fim de Feira')],
     ...parcial,
   }
@@ -54,11 +57,19 @@ function comOrdem(ids: number[]): PlaylistDetalhe {
   return playlist({ itens: ids.map((id) => base.find((i) => i.itemId === id)!) })
 }
 
-function abrir() {
+function Endereco() {
+  const l = useLocation()
+  return <output data-testid="endereco">{l.pathname + l.search}</output>
+}
+
+function abrir(entradas: InitialEntry[] = ['/playlist/5'], indice?: number) {
   render(
-    <MemoryRouter initialEntries={['/playlist/5']}>
+    <MemoryRouter initialEntries={entradas} initialIndex={indice}>
+      <Endereco />
       <Routes>
         <Route path="/playlist/:id" element={<Playlist />} />
+        <Route path="/buscar/playlist/:id" element={<Playlist />} />
+        <Route path="/buscar" element={<p>Tela de busca</p>} />
         <Route path="/playlists" element={<p>Lista de playlists</p>} />
       </Routes>
     </MemoryRouter>,
@@ -77,6 +88,24 @@ describe('Playlist', () => {
     vi.mocked(apagarPlaylist).mockReset().mockResolvedValue(undefined)
     vi.mocked(removerItem).mockReset().mockResolvedValue(undefined)
     vi.mocked(reordenar).mockReset()
+  })
+
+  it('mostra o coração quando favorita é false ou true e não mostra quando é null', async () => {
+    vi.mocked(obterPlaylist).mockResolvedValue(playlist({ souDono: false, favorita: false }))
+    abrir()
+    expect(await screen.findByRole('button', { name: 'Favoritar playlist' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('coração aparece pressionado quando a playlist já é favorita', async () => {
+    vi.mocked(obterPlaylist).mockResolvedValue(playlist({ souDono: false, favorita: true }))
+    abrir()
+    expect(await screen.findByRole('button', { name: 'Favoritar playlist' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('não mostra o coração para o dono (favorita null)', async () => {
+    abrir()
+    await screen.findByRole('heading', { name: 'Estrada' })
+    expect(screen.queryByRole('button', { name: 'Favoritar playlist' })).not.toBeInTheDocument()
   })
 
   it('dono reordena: chama reordenar com os itemId na nova ordem e mantém o foco no botão', async () => {
@@ -204,5 +233,51 @@ describe('Playlist', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Apagar playlist' }))
     expect(apagarPlaylist).not.toHaveBeenCalled()
     confirmar.mockRestore()
+  })
+
+  it('em /playlist/:id não mostra Voltar à busca', async () => {
+    abrir()
+    await screen.findByRole('heading', { name: 'Estrada' })
+    expect(screen.queryByRole('button', { name: 'Voltar à busca' })).not.toBeInTheDocument()
+  })
+
+  it('em /buscar/playlist/:id sem state, Voltar à busca leva a /buscar', async () => {
+    abrir(['/buscar/playlist/5'])
+    await screen.findByRole('heading', { name: 'Estrada' })
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar à busca' }))
+    expect(await screen.findByText('Tela de busca')).toBeInTheDocument()
+    expect(screen.getByTestId('endereco')).toHaveTextContent(/^\/buscar$/)
+  })
+
+  it('com state.deBusca, Voltar à busca volta uma entrada do histórico', async () => {
+    abrir(['/buscar?q=x', { pathname: '/buscar/playlist/5', state: { deBusca: true } }], 1)
+    await screen.findByRole('heading', { name: 'Estrada' })
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar à busca' }))
+    expect(await screen.findByText('Tela de busca')).toBeInTheDocument()
+    expect(screen.getByTestId('endereco')).toHaveTextContent('/buscar?q=x')
+  })
+
+  it('em /buscar/playlist/:id o Voltar à busca já aparece enquanto carrega', () => {
+    vi.mocked(obterPlaylist).mockReturnValue(new Promise(() => {}))
+    abrir(['/buscar/playlist/5'])
+    expect(screen.getByRole('button', { name: 'Voltar à busca' })).toBeInTheDocument()
+  })
+
+  it('em /buscar/playlist/:id o Voltar à busca aparece também no erro de carga', async () => {
+    vi.mocked(obterPlaylist).mockRejectedValue(new Error('caiu'))
+    abrir(['/buscar/playlist/5'])
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível abrir esta playlist')
+    expect(screen.getByRole('button', { name: 'Voltar à busca' })).toBeInTheDocument()
+  })
+
+  it('erro ao favoritar aparece em um alerta no fluxo da página, fora do botão', async () => {
+    vi.mocked(obterPlaylist).mockResolvedValue(playlist({ souDono: false, favorita: false }))
+    vi.mocked(favoritarPlaylist).mockRejectedValue(new Error('falhou'))
+    abrir()
+    const coracao = await screen.findByRole('button', { name: 'Favoritar playlist' })
+    fireEvent.click(coracao)
+    const alerta = await screen.findByRole('alert')
+    expect(alerta).toHaveTextContent('Não foi possível salvar. Tente de novo.')
+    expect(coracao.parentElement).not.toContainElement(alerta)
   })
 })

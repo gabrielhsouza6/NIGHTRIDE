@@ -20,9 +20,15 @@ export function urlCapa(musica: { capaUrl: string | null }): string | null {
   return musica.capaUrl
 }
 
-/** Registra uma reprodução (exige sessão). O backend responde 201 sem corpo. */
-export async function registrarReproducao(id: number): Promise<void> {
-  await requisitar<void>(`/musicas/${id}/reproducoes`, { metodo: 'POST' })
+/** Registra uma reprodução (exige sessão). O backend responde 201 com o id da reprodução. */
+export async function registrarReproducao(id: number): Promise<number> {
+  const r = await requisitar<{ id: number }>(`/musicas/${id}/reproducoes`, { metodo: 'POST' })
+  return r.id
+}
+
+/** Marca a reprodução como escuta completa (90% realmente ouvidos). O backend responde 204. */
+export async function marcarEscutaCompleta(reproducaoId: number): Promise<void> {
+  await requisitar<void>(`/reproducoes/${reproducaoId}/completa`, { metodo: 'PUT' })
 }
 
 export type ParametrosBusca = {

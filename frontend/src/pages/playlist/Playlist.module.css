@@ -5,14 +5,9 @@
   margin-bottom: var(--esp-xl);
 }
 
+/* O estilo do título vem de Pagina.module.css; aqui só o nome longo sem emenda quebra em qualquer ponto. */
 .titulo {
-  margin: 0;
-  font-size: var(--tam-titulo-2);
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
-  text-wrap: balance;
 }
 
 .formNome {
@@ -56,6 +51,12 @@
   margin-top: var(--esp-lg);
 }
 
+/* O aviso do coração fica no fluxo, logo abaixo da fileira de ações. */
+.erroAcao {
+  composes: alerta from '../../components/Controles.module.css';
+  margin: var(--esp-sm) 0 0;
+}
+
 .primario {
   composes: primario from '../../components/Controles.module.css';
 }
@@ -80,4 +81,28 @@
   font-size: var(--tam-pequeno);
   font-weight: 600;
   outline-offset: 3px;
+}
+
+/* Botão de texto no topo: volta para os resultados da busca. Fica antes do título e longe dele. */
+.voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-sm);
+  min-height: var(--alt-controle);
+  margin: 0 0 var(--esp-md) calc(var(--esp-sm) * -1);
+  padding: 0 var(--esp-sm);
+  background: none;
+  color: var(--cor-texto-sub);
+  border: 0;
+  border-radius: var(--raio-sm);
+  font: inherit;
+  font-size: var(--tam-pequeno);
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease-out, background-color 0.15s ease-out;
+}
+
+.voltar:hover {
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
 }

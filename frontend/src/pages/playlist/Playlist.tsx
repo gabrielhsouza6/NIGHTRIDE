@@ -1,9 +1,10 @@
-import { Pencil, Play, Trash2 } from 'lucide-react'
+import { ArrowLeft, Pencil, Play, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { ErroApi } from '../../api/cliente'
 import { apagarPlaylist, editarPlaylist, obterPlaylist, removerItem, reordenar } from '../../api/playlists'
 import type { PlaylistDetalhe, PlaylistItemResponse } from '../../api/tipos'
+import BotaoFavoritoPlaylist from '../../components/BotaoFavoritoPlaylist'
 import Campo from '../../components/Campo'
 import Carregando from '../../components/Carregando'
 import EstadoVazio from '../../components/EstadoVazio'
@@ -62,6 +63,7 @@ export default function Playlist() {
   if (situacao.tipo === 'carregando') {
     return (
       <main className={estilosPagina.pagina}>
+        <VoltarABusca />
         <Carregando />
       </main>
     )
@@ -69,6 +71,7 @@ export default function Playlist() {
   if (situacao.tipo === 'ausente') {
     return (
       <main className={estilosPagina.pagina}>
+        <VoltarABusca />
         <EstadoVazio
           titulo="Esta playlist não está disponível."
           texto="Ela pode ter sido apagada ou ser privada."
@@ -84,6 +87,7 @@ export default function Playlist() {
   if (situacao.tipo === 'erro') {
     return (
       <main className={estilosPagina.pagina}>
+        <VoltarABusca />
         <p className={estilos.erro} role="alert">
           {situacao.mensagem}
         </p>
@@ -91,6 +95,20 @@ export default function Playlist() {
     )
   }
   return <Detalhe inicial={situacao.playlist} />
+}
+
+/** Só na playlist aberta pela busca: leva de volta aos resultados, no mesmo estado em que ficaram. */
+function VoltarABusca() {
+  const navegar = useNavigate()
+  const { pathname, state } = useLocation()
+  if (!pathname.startsWith('/buscar/')) return null
+  const deBusca = (state as { deBusca?: boolean } | null)?.deBusca === true
+  return (
+    <button type="button" className={estilos.voltar} onClick={() => (deBusca ? navegar(-1) : navegar('/buscar'))}>
+      <ArrowLeft size={18} aria-hidden="true" />
+      Voltar à busca
+    </button>
+  )
 }
 
 function Detalhe({ inicial }: { inicial: PlaylistDetalhe }) {
@@ -104,6 +122,7 @@ function Detalhe({ inicial }: { inicial: PlaylistDetalhe }) {
   const [erro, setErro] = useState('')
   const [erroOrdem, setErroOrdem] = useState('')
   const [aviso, setAviso] = useState('')
+  const [erroFavorita, setErroFavorita] = useState('')
   const [ordenando, setOrdenando] = useState(false)
   const itensRef = useRef(inicial.itens)
   const confirmada = useRef(inicial.itens)
@@ -244,6 +263,7 @@ function Detalhe({ inicial }: { inicial: PlaylistDetalhe }) {
 
   return (
     <main className={estilosPagina.pagina}>
+      <VoltarABusca />
       <header className={estilos.topo}>
         {editando ? (
           <form className={estilos.formNome} onSubmit={aoRenomear} noValidate>
@@ -275,7 +295,7 @@ function Detalhe({ inicial }: { inicial: PlaylistDetalhe }) {
             </div>
           </form>
         ) : (
-          <h1 className={estilos.titulo}>{dados.nome}</h1>
+          <h1 className={`${estilosPagina.titulo} ${estilos.titulo}`}>{dados.nome}</h1>
         )}
         <p className={estilos.meta}>
           <span>
@@ -295,6 +315,7 @@ function Detalhe({ inicial }: { inicial: PlaylistDetalhe }) {
               Tocar
             </button>
           )}
+          {dados.favorita !== null && <BotaoFavoritoPlaylist playlistId={dados.id} favorita={dados.favorita} aoAvisar={setErroFavorita} />}
           {dono && !editando && (
             <>
               <button ref={renomearRef} type="button" className={estilos.secundario} onClick={() => setEditando(true)}>
@@ -311,6 +332,11 @@ function Detalhe({ inicial }: { inicial: PlaylistDetalhe }) {
             </>
           )}
         </div>
+        {erroFavorita && (
+          <p className={estilos.erroAcao} role="alert">
+            {erroFavorita}
+          </p>
+        )}
       </header>
 
       {erro && (

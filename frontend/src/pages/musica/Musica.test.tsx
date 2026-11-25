@@ -192,6 +192,7 @@ describe('Musica', () => {
       publica: false,
       dono: { username: 'ana', nomeExibicao: 'Ana Lima' },
       souDono: true,
+      favorita: null,
       itens: [],
     } satisfies PlaylistDetalhe)
     vi.mocked(adicionarMusica).mockResolvedValue({ itemId: 1, posicao: 0, musica: detalhe() })

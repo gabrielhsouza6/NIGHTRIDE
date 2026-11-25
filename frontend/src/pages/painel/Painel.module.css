@@ -1,0 +1,375 @@
+.pagina {
+  max-width: 1000px;
+  box-sizing: border-box;
+}
+
+.primario {
+  composes: primario from '../../components/Controles.module.css';
+}
+
+.erro {
+  composes: alerta from '../../components/Controles.module.css';
+  margin-top: var(--esp-md);
+}
+
+.vazio {
+  margin-top: var(--esp-lg);
+}
+
+/* Os quatro totais: uma faixa só, separada por traços finos. Sem cartões. */
+.totais {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: var(--esp-lg) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--cor-borda);
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.totais > li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-xs);
+  min-width: 0;
+  padding: var(--esp-md) var(--esp-md) var(--esp-md) 0;
+}
+
+.totais > li:nth-child(even) {
+  padding-left: var(--esp-md);
+  border-left: 1px solid var(--cor-borda);
+}
+
+.totais > li:nth-child(n + 3) {
+  border-top: 1px solid var(--cor-borda);
+}
+
+.rotulo {
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+  font-weight: 600;
+}
+
+.numero {
+  font-size: var(--tam-titulo-2);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.nota {
+  margin: var(--esp-sm) 0 0;
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+}
+
+.secao {
+  margin-top: var(--esp-xl);
+}
+
+/* A tabela vira lista pela largura desta área, não da janela: o corredor (84 ou 236px) já tirou espaço. */
+.secaoMusicas {
+  container-type: inline-size;
+}
+
+.secao > h2 {
+  margin-bottom: var(--esp-md);
+}
+
+.aviso {
+  margin: 0 0 var(--esp-md);
+  color: var(--cor-texto-sub);
+}
+
+.dias {
+  margin-top: var(--esp-md);
+}
+
+.dias > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alt-controle);
+  color: var(--cor-texto);
+  font-size: var(--tam-pequeno);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--cor-texto-sub);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.tabelaDias {
+  width: 100%;
+  max-width: 320px;
+  border-collapse: collapse;
+  font-size: var(--tam-pequeno);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabelaDias th,
+.tabelaDias td {
+  padding: var(--esp-xs) 0;
+  border-bottom: 1px solid var(--cor-borda);
+  font-weight: 400;
+  text-align: left;
+}
+
+.tabelaDias td,
+.tabelaDias thead th:last-child {
+  text-align: right;
+}
+
+.tabelaDias thead th {
+  color: var(--cor-texto-sub);
+  font-weight: 600;
+}
+
+.somenteLeitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A tabela: números à direita, em algarismos de largura fixa. */
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabela th,
+.tabela td {
+  padding: var(--esp-sm) var(--esp-md) var(--esp-sm) 0;
+  border-bottom: 1px solid var(--cor-borda);
+  text-align: right;
+  vertical-align: middle;
+}
+
+.tabela thead th {
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+  font-weight: 600;
+}
+
+.tabela .colunaTitulo,
+.tabela .celulaTitulo {
+  text-align: left;
+}
+
+.tabela .colunaContar,
+.tabela .celulaContar {
+  padding-right: 0;
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* O cabeçalho é botão: tem a área de toque de qualquer controle. */
+.ordenar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-xs);
+  min-height: var(--alt-controle);
+  padding: 0 var(--esp-sm);
+  margin: 0 calc(var(--esp-sm) * -1);
+  background: none;
+  border: 0;
+  border-radius: var(--raio-sm);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: color 0.15s ease-out, background-color 0.15s ease-out;
+}
+
+/* O lugar do ícone de ordenação fica reservado: a largura do cabeçalho não pula ao ordenar. */
+.iconeOrdem {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.ordenar:hover {
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+}
+
+.ordenar:active {
+  background: var(--cor-borda);
+}
+
+.tabela th[aria-sort='ascending'] .ordenar,
+.tabela th[aria-sort='descending'] .ordenar {
+  color: var(--cor-texto);
+}
+
+.celulaTitulo {
+  font-weight: 400;
+}
+
+.musica {
+  display: block;
+  color: var(--cor-texto);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.musica:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.publicada {
+  display: block;
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+  font-weight: 400;
+}
+
+/* Música fora do painel: apagada, mas legível (texto-sub passa de 7:1). */
+.fora td,
+.fora .musica {
+  color: var(--cor-texto-sub);
+}
+
+.contar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-sm);
+  min-width: var(--alt-controle);
+  min-height: var(--alt-controle);
+  cursor: pointer;
+}
+
+.contar:has(input[aria-disabled='true']) {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.contar:has(input[aria-disabled='true']) input {
+  cursor: not-allowed;
+}
+
+.contar input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--cor-texto);
+  cursor: pointer;
+}
+
+/* Na tabela o cabeçalho já diz o que a caixa faz; o nome continua para o leitor de tela. */
+.textoContar {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .totais {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .totais > li,
+  .totais > li:nth-child(even) {
+    padding: var(--esp-md);
+    border-left: 1px solid var(--cor-borda);
+  }
+
+  .totais > li:nth-child(n + 3) {
+    border-top: 0;
+  }
+
+  .totais > li:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* Área estreita (menos de 720px): a tabela vira lista. Cada música é um bloco; o cabeçalho vira uma fileira de ordenação. */
+@container (max-width: 719px) {
+  .tabela,
+  .tabela tbody,
+  .tabela tr,
+  .tabela td,
+  .tabela th {
+    display: block;
+  }
+
+  .tabela thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--esp-xs) var(--esp-md);
+    padding-bottom: var(--esp-sm);
+    border-bottom: 1px solid var(--cor-borda);
+  }
+
+  .tabela thead th {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .tabela thead .colunaContar {
+    display: none;
+  }
+
+  .tabela tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--esp-xs) var(--esp-md);
+    padding: var(--esp-md) 0;
+    border-bottom: 1px solid var(--cor-borda);
+  }
+
+  .tabela tbody th,
+  .tabela tbody td {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .tabela .celulaTitulo,
+  .tabela .celulaContar {
+    grid-column: 1 / -1;
+  }
+
+  .tabela td[data-rotulo] {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--esp-sm);
+  }
+
+  .tabela td[data-rotulo]::before {
+    content: attr(data-rotulo);
+    color: var(--cor-texto-sub);
+  }
+
+  /* Sem cabeçalho de coluna na lista, o texto da caixa aparece. */
+  .contar {
+    justify-content: flex-start;
+  }
+
+  .textoContar {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ordenar {
+    transition: none;
+  }
+}
