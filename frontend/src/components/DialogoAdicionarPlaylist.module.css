@@ -1,31 +1,13 @@
 .dialogo {
-  box-sizing: border-box;
-  width: min(440px, calc(100vw - 2 * var(--esp-md)));
-  max-height: calc(100dvh - 2 * var(--esp-md));
-  padding: 0;
-  background: var(--cor-superficie);
-  color: var(--cor-texto);
-  border: 1px solid var(--cor-borda);
-  border-radius: var(--raio-md);
-  overflow: auto;
-}
-
-.dialogo::backdrop {
-  background: color-mix(in srgb, var(--cor-letreiro-fundo) 70%, transparent);
+  composes: dialogo from './Dialogo.module.css';
 }
 
 .corpo {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-md);
-  padding: var(--esp-lg);
+  composes: corpo from './Dialogo.module.css';
 }
 
 .titulo {
-  margin: 0;
-  font-size: var(--tam-titulo-3);
-  font-weight: 600;
-  line-height: 1.3;
+  composes: titulo from './Dialogo.module.css';
 }
 
 .lista {

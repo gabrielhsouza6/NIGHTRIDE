@@ -1,8 +1,8 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs'
-import { render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, useLocation } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErroApi } from '../../api/cliente'
 import { criarPlaylist, minhasPlaylists, playlistsFavoritas } from '../../api/playlists'
@@ -16,6 +16,11 @@ const estiloItem = readFileSync('src/components/ItemPlaylist.module.css', 'utf-8
 function Endereco() {
   const { pathname, search } = useLocation()
   return <output data-testid="endereco">{pathname + search}</output>
+}
+
+function Estado() {
+  const { state } = useLocation()
+  return <output data-testid="estado">{JSON.stringify(state)}</output>
 }
 
 function abrir(inicial = '/playlists') {
@@ -96,40 +101,85 @@ describe('Playlists', () => {
     expect(screen.getByRole('heading', { name: 'Favoritas' })).toBeInTheDocument()
   })
 
-  it('formularioFechadoAteClicar: botão no mesmo cabeçalho do h1, sem campo', async () => {
+  it('sem formulário em linha: o botão fica no cabeçalho do h1 e a janela começa fechada', async () => {
     vi.mocked(minhasPlaylists).mockResolvedValue([])
     abrir()
     const botao = await screen.findByRole('button', { name: 'Criar playlist' })
-    expect(botao).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Nome da playlist')).not.toBeInTheDocument()
-    const h1 = screen.getByRole('heading', { level: 1 })
-    expect(h1.parentElement).toBe(botao.parentElement)
+    expect(document.querySelector('form')).toBeNull()
+    expect(screen.getByRole('heading', { level: 1 }).parentElement).toBe(botao.parentElement)
   })
 
-  it('clicarAbreComFocoNoCampo', async () => {
+  it('clicar abre a janela "Nova playlist" com foco no campo', async () => {
     vi.mocked(minhasPlaylists).mockResolvedValue([])
     abrir()
     await userEvent.click(await screen.findByRole('button', { name: 'Criar playlist' }))
-    expect(screen.getByLabelText('Nome da playlist')).toHaveFocus()
-    expect(screen.getByRole('button', { name: 'Criar playlist' })).toHaveAttribute('aria-expanded', 'true')
+    const janela = screen.getByRole('dialog', { name: 'Nova playlist' })
+    expect(within(janela).getByRole('heading', { level: 2, name: 'Nova playlist' })).toBeInTheDocument()
+    expect(within(janela).getByLabelText('Nome da playlist')).toHaveFocus()
+    expect(within(janela).getByLabelText('Nome da playlist')).toHaveAttribute('maxlength', '80')
   })
 
-  it('escECancelarFechamEDevolvemFoco: limpa o campo', async () => {
+  it('Cancelar fecha, limpa o campo e devolve o foco ao botão', async () => {
     vi.mocked(minhasPlaylists).mockResolvedValue([])
     abrir()
     const botao = await screen.findByRole('button', { name: 'Criar playlist' })
     await userEvent.click(botao)
-    await userEvent.type(screen.getByLabelText('Nome da playlist'), 'Rascunho{Escape}')
-    expect(screen.queryByLabelText('Nome da playlist')).not.toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Nome da playlist'), 'Rascunho')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(botao).toHaveFocus()
     await userEvent.click(botao)
     expect(screen.getByLabelText('Nome da playlist')).toHaveValue('')
-    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
-    expect(screen.queryByLabelText('Nome da playlist')).not.toBeInTheDocument()
+  })
+
+  it('Esc fecha e devolve o foco ao botão', async () => {
+    // jsdom não implementa o Escape nativo do <dialog>: imitamos o que o navegador faz (close()).
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') document.querySelector('dialog')?.close()
+    }
+    document.addEventListener('keydown', aoTeclar)
+    try {
+      vi.mocked(minhasPlaylists).mockResolvedValue([])
+      abrir()
+      const botao = await screen.findByRole('button', { name: 'Criar playlist' })
+      await userEvent.click(botao)
+      await userEvent.type(screen.getByLabelText('Nome da playlist'), 'Rascunho{Escape}')
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(botao).toHaveFocus()
+    } finally {
+      document.removeEventListener('keydown', aoTeclar)
+    }
+  })
+
+  it('clicar no fundo fecha; clicar dentro da caixa não', async () => {
+    vi.mocked(minhasPlaylists).mockResolvedValue([])
+    abrir()
+    const botao = await screen.findByRole('button', { name: 'Criar playlist' })
+    await userEvent.click(botao)
+    await userEvent.click(screen.getByRole('heading', { name: 'Nova playlist' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('dialog'))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(botao).toHaveFocus()
   })
 
-  it('criarFechaPoeNoTopoEDevolveFoco', async () => {
+  it('arrastar de dentro da caixa até o fundo não fecha; apertar e soltar no fundo fecha', async () => {
+    vi.mocked(minhasPlaylists).mockResolvedValue([])
+    abrir()
+    await userEvent.click(await screen.findByRole('button', { name: 'Criar playlist' }))
+    const janela = screen.getByRole('dialog')
+    // o clique termina no fundo (alvo = dialog), mas começou no campo
+    fireEvent.mouseDown(screen.getByLabelText('Nome da playlist'))
+    fireEvent.click(janela)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    fireEvent.mouseDown(janela)
+    fireEvent.click(janela)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('criar fecha, põe a nova no topo e devolve o foco ao botão', async () => {
     vi.mocked(minhasPlaylists).mockResolvedValue([{ id: 1, nome: 'Estrada', publica: false, donoUsername: 'eu', totalMusicas: 2 }])
     vi.mocked(criarPlaylist).mockResolvedValue({
       id: 5,
@@ -143,32 +193,60 @@ describe('Playlists', () => {
     await userEvent.click(botao)
     await userEvent.type(screen.getByLabelText('Nome da playlist'), 'Nova')
     await userEvent.click(screen.getByRole('button', { name: 'Criar' }))
-    await waitFor(() => expect(screen.queryByLabelText('Nome da playlist')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     const links = screen.getAllByRole('link', { name: /Nova|Estrada/ })
     expect(links[0]).toHaveTextContent('Nova')
     expect(botao).toHaveFocus()
   })
 
-  it('nomeVazioMantemAberto: nome vazio e erro da API', async () => {
+  it('nome vazio e erro da API mantêm a janela aberta com a mensagem', async () => {
     vi.mocked(minhasPlaylists).mockResolvedValue([])
     vi.mocked(criarPlaylist).mockRejectedValue(new ErroApi(409, 'Você já tem uma playlist com esse nome.'))
     abrir()
     await userEvent.click(await screen.findByRole('button', { name: 'Criar playlist' }))
     await userEvent.click(screen.getByRole('button', { name: 'Criar' }))
     expect(screen.getByText('Dê um nome à playlist.')).toBeInTheDocument()
-    expect(screen.getByLabelText('Nome da playlist')).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Nome da playlist'), 'Repetida')
     await userEvent.click(screen.getByRole('button', { name: 'Criar' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Você já tem uma playlist com esse nome.')
-    expect(screen.getByLabelText('Nome da playlist')).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
-  it('novaNoEnderecoAbreFormulario: abre com foco e limpa o endereço ao cancelar', async () => {
+  it('/playlists?nova=1 abre a janela com foco no campo e limpa o endereço ao fechar', async () => {
     vi.mocked(minhasPlaylists).mockResolvedValue([])
     abrir('/playlists?nova=1')
     expect(await screen.findByLabelText('Nome da playlist')).toHaveFocus()
+    expect(screen.getByRole('dialog', { name: 'Nova playlist' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
     expect(screen.getByTestId('endereco')).toHaveTextContent(/^\/playlists$/)
+    expect(screen.getByRole('button', { name: 'Criar playlist' })).toHaveFocus()
+  })
+
+  it('os links das duas listas levam o state {de: "playlists"}', async () => {
+    vi.mocked(minhasPlaylists).mockResolvedValue([{ id: 1, nome: 'Estrada', publica: false, donoUsername: 'eu', totalMusicas: 2 }])
+    vi.mocked(playlistsFavoritas).mockResolvedValue([{ id: 9, nome: 'Madrugada', publica: true, donoUsername: 'bia', totalMusicas: 1 }])
+    render(
+      <MemoryRouter initialEntries={['/playlists']}>
+        <Routes>
+          <Route path="/playlists" element={<Playlists />} />
+          <Route path="/playlist/:id" element={<Estado />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await userEvent.click(await screen.findByRole('link', { name: /Madrugada/ }))
+    expect(await screen.findByTestId('estado')).toHaveTextContent('{"de":"playlists"}')
+    cleanup()
+    render(
+      <MemoryRouter initialEntries={['/playlists']}>
+        <Routes>
+          <Route path="/playlists" element={<Playlists />} />
+          <Route path="/playlist/:id" element={<Estado />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await userEvent.click(await screen.findByRole('link', { name: /Estrada/ }))
+    expect(await screen.findByTestId('estado')).toHaveTextContent('{"de":"playlists"}')
   })
 
   it('as duas listas usam o mesmo item e dizem a meta de cada contexto', async () => {

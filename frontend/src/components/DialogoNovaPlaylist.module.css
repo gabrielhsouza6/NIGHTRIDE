@@ -1,0 +1,30 @@
+.dialogo {
+  composes: dialogo from './Dialogo.module.css';
+}
+
+.corpo {
+  composes: corpo from './Dialogo.module.css';
+}
+
+.titulo {
+  composes: titulo from './Dialogo.module.css';
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-sm);
+}
+
+.primario {
+  composes: primario from './Controles.module.css';
+}
+
+.secundario {
+  composes: secundario from './Controles.module.css';
+}
+
+.erro {
+  composes: alerta from './Controles.module.css';
+  margin: 0;
+}

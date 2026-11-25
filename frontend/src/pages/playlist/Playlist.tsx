@@ -9,6 +9,7 @@ import Campo from '../../components/Campo'
 import Carregando from '../../components/Carregando'
 import EstadoVazio from '../../components/EstadoVazio'
 import LinhaParadas from '../../components/LinhaParadas'
+import type { OrigemPlaylist } from '../../components/origemPlaylist'
 import { useTituloPagina } from '../../components/tituloPagina'
 import estilosPagina from '../../components/Pagina.module.css'
 import { usePlayer } from '../../player/PlayerContext'
@@ -63,7 +64,7 @@ export default function Playlist() {
   if (situacao.tipo === 'carregando') {
     return (
       <main className={estilosPagina.pagina}>
-        <VoltarABusca />
+        <Voltar />
         <Carregando />
       </main>
     )
@@ -71,7 +72,7 @@ export default function Playlist() {
   if (situacao.tipo === 'ausente') {
     return (
       <main className={estilosPagina.pagina}>
-        <VoltarABusca />
+        <Voltar />
         <EstadoVazio
           titulo="Esta playlist não está disponível."
           texto="Ela pode ter sido apagada ou ser privada."
@@ -87,7 +88,7 @@ export default function Playlist() {
   if (situacao.tipo === 'erro') {
     return (
       <main className={estilosPagina.pagina}>
-        <VoltarABusca />
+        <Voltar />
         <p className={estilos.erro} role="alert">
           {situacao.mensagem}
         </p>
@@ -97,16 +98,27 @@ export default function Playlist() {
   return <Detalhe inicial={situacao.playlist} />
 }
 
-/** Só na playlist aberta pela busca: leva de volta aos resultados, no mesmo estado em que ficaram. */
-function VoltarABusca() {
+/** Para onde o botão de voltar leva, conforme de onde a playlist foi aberta. */
+function destinoDoVoltar(pathname: string, state: unknown): { texto: string; historico: boolean; fallback: string } {
+  if (pathname.startsWith('/buscar/')) {
+    const deBusca = (state as { deBusca?: boolean } | null)?.deBusca === true
+    return { texto: 'Voltar à busca', historico: deBusca, fallback: '/buscar' }
+  }
+  const de = (state as Partial<OrigemPlaylist> | null)?.de
+  if (de === 'inicio') return { texto: 'Voltar ao início', historico: true, fallback: '/' }
+  // Link direto ou recarregar: não há de onde voltar no histórico, então vai à lista de playlists.
+  return { texto: 'Voltar às playlists', historico: de === 'playlists', fallback: '/playlists' }
+}
+
+/** No topo de todos os estados da página: volta à busca, às playlists ou ao início, no estado em que ficaram. */
+function Voltar() {
   const navegar = useNavigate()
   const { pathname, state } = useLocation()
-  if (!pathname.startsWith('/buscar/')) return null
-  const deBusca = (state as { deBusca?: boolean } | null)?.deBusca === true
+  const { texto, historico, fallback } = destinoDoVoltar(pathname, state)
   return (
-    <button type="button" className={estilos.voltar} onClick={() => (deBusca ? navegar(-1) : navegar('/buscar'))}>
+    <button type="button" className={estilos.voltar} onClick={() => (historico ? navegar(-1) : navegar(fallback))}>
       <ArrowLeft size={18} aria-hidden="true" />
-      Voltar à busca
+      {texto}
     </button>
   )
 }
@@ -263,7 +275,7 @@ function Detalhe({ inicial }: { inicial: PlaylistDetalhe }) {
 
   return (
     <main className={estilosPagina.pagina}>
-      <VoltarABusca />
+      <Voltar />
       <header className={estilos.topo}>
         {editando ? (
           <form className={estilos.formNome} onSubmit={aoRenomear} noValidate>

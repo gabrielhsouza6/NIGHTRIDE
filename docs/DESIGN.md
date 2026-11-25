@@ -224,8 +224,8 @@ Página da música do Jamendo mostra "Música de {artista} no Jamendo, licença 
 | Busca | Campo grande, filtro por gênero, "Ordenar por" (Mais tocadas, Relevância, Nome, Mais recentes), abas Músicas / Playlists; na aba Músicas, uma linha com as paradas (publicadas e Jamendo intercaladas), sem títulos de seção nem marca de origem |
 | Música | Capa, título, artista, publicador, ações (tocar, favoritar, adicionar à playlist, compartilhar, baixar), abas Letra/Cifra/Partitura, clipe quando houver, créditos |
 | Tocando agora | Letreiro interno + janela + coluna com "Voltar", "Tela cheia", letra e próximas paradas (a atual e as 3 seguintes; tocar numa pula para ela). Cifra e partitura entram quando existirem (ciclo 3) |
-| Playlist | Nome, dono, pública/privada, linha com as músicas como paradas, reordenar arrastando ou por teclado; coração "Favoritar playlist" para playlists públicas de outras pessoas. Aberta pela busca (`/buscar/playlist/:id`), traz "Voltar à busca" no topo e a navegação marca Buscar |
-| Playlists | "Criar playlist" no canto do título (abre o campo de nome sob demanda; `?nova=1` já o abre), as suas playlists logo abaixo e a seção "Favoritas"; cada lista com carregando, vazio e erro |
+| Playlist | Nome, dono, pública/privada, linha com as músicas como paradas, reordenar arrastando ou por teclado; coração "Favoritar playlist" para playlists públicas de outras pessoas. Botão de voltar no topo, em todos os estados: "Voltar às playlists", "Voltar ao início" ou, aberta pela busca (`/buscar/playlist/:id`), "Voltar à busca" (a navegação marca Buscar) |
+| Playlists | "Criar playlist" no canto do título (abre a janela "Nova playlist", com o campo de nome; `?nova=1` já a abre), as suas playlists logo abaixo e a seção "Favoritas"; cada lista com carregando, vazio e erro |
 | Favoritas | Lista de músicas |
 | Perfil | Foto, nome, instrumento, seguir, músicas publicadas, playlists públicas |
 | Configurações | Nome, bio, foto, instrumento principal |

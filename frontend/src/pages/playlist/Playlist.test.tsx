@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation, type InitialEntry } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErroApi } from '../../api/cliente'
@@ -71,6 +71,7 @@ function abrir(entradas: InitialEntry[] = ['/playlist/5'], indice?: number) {
         <Route path="/buscar/playlist/:id" element={<Playlist />} />
         <Route path="/buscar" element={<p>Tela de busca</p>} />
         <Route path="/playlists" element={<p>Lista de playlists</p>} />
+        <Route path="/" element={<p>Tela de início</p>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -239,6 +240,55 @@ describe('Playlist', () => {
     abrir()
     await screen.findByRole('heading', { name: 'Estrada' })
     expect(screen.queryByRole('button', { name: 'Voltar à busca' })).not.toBeInTheDocument()
+  })
+
+  it('com state {de: "playlists"}, Voltar às playlists volta uma entrada do histórico', async () => {
+    abrir(['/playlists', { pathname: '/playlist/5', state: { de: 'playlists' } }], 1)
+    await screen.findByRole('heading', { name: 'Estrada' })
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar às playlists' }))
+    expect(await screen.findByText('Lista de playlists')).toBeInTheDocument()
+    expect(screen.getByTestId('endereco')).toHaveTextContent(/^\/playlists$/)
+  })
+
+  it('com state {de: "inicio"}, Voltar ao início volta uma entrada do histórico', async () => {
+    abrir(['/', { pathname: '/playlist/5', state: { de: 'inicio' } }], 1)
+    await screen.findByRole('heading', { name: 'Estrada' })
+    expect(screen.queryByRole('button', { name: 'Voltar às playlists' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar ao início' }))
+    expect(await screen.findByText('Tela de início')).toBeInTheDocument()
+  })
+
+  it('sem state, Voltar às playlists leva a /playlists', async () => {
+    abrir(['/playlist/5'])
+    await screen.findByRole('heading', { name: 'Estrada' })
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar às playlists' }))
+    expect(await screen.findByText('Lista de playlists')).toBeInTheDocument()
+    expect(screen.getByTestId('endereco')).toHaveTextContent(/^\/playlists$/)
+  })
+
+  it('em /playlist/:id o botão de voltar aparece carregando, ausente e com erro', async () => {
+    vi.mocked(obterPlaylist).mockReturnValue(new Promise(() => {}))
+    abrir(['/playlist/5'])
+    expect(screen.getByRole('button', { name: 'Voltar às playlists' })).toBeInTheDocument()
+    cleanup()
+
+    vi.mocked(obterPlaylist).mockRejectedValue(new ErroApi(404, 'Não encontrada'))
+    abrir(['/playlist/5'])
+    await screen.findByText('Esta playlist não está disponível.')
+    expect(screen.getByRole('button', { name: 'Voltar às playlists' })).toBeInTheDocument()
+    cleanup()
+
+    vi.mocked(obterPlaylist).mockRejectedValue(new Error('caiu'))
+    abrir(['/playlist/5'])
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível abrir esta playlist')
+    expect(screen.getByRole('button', { name: 'Voltar às playlists' })).toBeInTheDocument()
+  })
+
+  it('em /buscar/playlist/:id continua só com Voltar à busca', async () => {
+    abrir(['/buscar/playlist/5'])
+    await screen.findByRole('heading', { name: 'Estrada' })
+    expect(screen.queryByRole('button', { name: 'Voltar às playlists' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /^Voltar/ })).toHaveLength(1)
   })
 
   it('em /buscar/playlist/:id sem state, Voltar à busca leva a /buscar', async () => {

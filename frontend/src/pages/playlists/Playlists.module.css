@@ -1,6 +1,6 @@
 /*
  * Ritmo vertical, o mesmo da busca (um token por relação):
- * cabeçalho→formulário ou lista lg · suas playlists→"Favoritas" xl · "Favoritas"→lista lg.
+ * cabeçalho→lista lg · suas playlists→"Favoritas" xl · "Favoritas"→lista lg.
  */
 
 /* Título à esquerda, "Criar playlist" à direita; se não couber, o botão desce e fica à esquerda. */
@@ -18,29 +18,6 @@
   composes: secundario from '../../components/Controles.module.css';
 }
 
-.nova {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--esp-md);
-  width: min(100%, 440px);
-  margin-bottom: var(--esp-lg);
-}
-
-.nova > :first-child {
-  width: 100%;
-}
-
-.acoes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--esp-sm);
-}
-
-.primario {
-  composes: primario from '../../components/Controles.module.css';
-}
-
 .secundario {
   composes: secundario from '../../components/Controles.module.css';
 }
@@ -48,11 +25,6 @@
 .erro {
   composes: alerta from '../../components/Controles.module.css';
   margin-bottom: var(--esp-md);
-}
-
-.erroForm {
-  composes: alerta from '../../components/Controles.module.css';
-  margin: 0;
 }
 
 /* A seção carrega o espaço: o margin do tituloSecao (0, carregado depois) não pode ser vencido por .secao. */

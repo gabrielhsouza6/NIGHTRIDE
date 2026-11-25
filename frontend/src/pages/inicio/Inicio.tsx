@@ -7,6 +7,7 @@ import Carregando from '../../components/Carregando'
 import EsqueletoMusicas from '../../components/EsqueletoMusicas'
 import EstadoVazio from '../../components/EstadoVazio'
 import ListaMusicas from '../../components/ListaMusicas'
+import { DE_INICIO } from '../../components/origemPlaylist'
 import { useTituloPagina } from '../../components/tituloPagina'
 import estilosPagina from '../../components/Pagina.module.css'
 import estilos from './Inicio.module.css'
@@ -150,7 +151,7 @@ export default function Inicio() {
               <ul className={estilos.playlists}>
                 {itens.map((p) => (
                   <li key={p.id}>
-                    <Link to={`/playlist/${p.id}`} className={estilos.playlist}>
+                    <Link to={`/playlist/${p.id}`} state={DE_INICIO} className={estilos.playlist}>
                       <span className={estilos.playlistNome}>{p.nome}</span>
                       <span className={estilos.playlistMeta}>
                         {p.publica ? 'Pública' : 'Privada'} · {p.totalMusicas} {p.totalMusicas === 1 ? 'música' : 'músicas'}

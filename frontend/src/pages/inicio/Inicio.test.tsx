@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { buscarMusicas, historico } from '../../api/musicas'
 import { minhasPlaylists } from '../../api/playlists'
@@ -35,10 +35,18 @@ function busca(...itens: MusicaResumo[]) {
   return { itens, proximoLocal: itens.length, proximoJamendo: 0, temMais: false, externoIndisponivel: false }
 }
 
+function Estado() {
+  const { state } = useLocation()
+  return <output data-testid="estado">{JSON.stringify(state)}</output>
+}
+
 function abrir() {
   render(
     <MemoryRouter>
-      <Inicio />
+      <Routes>
+        <Route path="/" element={<Inicio />} />
+        <Route path="/playlist/:id" element={<Estado />} />
+      </Routes>
     </MemoryRouter>,
   )
 }
@@ -69,6 +77,15 @@ describe('Inicio', () => {
     const tocadas = screen.getByRole('region', { name: 'Mais tocadas' })
     expect(await within(tocadas).findByText('Trovão')).toBeInTheDocument()
     expect(buscarMusicas).toHaveBeenCalledWith({ q: '' })
+  })
+
+  it('o link da playlist leva o state {de: "inicio"} para o botão de voltar', async () => {
+    vi.mocked(historico).mockResolvedValue(pagina())
+    vi.mocked(minhasPlaylists).mockResolvedValue([playlist(7, 'Estrada')])
+    vi.mocked(buscarMusicas).mockResolvedValue(busca())
+    abrir()
+    fireEvent.click(await screen.findByRole('link', { name: /Estrada/ }))
+    expect(await screen.findByTestId('estado')).toHaveTextContent('{"de":"inicio"}')
   })
 
   it('uma seção que falha não derruba as outras e pode tentar de novo', async () => {

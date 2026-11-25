@@ -83,7 +83,7 @@
   outline-offset: 3px;
 }
 
-/* Botão de texto no topo: volta para os resultados da busca. Fica antes do título e longe dele. */
+/* Botão de texto no topo: volta à busca, às playlists ou ao início. Fica antes do título e longe dele. */
 .voltar {
   display: inline-flex;
   align-items: center;
