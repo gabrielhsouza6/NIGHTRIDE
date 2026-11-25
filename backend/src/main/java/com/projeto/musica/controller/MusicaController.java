@@ -4,6 +4,7 @@ import com.projeto.musica.dto.BuscaResponse;
 import com.projeto.musica.dto.LetraResponse;
 import com.projeto.musica.dto.MusicaDadosRequest;
 import com.projeto.musica.dto.MusicaDetalhe;
+import com.projeto.musica.dto.ReproducaoRegistrada;
 import com.projeto.musica.integracao.StreamExterno;
 import com.projeto.musica.model.Genero;
 import com.projeto.musica.model.OrdemBusca;
@@ -113,8 +114,8 @@ public class MusicaController {
 
     @PostMapping("/{id}/reproducoes")
     @ResponseStatus(HttpStatus.CREATED)
-    public void registrarReproducao(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
-        reproducaoService.registrar(Autenticacao.idDe(jwt), id);
+    public ReproducaoRegistrada registrarReproducao(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return new ReproducaoRegistrada(reproducaoService.registrar(Autenticacao.idDe(jwt), id));
     }
 
     /**

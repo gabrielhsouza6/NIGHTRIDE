@@ -30,6 +30,12 @@ public interface MusicaRepository extends JpaRepository<Musica, Long>, MusicaRep
                                     @Param("artistas") Collection<String> artistas,
                                     @Param("excluir") Collection<Long> excluir, Pageable limite);
 
+    /** Músicas que o usuário publicou, da mais recente para a mais antiga. */
+    @Query("select m from Musica m where m.publicador.id = :u order by m.criadoEm desc, m.id desc")
+    List<Musica> publicadasPor(@Param("u") Long usuarioId);
+
+    Optional<Musica> findByIdAndPublicadorId(Long id, Long publicadorId);
+
     /** Ids das músicas que o usuário publicou (a recomendação não oferece a própria música). */
     @Query("select m.id from Musica m where m.publicador.id = :u")
     List<Long> idsPublicadasPor(@Param("u") Long usuarioId);

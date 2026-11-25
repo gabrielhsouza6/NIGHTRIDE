@@ -5,6 +5,7 @@ import com.projeto.musica.model.Reproducao;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -50,6 +51,17 @@ public interface ReproducaoRepository extends JpaRepository<Reproducao, Long> {
     /** Pares [id da música, total de reproduções]; música nunca tocada não aparece. */
     @Query("select r.musica.id, count(r) from Reproducao r where r.musica.id in :ids group by r.musica.id")
     List<Object[]> contagens(@Param("ids") Collection<Long> ids);
+
+    /** Trios [id da música, reproduções, completas]; música nunca tocada não aparece. */
+    @Query("select r.musica.id, count(r), sum(case when r.completa = true then 1 else 0 end) "
+            + "from Reproducao r where r.musica.id in :ids group by r.musica.id")
+    List<Object[]> contagensPainel(@Param("ids") Collection<Long> ids);
+
+    /** Instantes das reproduções das músicas desde {@code desde}; quem chama agrupa por dia. */
+    @Query("select r.tocadaEm from Reproducao r where r.musica.id in :ids and r.tocadaEm >= :desde")
+    List<Instant> instantesDesde(@Param("ids") Collection<Long> ids, @Param("desde") Instant desde);
+
+    Optional<Reproducao> findByIdAndUsuarioId(Long id, Long usuarioId);
 
     @Modifying(flushAutomatically = true)
     @Query("delete from Reproducao r where r.musica.id = :musicaId")

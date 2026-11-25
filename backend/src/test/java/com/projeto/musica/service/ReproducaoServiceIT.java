@@ -3,6 +3,9 @@ package com.projeto.musica.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -91,6 +94,48 @@ class ReproducaoServiceIT {
         mvc.perform(post("/api/musicas/999999/reproducoes")
                         .header("Authorization", "Bearer " + tokens.gerar(u).token()))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void registrarDevolveIdEComecaIncompleta() throws Exception {
+        Usuario u = usuario();
+        Musica m = musica("A");
+        mvc.perform(post("/api/musicas/" + m.getId() + "/reproducoes")
+                        .header("Authorization", "Bearer " + tokens.gerar(u).token()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNumber());
+        assertFalse(reproducoes.findAll().get(0).isCompleta());
+    }
+
+    @Test
+    void marcarCompletaDa204EMarca() throws Exception {
+        Usuario u = usuario();
+        Musica m = musica("A");
+        Long id = servico.registrar(u.getId(), m.getId());
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(put("/api/reproducoes/" + id + "/completa")
+                            .header("Authorization", "Bearer " + tokens.gerar(u).token()))
+                    .andExpect(status().isNoContent());
+        }
+        assertTrue(reproducoes.findById(id).orElseThrow().isCompleta());
+    }
+
+    @Test
+    void marcarCompletaDeOutroUsuarioDa404() throws Exception {
+        Usuario dono = usuario();
+        Usuario outro = usuario();
+        Musica m = musica("A");
+        Long id = servico.registrar(dono.getId(), m.getId());
+        mvc.perform(put("/api/reproducoes/" + id + "/completa")
+                        .header("Authorization", "Bearer " + tokens.gerar(outro).token()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.mensagem").value("Reprodução não encontrada."));
+        assertFalse(reproducoes.findById(id).orElseThrow().isCompleta());
+    }
+
+    @Test
+    void marcarCompletaSemTokenDa401() throws Exception {
+        mvc.perform(put("/api/reproducoes/1/completa")).andExpect(status().isUnauthorized());
     }
 
     private void tocar(Usuario u, Musica m, Instant quando) {

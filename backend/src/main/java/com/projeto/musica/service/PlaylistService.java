@@ -11,10 +11,12 @@ import com.projeto.musica.exception.NaoEncontradoException;
 import com.projeto.musica.exception.ProibidoException;
 import com.projeto.musica.model.Musica;
 import com.projeto.musica.model.Playlist;
+import com.projeto.musica.model.PlaylistFavorita;
 import com.projeto.musica.model.PlaylistItem;
 import com.projeto.musica.model.Usuario;
 import com.projeto.musica.repository.FavoritoRepository;
 import com.projeto.musica.repository.MusicaRepository;
+import com.projeto.musica.repository.PlaylistFavoritaRepository;
 import com.projeto.musica.repository.PlaylistItemRepository;
 import com.projeto.musica.repository.PlaylistRepository;
 import com.projeto.musica.repository.UsuarioRepository;
@@ -26,8 +28,10 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -44,6 +48,7 @@ public class PlaylistService {
     private final MusicaRepository musicas;
     private final UsuarioRepository usuarios;
     private final FavoritoRepository favoritos;
+    private final PlaylistFavoritaRepository playlistsFavoritas;
     private final MusicaMapper mapper;
 
     public PlaylistDetalhe criar(Long usuarioId, PlaylistRequest req) {
@@ -76,7 +81,9 @@ public class PlaylistService {
     }
 
     public void apagar(Long usuarioId, Long id) {
-        playlists.delete(paraEscrita(usuarioId, id));
+        Playlist p = paraEscrita(usuarioId, id);
+        playlistsFavoritas.deleteByPlaylistId(p.getId());
+        playlists.delete(p);
     }
 
     public PlaylistItemResponse adicionar(Long usuarioId, Long id, Long musicaId) {
@@ -133,6 +140,44 @@ public class PlaylistService {
                 Function.identity());
     }
 
+    /**
+     * Sem transação de propósito (como em FavoritoService): a inserção é commitada sozinha, e a violação da chave
+     * única de um insert concorrente é engolida aqui sem marcar uma transação externa como rollback-only.
+     */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public void favoritar(Long usuarioId, Long id) {
+        Playlist p = playlists.findById(id).orElseThrow(() -> new NaoEncontradoException(NAO_ENCONTRADA));
+        if (ehDono(p, usuarioId)) {
+            throw new IllegalArgumentException("Você não pode favoritar a própria playlist.");
+        }
+        if (!p.isPublica()) {
+            throw new NaoEncontradoException(NAO_ENCONTRADA);
+        }
+        if (playlistsFavoritas.existsByUsuarioIdAndPlaylistId(usuarioId, id)) {
+            return;
+        }
+        PlaylistFavorita f = new PlaylistFavorita();
+        f.setUsuario(usuarios.getReferenceById(usuarioId));
+        f.setPlaylist(p);
+        try {
+            playlistsFavoritas.saveAndFlush(f);
+        }
+        catch (DataIntegrityViolationException e) {
+            if (!playlistsFavoritas.existsByUsuarioIdAndPlaylistId(usuarioId, id)) {
+                throw e;
+            }
+        }
+    }
+
+    public void desfavoritar(Long usuarioId, Long id) {
+        playlistsFavoritas.remover(usuarioId, id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PlaylistResumo> favoritas(Long usuarioId) {
+        return playlistsFavoritas.resumosDoUsuario(usuarioId);
+    }
+
     /** Trava a linha da playlist até o fim da transação, para que escritas concorrentes não corram. */
     private Playlist paraEscrita(Long usuarioId, Long id) {
         Playlist p = playlists.travarPorId(id).orElseThrow(() -> new NaoEncontradoException(NAO_ENCONTRADA));
@@ -167,7 +212,10 @@ public class PlaylistService {
                         usuarioId == null ? null : favs.contains(i.getMusica().getId()))))
                 .toList();
         Usuario dono = p.getDono();
+        boolean souDono = ehDono(p, usuarioId);
+        Boolean favorita = souDono || usuarioId == null ? null
+                : playlistsFavoritas.existsByUsuarioIdAndPlaylistId(usuarioId, p.getId());
         return new PlaylistDetalhe(p.getId(), p.getNome(), p.getDescricao(), p.isPublica(),
-                new PublicadorResumo(dono.getUsername(), dono.getNomeExibicao()), ehDono(p, usuarioId), itens);
+                new PublicadorResumo(dono.getUsername(), dono.getNomeExibicao()), souDono, itens, favorita);
     }
 }

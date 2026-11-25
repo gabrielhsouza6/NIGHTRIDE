@@ -28,6 +28,9 @@ public class Reproducao {
     @Column(name = "tocada_em", nullable = false)
     private Instant tocadaEm;
 
+    @Column(nullable = false, columnDefinition = "boolean not null default false")
+    private boolean completa;
+
     @PrePersist
     void aoCriar() {
         if (tocadaEm == null) {

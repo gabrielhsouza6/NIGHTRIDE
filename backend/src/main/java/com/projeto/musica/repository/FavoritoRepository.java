@@ -2,6 +2,7 @@ package com.projeto.musica.repository;
 
 import com.projeto.musica.model.Favorito;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.data.domain.Page;
@@ -24,6 +25,10 @@ public interface FavoritoRepository extends JpaRepository<Favorito, Long> {
     @Query(value = "select f from Favorito f where f.usuario.id = :usuarioId order by f.criadoEm desc, f.id desc",
             countQuery = "select count(f) from Favorito f where f.usuario.id = :usuarioId")
     Page<Favorito> findByUsuarioIdOrderByCriadoEmDesc(@Param("usuarioId") Long usuarioId, Pageable p);
+
+    /** Pares [id da música, favoritos]; música sem favorito não aparece. */
+    @Query("select f.musica.id, count(f) from Favorito f where f.musica.id in :ids group by f.musica.id")
+    List<Object[]> contagensPorMusica(@Param("ids") Collection<Long> ids);
 
     @Modifying(flushAutomatically = true)
     @Query("delete from Favorito f where f.musica.id = :musicaId")

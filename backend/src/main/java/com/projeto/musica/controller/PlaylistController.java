@@ -43,6 +43,23 @@ public class PlaylistController {
         return playlists.criar(Autenticacao.idDe(jwt), req);
     }
 
+    @GetMapping("/favoritas")
+    public List<PlaylistResumo> favoritas(@AuthenticationPrincipal Jwt jwt) {
+        return playlists.favoritas(Autenticacao.idDe(jwt));
+    }
+
+    @PutMapping("/{id}/favorita")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void favoritar(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        playlists.favoritar(Autenticacao.idDe(jwt), id);
+    }
+
+    @DeleteMapping("/{id}/favorita")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void desfavoritar(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        playlists.desfavoritar(Autenticacao.idDe(jwt), id);
+    }
+
     @GetMapping("/busca")
     public Pagina<PlaylistResumo> busca(@RequestParam(defaultValue = "") String q,
                                         @RequestParam(defaultValue = "0") int page) {

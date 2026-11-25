@@ -30,13 +30,20 @@ public class ReproducaoService {
     private final MusicaMapper mapper;
 
     @Transactional
-    public void registrar(Long usuarioId, Long musicaId) {
+    public Long registrar(Long usuarioId, Long musicaId) {
         Musica m = musicas.findById(musicaId)
                 .orElseThrow(() -> new NaoEncontradoException("Música não encontrada."));
         Reproducao r = new Reproducao();
         r.setUsuario(usuarios.getReferenceById(usuarioId));
         r.setMusica(m);
-        reproducoes.save(r);
+        return reproducoes.save(r).getId();
+    }
+
+    @Transactional
+    public void marcarCompleta(Long usuarioId, Long reproducaoId) {
+        Reproducao r = reproducoes.findByIdAndUsuarioId(reproducaoId, usuarioId)
+                .orElseThrow(() -> new NaoEncontradoException("Reprodução não encontrada."));
+        r.setCompleta(true);
     }
 
     @Transactional(readOnly = true)

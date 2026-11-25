@@ -104,6 +104,10 @@ public class Musica {
     @Column(name = "lancada_em")
     private LocalDate lancadaEm;
 
+    /** Conta nos números do painel do artista; só faz sentido nas músicas publicadas. */
+    @Column(name = "no_painel", nullable = false, columnDefinition = "boolean not null default true")
+    private boolean noPainel = true;
+
     @PrePersist
     void aoCriar() {
         if (criadoEm == null) {
