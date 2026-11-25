@@ -23,7 +23,9 @@ export function lerDuracao(arquivo: File): Promise<number> {
     const relogio = setTimeout(() => encerrar(() => rejeitar(new Error('tempo esgotado'))), LIMITE_MS)
     audio.preload = 'metadata'
     audio.onloadedmetadata = () => {
-      const segundos = Math.round(audio.duration)
+      const d = audio.duration
+      // Áudio curto demais arredonda para 0 e o backend o recusaria: pelo menos 1 s.
+      const segundos = d > 0 ? Math.max(1, Math.round(d)) : NaN
       encerrar(() => (Number.isFinite(segundos) ? resolver(segundos) : rejeitar(new Error('duração ilegível'))))
     }
     audio.onerror = () => encerrar(() => rejeitar(new Error('áudio ilegível')))

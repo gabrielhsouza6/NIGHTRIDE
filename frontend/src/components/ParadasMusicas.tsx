@@ -7,6 +7,7 @@ import { usePlayer } from '../player/PlayerContext'
 import { usePulso } from '../player/ritmo'
 import BotaoFavorito from './BotaoFavorito'
 import estilos from './ParadasMusicas.module.css'
+import { iniciais } from './iniciais'
 
 type Props = {
   musicas: MusicaResumo[]
@@ -20,16 +21,6 @@ const PARADAS_EM_SEQUENCIA = 12
 function formatarDuracao(segundos: number): string {
   const total = Math.round(segundos)
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
-}
-
-function iniciais(titulo: string): string {
-  const letras = titulo
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0])
-    .join('')
-  return letras.toUpperCase() || '?'
 }
 
 function Parada({ musica, lista, ordem, genero }: { musica: MusicaResumo; lista: MusicaResumo[]; ordem: number; genero: string }) {

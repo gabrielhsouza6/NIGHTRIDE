@@ -88,6 +88,19 @@ describe('Inicio', () => {
     expect(minhasPlaylists).toHaveBeenCalledTimes(1)
   })
 
+  it('histórico com 15 itens mostra só 10', async () => {
+    const quinze = Array.from({ length: 15 }, (_, i) => musica(i + 1, `Faixa ${i + 1}`))
+    vi.mocked(historico).mockResolvedValue(pagina(...quinze))
+    vi.mocked(minhasPlaylists).mockResolvedValue([])
+    vi.mocked(buscarMusicas).mockResolvedValue(busca())
+    abrir()
+
+    const recentes = await screen.findByRole('region', { name: 'Ouvidas recentemente' })
+    expect(await within(recentes).findByText('Faixa 10')).toBeInTheDocument()
+    expect(within(recentes).getAllByRole('listitem')).toHaveLength(10)
+    expect(within(recentes).queryByText('Faixa 11')).not.toBeInTheDocument()
+  })
+
   it('com tudo vazio, convida a buscar', async () => {
     vi.mocked(historico).mockResolvedValue(pagina())
     vi.mocked(minhasPlaylists).mockResolvedValue([])

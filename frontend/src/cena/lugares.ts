@@ -18,6 +18,12 @@ export function lugarDaRota(caminho: string): Lugar {
   return 'banco'
 }
 
+/** O item do corredor que representa a rota: a página de uma playlist marca "Playlists". Null quando a rota não tem item próprio. */
+export function itemDaRota(caminho: string): string | null {
+  if (caminho === '/playlists' || caminho.startsWith('/playlist/')) return '/playlists'
+  return null
+}
+
 export type Sentido = 'frente' | 'fundo'
 
 /** Para que lado o passageiro anda ao ir de um lugar a outro; null quando fica no mesmo trecho do corredor. */

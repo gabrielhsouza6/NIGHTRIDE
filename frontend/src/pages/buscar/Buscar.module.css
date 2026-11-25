@@ -12,31 +12,33 @@
 
 .abas {
   display: flex;
-  gap: var(--esp-lg);
+  gap: var(--esp-sm);
   margin-top: var(--esp-lg);
   border-bottom: 1px solid var(--cor-borda);
 }
 
 .aba {
   min-height: var(--alt-controle);
-  padding: 0 var(--esp-xs);
-  background: none;
-  color: var(--cor-texto-sub);
+  padding: 7px 14px;
+  background: transparent;
+  color: var(--cor-texto);
   border: 0;
-  border-bottom: 3px solid transparent;
+  border-radius: var(--raio-pill);
   font: inherit;
+  font-size: var(--tam-pequeno);
   font-weight: 600;
   cursor: pointer;
-  transition: color 0.15s ease-out, border-color 0.15s ease-out;
+  transition: color 0.15s ease-out, background-color 0.15s ease-out;
 }
 
-.aba:hover {
-  color: var(--cor-texto);
+.aba:not([aria-selected='true']):hover {
+  background: var(--cor-superficie);
 }
 
+/* A aba aberta é o estado ativo: o LED âmbar aceso, texto escuro por cima. */
 .aba[aria-selected='true'] {
-  color: var(--cor-texto);
-  border-bottom-color: var(--cor-texto);
+  background: var(--cor-led);
+  color: var(--cor-noite);
 }
 
 /* Gêneros à esquerda, ordem à direita; no celular a ordem desce para baixo dos chips. */

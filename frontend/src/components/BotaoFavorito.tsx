@@ -1,5 +1,5 @@
 import { Heart } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { desfavoritar, favoritar } from '../api/favoritos'
 import { useFavorita } from '../favoritos/FavoritosContext'
 import estilos from './BotaoFavorito.module.css'
@@ -17,10 +17,9 @@ const AVISO_MS = 4000
 
 /** Otimista: o estado muda no clique; se a API recusar, volta e mostra o aviso por alguns segundos. */
 export default function BotaoFavorito({ musicaId, favorita, titulo, aoMudar }: Props) {
-  const [valor, definir] = useFavorita(musicaId, favorita)
+  const [valor, definir, trava] = useFavorita(musicaId, favorita)
   const ativa = valor ?? favorita
   const [erro, setErro] = useState(false)
-  const enviando = useRef(false)
 
   useEffect(() => {
     if (!erro) return
@@ -32,8 +31,7 @@ export default function BotaoFavorito({ musicaId, favorita, titulo, aoMudar }: P
   const rotulo = titulo ? `Favoritar ${titulo}` : 'Favoritar'
 
   async function alternar() {
-    if (enviando.current) return
-    enviando.current = true
+    if (!trava.comecar()) return
     const nova = !ativa
     setErro(false)
     definir(nova)
@@ -45,7 +43,7 @@ export default function BotaoFavorito({ musicaId, favorita, titulo, aoMudar }: P
       aoMudar?.(!nova)
       setErro(true)
     } finally {
-      enviando.current = false
+      trava.terminar()
     }
   }
 

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErroApi } from '../../api/cliente'
 import { obterLetra, obterMusica } from '../../api/musicas'
@@ -112,6 +112,31 @@ describe('Musica', () => {
     const link = await screen.findByRole('link', { name: 'licença' })
     expect(link).toHaveAttribute('href', 'https://cc.example/by')
     expect(link.closest('p')).toHaveTextContent('Música de Banda Azul no Jamendo, licença')
+  })
+
+  it('trocar a rota de /musica/1 para /musica/2 busca a música 2 e mostra o título novo', async () => {
+    vi.mocked(obterMusica).mockImplementation(async (id: number) =>
+      detalhe({ id, titulo: id === 1 ? 'Primeira Faixa' : 'Segunda Faixa' }),
+    )
+    function Troca() {
+      const navegar = useNavigate()
+      return <button onClick={() => navegar('/musica/2')}>ir para a 2</button>
+    }
+    render(
+      <MemoryRouter initialEntries={['/musica/1']}>
+        <Troca />
+        <Routes>
+          <Route path="/musica/:id" element={<Musica />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByRole('heading', { level: 1, name: 'Primeira Faixa' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'ir para a 2' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Segunda Faixa' })).toBeInTheDocument()
+    expect(obterMusica).toHaveBeenCalledWith(2)
+    expect(screen.queryByRole('heading', { level: 1, name: 'Primeira Faixa' })).not.toBeInTheDocument()
   })
 
   it('música publicada mostra quem publicou', async () => {

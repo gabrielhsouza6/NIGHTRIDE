@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lugarDaRota, sentido } from './lugares'
+import { itemDaRota, lugarDaRota, sentido } from './lugares'
 
 describe('lugarDaRota', () => {
   it.each([
@@ -30,5 +30,16 @@ describe('sentido', () => {
 
   it('do banco para a janela não se anda', () => {
     expect(sentido('banco', 'janela')).toBeNull()
+  })
+})
+
+describe('itemDaRota', () => {
+  it.each([
+    ['/playlist/7', '/playlists'],
+    ['/playlists', '/playlists'],
+    ['/musica/3', null],
+    ['/tocando', null],
+  ])('%s -> %s', (caminho, item) => {
+    expect(itemDaRota(caminho)).toBe(item)
   })
 })

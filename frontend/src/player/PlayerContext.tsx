@@ -44,6 +44,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement>(null)
   const filaRef = useRef<Fila | null>(null)
   const registradoRef = useRef(false)
+  /** O src atual falhou: o elemento não toca mais nada até a música ser recarregada. */
+  const falhouRef = useRef(false)
   const temporizadorRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const contextoRef = useRef<AudioContext | null>(null)
 
@@ -117,6 +119,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       cancelarPulo()
       definirFila(nova)
       registradoRef.current = false
+      falhouRef.current = false
       setPosicao(0)
       setDuracao(0)
       setMensagemErro(null)
@@ -175,7 +178,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     } else if (estado === 'tocando' || estado === 'carregando') {
       audio.pause()
       setEstado('pausado')
-    } else if (audio.ended) {
+    } else if (audio.ended || audio.error || falhouRef.current) {
+      // Terminou, ou falhou e a fila acabou: o src do elemento está morto, recarrega a música.
       carregar(atual)
     } else {
       setEstado('carregando')
@@ -260,6 +264,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     // Sem fila não há o que pular (ex.: o src foi removido ao sair da conta).
     if (!filaRef.current) return
     cancelarPulo()
+    falhouRef.current = true
     setEstado('erro')
     setMensagemErro(MENSAGEM_ERRO)
     temporizadorRef.current = setTimeout(() => {

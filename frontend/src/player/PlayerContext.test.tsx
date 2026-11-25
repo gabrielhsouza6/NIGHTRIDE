@@ -118,6 +118,21 @@ describe('PlayerProvider', () => {
     expect(audio.src).toBe(antes)
   })
 
+  it('tocarDepoisDaFilaAcabarNumaFalhaRecarregaAMusica', () => {
+    const audio = montar()
+    const srcSetter = vi.spyOn(audio, 'src', 'set')
+    act(() => player.tocar(A))
+    fireEvent.error(audio)
+    act(() => {
+      vi.advanceTimersByTime(3000)
+    })
+    expect(player.estado).toBe('parado')
+    srcSetter.mockClear()
+    act(() => player.alternar())
+    expect(srcSetter).toHaveBeenCalledTimes(1)
+    expect(player.estado).toBe('carregando')
+  })
+
   it('play() rejeitado após o erro de carga não esconde o estado de erro', async () => {
     vi.mocked(HTMLMediaElement.prototype.play).mockImplementation(() =>
       Promise.reject(new DOMException('sem suporte', 'NotSupportedError')),

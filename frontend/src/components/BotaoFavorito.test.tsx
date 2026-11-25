@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { desfavoritar, favoritar } from '../api/favoritos'
+import { FavoritosProvider } from '../favoritos/FavoritosContext'
 import BotaoFavorito from './BotaoFavorito'
 
 vi.mock('../api/favoritos', () => ({
@@ -67,6 +68,22 @@ describe('BotaoFavorito', () => {
     expect(favoritar).toHaveBeenCalledTimes(1)
     expect(desfavoritar).not.toHaveBeenCalled()
     expect(botao).toHaveAttribute('aria-pressed', 'true')
+    resolver()
+  })
+
+  it('dois botões da mesma música no provider enviam uma só requisição', async () => {
+    let resolver: () => void = () => {}
+    vi.mocked(favoritar).mockReturnValue(new Promise<void>((r) => (resolver = r)))
+    render(
+      <FavoritosProvider>
+        <BotaoFavorito musicaId={7} favorita={false} titulo="Cartão" />
+        <BotaoFavorito musicaId={7} favorita={false} titulo="Player" />
+      </FavoritosProvider>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Favoritar Cartão' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Favoritar Player' }))
+    expect(favoritar).toHaveBeenCalledTimes(1)
+    expect(desfavoritar).not.toHaveBeenCalled()
     resolver()
   })
 

@@ -6,6 +6,7 @@ import type { MusicaResumo } from '../api/tipos'
 import { usePlayer } from '../player/PlayerContext'
 import BotaoFavorito from './BotaoFavorito'
 import estilos from './CartaoMusica.module.css'
+import { iniciais } from './iniciais'
 
 type Props = {
   musica: MusicaResumo
@@ -13,16 +14,6 @@ type Props = {
   lista: MusicaResumo[]
   /** Rótulo do gênero (de /api/generos); sem ele aparece o valor cru. */
   generoRotulo?: string
-}
-
-function iniciais(titulo: string): string {
-  const letras = titulo
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0])
-    .join('')
-  return letras.toUpperCase() || '?'
 }
 
 export default function CartaoMusica({ musica, lista, generoRotulo }: Props) {

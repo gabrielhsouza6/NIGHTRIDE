@@ -139,6 +139,12 @@ describe('Buscar', () => {
     expect(screen.getByText(/O Jamendo não respondeu/)).toBeInTheDocument()
   })
 
+  it('só a aba aberta fica no estado ativo (âmbar, via aria-selected)', async () => {
+    await abrir()
+    const abas = screen.getAllByRole('tab')
+    expect(abas.filter((a) => a.getAttribute('aria-selected') === 'true').map((a) => a.textContent)).toEqual(['Músicas'])
+  })
+
   it('abas seguem o padrão ARIA: setas, Home, End, tabindex e painéis próprios', async () => {
     await abrir()
     const musicas = screen.getByRole('tab', { name: 'Músicas' })

@@ -2,7 +2,7 @@ import { Heart, House, ListMusic, LogIn, LogOut, Search, Upload, type LucideIcon
 import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
-import { marcarSentido, type Lugar } from '../cena/lugares'
+import { itemDaRota, marcarSentido, type Lugar } from '../cena/lugares'
 import { usePlayer } from '../player/PlayerContext'
 import { usePulso } from '../player/ritmo'
 import Placa from './Placa'
@@ -23,16 +23,23 @@ function classeDoItem({ isActive }: { isActive: boolean }) {
 
 /** Onde está o passageiro: o item da rota atual ou, numa tela sem item (página da música), o do mesmo lugar. */
 function useVoce(lista: RefObject<HTMLUListElement | null>, lugar: Lugar, caminho: string) {
-  const [posicao, setPosicao] = useState<{ x: number; y: number } | null>(null)
+  const [posicao, setPosicao] = useState<{ x: number; y: number; para: string | null } | null>(null)
 
   useLayoutEffect(() => {
     const ul = lista.current
     if (!ul) return
     function medir() {
       if (!ul) return
+      const item = itemDaRota(caminho)
       const alvo =
-        ul.querySelector<HTMLElement>('[aria-current="page"]') ?? ul.querySelector<HTMLElement>(`[data-lugar="${lugar}"]`)
-      setPosicao(alvo ? { x: alvo.offsetLeft + alvo.offsetWidth / 2, y: alvo.offsetTop + alvo.offsetHeight / 2 } : null)
+        ul.querySelector<HTMLElement>('[aria-current="page"]') ??
+        (item ? ul.querySelector<HTMLElement>(`[data-para="${item}"]`) : null) ??
+        ul.querySelector<HTMLElement>(`[data-lugar="${lugar}"]`)
+      setPosicao(
+        alvo
+          ? { x: alvo.offsetLeft + alvo.offsetWidth / 2, y: alvo.offsetTop + alvo.offsetHeight / 2, para: alvo.getAttribute('data-para') }
+          : null,
+      )
     }
     medir()
     if (typeof ResizeObserver === 'undefined') return
@@ -71,7 +78,7 @@ export default function Navegacao({ lugar }: { lugar: Lugar }) {
         {/* A frente do ônibus: o letreiro de destino, que se reescreve a cada música. */}
         <Placa className={estilos.placa} chave={atual?.id} />
         <div className={estilos.corredor}>
-        <span ref={voce} className={estilos.voce} style={estiloVoce} data-visivel={posicao !== null || undefined} aria-hidden="true" />
+        <span ref={voce} className={estilos.voce} style={estiloVoce} data-visivel={posicao !== null || undefined} data-alvo={posicao?.para ?? undefined} aria-hidden="true" />
         <ul ref={lista} className={estilos.lista}>
           {usuario ? (
             ITENS.map(({ para, rotulo, onde, lugar: destino, Icone }) => (
@@ -82,6 +89,7 @@ export default function Navegacao({ lugar }: { lugar: Lugar }) {
                   viewTransition
                   className={classeDoItem}
                   data-lugar={destino}
+                  data-para={para}
                   onClick={() => marcarSentido(lugar, destino)}
                 >
                   <Icone aria-hidden="true" size={22} />

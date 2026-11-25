@@ -31,6 +31,20 @@ describe('lerDuracao', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1)
   })
 
+  it('duração menor que 0,5 s resolve com 1', async () => {
+    const promessa = lerDuracao(arquivo())
+    Object.defineProperty(audio, 'duration', { value: 0.3, configurable: true })
+    audio.onloadedmetadata?.(new Event('loadedmetadata'))
+    await expect(promessa).resolves.toBe(1)
+  })
+
+  it.each([0, NaN])('duração %s continua rejeitando', async (d) => {
+    const promessa = lerDuracao(arquivo())
+    Object.defineProperty(audio, 'duration', { value: d, configurable: true })
+    audio.onloadedmetadata?.(new Event('loadedmetadata'))
+    await expect(promessa).rejects.toThrow()
+  })
+
   it('rejeita no erro e revoga a URL', async () => {
     const promessa = lerDuracao(arquivo())
     audio.onerror?.(new Event('error'))
