@@ -225,7 +225,7 @@ Página da música do Jamendo mostra "Música de {artista} no Jamendo, licença 
 | Música | Capa, título, artista, publicador, ações (tocar, favoritar, adicionar à playlist, compartilhar, baixar), abas Letra/Cifra/Partitura, clipe quando houver, créditos |
 | Tocando agora | Letreiro interno + janela + coluna com "Voltar", "Tela cheia", letra e próximas paradas (a atual e as 3 seguintes; tocar numa pula para ela). Cifra e partitura entram quando existirem (ciclo 3) |
 | Playlist | Nome, dono, pública/privada, linha com as músicas como paradas, reordenar arrastando ou por teclado; coração "Favoritar playlist" para playlists públicas de outras pessoas. Aberta pela busca (`/buscar/playlist/:id`), traz "Voltar à busca" no topo e a navegação marca Buscar |
-| Playlists | Duas seções: "Suas playlists" (com "Criar playlist") e "Favoritas"; cada uma com carregando, vazio e erro |
+| Playlists | "Criar playlist" no canto do título (abre o campo de nome sob demanda; `?nova=1` já o abre), as suas playlists logo abaixo e a seção "Favoritas"; cada lista com carregando, vazio e erro |
 | Favoritas | Lista de músicas |
 | Perfil | Foto, nome, instrumento, seguir, músicas publicadas, playlists públicas |
 | Configurações | Nome, bio, foto, instrumento principal |

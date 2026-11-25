@@ -140,7 +140,7 @@ export default function Inicio() {
             estado={playlists}
             aoRepetir={repetirPlaylists}
             acao={
-              <Link to="/playlists" className={estilos.link}>
+              <Link to="/playlists?nova=1" className={estilos.link}>
                 Criar playlist
               </Link>
             }

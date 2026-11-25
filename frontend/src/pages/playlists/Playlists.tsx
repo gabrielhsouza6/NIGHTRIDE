@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Plus } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { ErroApi } from '../../api/cliente'
 import { criarPlaylist, minhasPlaylists, playlistsFavoritas } from '../../api/playlists'
 import type { PlaylistResumo } from '../../api/tipos'
@@ -33,6 +34,26 @@ export default function Playlists() {
   const [erroNome, setErroNome] = useState('')
   const [erroCriar, setErroCriar] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const [aberto, setAberto] = useState(() => params.get('nova') === '1')
+  const botaoCriar = useRef<HTMLButtonElement>(null)
+
+  function fechar() {
+    setAberto(false)
+    setNome('')
+    setErroNome('')
+    setErroCriar('')
+    if (params.has('nova')) {
+      const resto = new URLSearchParams(params)
+      resto.delete('nova')
+      setParams(resto, { replace: true })
+    }
+    botaoCriar.current?.focus()
+  }
+
+  function aoTeclar(e: KeyboardEvent) {
+    if (e.key === 'Escape') fechar()
+  }
 
   useEffect(() => {
     let ativo = true
@@ -88,10 +109,16 @@ export default function Playlists() {
     try {
       const nova = await criarPlaylist({ nome: limpo })
       setPlaylists((atuais) => [
-        { id: nova.id, nome: nova.nome, publica: nova.publica, donoUsername: nova.dono.username, totalMusicas: nova.itens.length },
+        {
+          id: nova.id,
+          nome: nova.nome,
+          publica: nova.publica,
+          donoUsername: nova.dono.username,
+          totalMusicas: nova.itens.length,
+        },
         ...atuais,
       ])
-      setNome('')
+      fechar()
     } catch (err) {
       setErroCriar(mensagemDe(err))
     } finally {
@@ -101,26 +128,45 @@ export default function Playlists() {
 
   return (
     <main className={estilosPagina.pagina}>
-      <h1 className={estilosPagina.titulo}>Playlists</h1>
-
-      <h2 className={estilos.secao}>Suas playlists</h2>
-      <form className={estilos.nova} onSubmit={criar} noValidate>
-        <Campo
-          rotulo="Nome da playlist"
-          value={nome}
-          onChange={(e) => setNome(e.target.value)}
-          erro={erroNome}
-          maxLength={80}
-          autoComplete="off"
-        />
-        <button type="submit" className={estilos.primario} aria-disabled={ocupado}>
+      <div className={estilos.cabecalho}>
+        <h1 className={estilosPagina.titulo}>Playlists</h1>
+        <button
+          ref={botaoCriar}
+          type="button"
+          className={estilos.criar}
+          aria-expanded={aberto}
+          onClick={() => setAberto(true)}
+        >
+          <Plus size={18} aria-hidden="true" />
           Criar playlist
         </button>
-      </form>
-      {erroCriar && (
-        <p className={estilos.erro} role="alert">
-          {erroCriar}
-        </p>
+      </div>
+
+      {aberto && (
+        <form className={estilos.nova} onSubmit={criar} onKeyDown={aoTeclar} noValidate>
+          <Campo
+            rotulo="Nome da playlist"
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+            erro={erroNome}
+            maxLength={80}
+            autoComplete="off"
+            autoFocus
+          />
+          <div className={estilos.acoes}>
+            <button type="submit" className={estilos.primario} aria-disabled={ocupado}>
+              Criar
+            </button>
+            <button type="button" className={estilos.secundario} onClick={fechar}>
+              Cancelar
+            </button>
+          </div>
+          {erroCriar && (
+            <p className={estilos.erroForm} role="alert">
+              {erroCriar}
+            </p>
+          )}
+        </form>
       )}
 
       {situacao === 'carregando' && <Carregando />}
@@ -131,7 +177,7 @@ export default function Playlists() {
       )}
       {situacao === 'ok' &&
         (playlists.length === 0 ? (
-          <EstadoVazio texto="Nenhuma playlist ainda. Dê um nome acima para criar a primeira." />
+          <EstadoVazio texto="Você ainda não tem playlists." />
         ) : (
           <ListaPlaylists>
             {playlists.map((p) => (
@@ -145,35 +191,39 @@ export default function Playlists() {
           </ListaPlaylists>
         ))}
 
-      <h2 className={estilos.secao}>Favoritas</h2>
-      {situacaoFav === 'carregando' && <Carregando />}
-      {situacaoFav === 'erro' && (
-        <p className={estilos.erro} role="alert">
-          {mensagemFav}
-        </p>
-      )}
-      {situacaoFav === 'ok' &&
-        (favoritas.length === 0 ? (
-          <EstadoVazio
-            texto="Você ainda não favoritou playlists."
-            acao={
-              <Link to="/buscar?aba=playlists" className={estilos.secundario}>
-                Buscar playlists
-              </Link>
-            }
-          />
-        ) : (
-          <ListaPlaylists>
-            {favoritas.map((p) => (
-              <ItemPlaylist
-                key={p.id}
-                para={`/playlist/${p.id}`}
-                nome={p.nome}
-                meta={`de @${p.donoUsername} · ${totalMusicas(p.totalMusicas)}`}
-              />
-            ))}
-          </ListaPlaylists>
-        ))}
+      <section className={estilos.favoritas} aria-labelledby="titulo-favoritas">
+        <h2 id="titulo-favoritas" className={estilos.secao}>
+          Favoritas
+        </h2>
+        {situacaoFav === 'carregando' && <Carregando />}
+        {situacaoFav === 'erro' && (
+          <p className={estilos.erro} role="alert">
+            {mensagemFav}
+          </p>
+        )}
+        {situacaoFav === 'ok' &&
+          (favoritas.length === 0 ? (
+            <EstadoVazio
+              texto="Você ainda não favoritou playlists."
+              acao={
+                <Link to="/buscar?aba=playlists" className={estilos.secundario}>
+                  Buscar playlists
+                </Link>
+              }
+            />
+          ) : (
+            <ListaPlaylists>
+              {favoritas.map((p) => (
+                <ItemPlaylist
+                  key={p.id}
+                  para={`/playlist/${p.id}`}
+                  nome={p.nome}
+                  meta={`de @${p.donoUsername} · ${totalMusicas(p.totalMusicas)}`}
+                />
+              ))}
+            </ListaPlaylists>
+          ))}
+      </section>
     </main>
   )
 }

@@ -64,7 +64,7 @@ describe('Inicio', () => {
     const link = await within(playlists).findByRole('link', { name: /Estrada/ })
     expect(link).toHaveAttribute('href', '/playlist/7')
     expect(link).toHaveTextContent('Pública')
-    expect(within(playlists).getByRole('link', { name: 'Criar playlist' })).toHaveAttribute('href', '/playlists')
+    expect(within(playlists).getByRole('link', { name: 'Criar playlist' })).toHaveAttribute('href', '/playlists?nova=1')
 
     const tocadas = screen.getByRole('region', { name: 'Mais tocadas' })
     expect(await within(tocadas).findByText('Trovão')).toBeInTheDocument()
