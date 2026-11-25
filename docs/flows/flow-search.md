@@ -68,12 +68,29 @@ sequenceDiagram
 
 ## Tela `/buscar`
 
-- Campo grande com o foco ao abrir a tela; chips de gênero; abas Músicas / Playlists.
+- Campo grande com o foco ao abrir a tela, sem rótulo visível (o título "Buscar músicas" já diz o que é; o nome acessível continua "Buscar músicas"); chips de gênero; abas Músicas / Playlists.
 - Aba Músicas: uma grade só, sem títulos de seção e sem marcar a origem no cartão (as duas origens se comportam igual para quem ouve). A página da música continua com o crédito do Jamendo.
 - "Ordenar por" (seletor nativo, à direita dos chips; no celular, embaixo): Mais tocadas, Relevância, Nome, Mais recentes. Só aparece quando há termo ou gênero. Trocar a ordem refaz a busca do começo.
 - Carregando: cartões-esqueleto. `externoIndisponivel`: aviso "O Jamendo não respondeu. Mostrando só as músicas publicadas aqui." acima da lista.
 - Vazio: "Nada encontrado para “{termo}”" com "Limpar busca" e, se houver gênero, "Tirar filtro de {gênero}".
 - Clicar no cartão abre `/musica/:id`; o botão de tocar toca na hora, com a lista de resultados como fila.
+
+## Estado no endereço (ciclo 3)
+
+A URL é a fonte única do estado da busca: `/buscar?q=rock&aba=playlists&genero=ROCK&ordem=NOME`.
+
+| Parâmetro | Valores | Padrão (sai do endereço) |
+|---|---|---|
+| `q` | termo digitado | vazio |
+| `aba` | `musicas`, `playlists` | `musicas` |
+| `genero` | valor de `Genero` (ex.: `ROCK`) | sem gênero |
+| `ordem` | `MAIS_TOCADAS`, `RELEVANCIA`, `NOME`, `RECENTES` | `MAIS_TOCADAS` |
+
+- Digitar atualiza `q` depois de 300 ms sem digitar, com `replace`: a busca não empilha uma entrada no histórico a cada letra.
+- Trocar aba, gênero ou ordem empilha uma entrada nova no histórico.
+- Abrir `/buscar?q=rock` já mostra os resultados de "rock", e voltar à busca pelo histórico restaura a mesma tela.
+- Valor inválido no endereço é ignorado e volta ao padrão: `aba` desconhecida vira Músicas, `ordem` desconhecida vira Mais tocadas, `genero` fora da lista não filtra.
+- Playlist aberta pela aba Playlists leva a `/buscar/playlist/:id` e volta para a busca com o mesmo endereço ([flow-playlists.md](flow-playlists.md)).
 
 ## Testes mínimos
 

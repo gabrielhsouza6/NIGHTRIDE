@@ -26,7 +26,7 @@ flowchart LR
 │   └── src/
 │       ├── main/java/com/projeto/musica/
 │       │   ├── MusicaApplication.java
-│       │   ├── config/        segurança, JWT, CORS, propriedades, clientes HTTP
+│       │   ├── config/        segurança, JWT, CORS, propriedades, clientes HTTP, relógio (fuso do painel)
 │       │   ├── controller/    endpoints REST e tratamento global de erros
 │       │   ├── service/       regras de negócio e transações
 │       │   ├── repository/    interfaces Spring Data JPA
@@ -112,7 +112,9 @@ erDiagram
     USUARIO ||--o{ PLAYLIST : possui
     USUARIO ||--o{ REPRODUCAO : ouve
     USUARIO ||--o{ FAVORITO : marca
+    USUARIO ||--o{ PLAYLIST_FAVORITA : favorita
     MUSICA ||--o{ FAVORITO : recebe
+    PLAYLIST ||--o{ PLAYLIST_FAVORITA : recebe
     USUARIO }o--o{ USUARIO : segue
     MUSICA ||--o{ MATERIAL : tem
     MUSICA ||--o{ REPRODUCAO : recebe
@@ -164,6 +166,7 @@ erDiagram
 | etiquetas | String(500) | só `JAMENDO`: gêneros, clima e instrumentos do `musicinfo`, em minúsculas, separados por vírgula (recomendação) |
 | andamento | String(12) | só `JAMENDO`: `speed` (verylow a veryhigh). Texto, sem CHECK no banco |
 | voz | String(14) | só `JAMENDO`: `vocal` ou `instrumental` |
+| noPainel | boolean | padrão true (`no_painel`, `default true` no banco): conta nos números do painel do artista; só faz sentido em `PUBLICADA` |
 
 **`Material`** (`materiais`): cifra ou partitura de uma música.
 
@@ -179,7 +182,8 @@ erDiagram
 
 **`Playlist`** (`playlists`): id, nome (1–80), descricao (até 300), dono (Usuario), publica (boolean, padrão false), criadoEm.
 **`PlaylistItem`** (`playlist_itens`): id, playlist, musica, posicao (int). A mesma música pode aparecer mais de uma vez.
-**`Reproducao`** (`reproducoes`): id, usuario, musica, tocadaEm. Alimenta histórico, recomendação e painel.
+**`PlaylistFavorita`** (`playlists_favoritas`): id, usuario, playlist, criadoEm; único por (`usuario`, `playlist`). Só playlists públicas de outras pessoas. Quando a playlist fica privada, a favoritação fica guardada e some da lista.
+**`Reproducao`** (`reproducoes`): id, usuario, musica, tocadaEm, completa (boolean, padrão false: a pessoa ouviu 90% da duração). Alimenta histórico, recomendação e painel; a coluna `completa` alimenta os minutos ouvidos.
 
 **Enums**
 
@@ -187,7 +191,7 @@ erDiagram
 - `Genero`: `POP`, `ROCK`, `ELETRONICA`, `HIPHOP`, `JAZZ`, `CLASSICA`, `FOLK`, `METAL`, `REGGAE`, `BLUES`, `SOUL`, `LATINA`, `AMBIENTE`, `TRILHA_SONORA`, `OUTRO`. Cada um com rótulo em pt-BR e a tag correspondente do Jamendo (`pop`, `rock`, `electronic`, `hiphop`, `jazz`, `classical`, `folk`, `metal`, `reggae`, `blues`, `soul`, `latin`, `ambient`, `soundtrack`).
 - `Origem`, `LetraOrigem`, `TipoMaterial` como acima.
 
-Exclusão: apagar uma música publicada apaga seus arquivos, materiais, itens de playlist, reproduções e favoritos (cascata no service, dentro de uma transação). Músicas do Jamendo não são apagadas.
+Exclusão: apagar uma música publicada apaga seus arquivos, materiais, itens de playlist, reproduções e favoritos (cascata no service, dentro de uma transação). Músicas do Jamendo não são apagadas. Apagar uma playlist apaga também as favoritações dela.
 
 ### 3.4 Armazenamento de arquivos
 
@@ -258,7 +262,8 @@ Todos sob `/api`, JSON em pt-BR. Listas paginadas usam `?page=` (tamanho fixo de
 | `PUT /musicas/{id}` | JWT, dono | edita dados e arquivos | [publish](flow-publish.md) |
 | `DELETE /musicas/{id}` | JWT, dono | apaga | [publish](flow-publish.md) |
 | `GET /musicas/{id}/audio`, `/capa`, `/video` | público | arquivos (áudio com `Range`) | [player](flow-player.md) |
-| `POST /musicas/{id}/reproducoes` | JWT | registra uma reprodução | [player](flow-player.md) |
+| `POST /musicas/{id}/reproducoes` | JWT | registra uma reprodução; responde `201 { id }` | [player](flow-player.md) |
+| `PUT /reproducoes/{id}/completa` | JWT, dono da reprodução | marca a reprodução como escuta completa (90% ouvidos); 204, idempotente | [player](flow-player.md) |
 | `GET /historico` | JWT | ouvidas recentemente | [player](flow-player.md) |
 | `GET /musicas/{id}/letra` | público | `{ letra, origem, sincronizada }` (busca no LRCLIB e no Jamendo na primeira vez) | [lyrics-sheets](flow-lyrics-sheets.md) |
 | `GET /musicas/{id}/materiais` | público | cifras e partituras, com o preferido marcado | [lyrics-sheets](flow-lyrics-sheets.md) |
@@ -273,10 +278,13 @@ Todos sob `/api`, JSON em pt-BR. Listas paginadas usam `?page=` (tamanho fixo de
 | `POST /playlists/{id}/musicas` | JWT, dono | adiciona `{musicaId}` | [playlists](flow-playlists.md) |
 | `DELETE /playlists/{id}/itens/{itemId}` | JWT, dono | remove item | [playlists](flow-playlists.md) |
 | `PUT /playlists/{id}/ordem` | JWT, dono | nova ordem `[itemId…]` | [playlists](flow-playlists.md) |
+| `PUT` / `DELETE /playlists/{id}/favorita` | JWT | favoritar / desfavoritar playlist pública de outra pessoa | [playlists](flow-playlists.md) |
+| `GET /playlists/favoritas` | JWT | playlists favoritadas que continuam públicas | [playlists](flow-playlists.md) |
 | `GET /recomendacoes/continuacao?sementes=&excluir=&quantidade=` | JWT | sugestões para continuar a fila quando ela acaba | [recommendations](flow-recommendations.md) |
 | `GET /recomendacoes` | JWT | recomendações do início ("Para você"; planejado) | [recommendations](flow-recommendations.md) |
 | `GET /musicas/{id}/download` | JWT | baixa o áudio, se permitido | [download](flow-download.md) |
 | `GET /painel` | JWT | números das minhas músicas publicadas | [dashboard](flow-dashboard.md) |
+| `PUT /painel/musicas/{id}` | JWT, dono | `{ noPainel }`: conta ou não a música no painel; 204 | [dashboard](flow-dashboard.md) |
 
 ### 3.7 Configuração
 
@@ -310,7 +318,7 @@ Chamadas HTTP externas usam o `RestClient` do Spring (já incluído); nenhuma bi
 React 19 + TypeScript + Vite, React Router para as rotas, `fetch` nativo num cliente fino (`src/api/cliente.ts`), ícones Lucide. Sem biblioteca de estado global: três contextos React bastam.
 
 - **`AuthContext`**: token e `expiraEm` (guardados em `localStorage`), usuário logado, `entrar`, `sair`. O cliente HTTP anexa `Authorization: Bearer` só se o token ainda não expirou; token vencido é descartado antes de sair a requisição. Em rota protegida, 401 limpa a sessão e manda para `/entrar`. Em chamada pública (página da música, áudio, letra, materiais), 401 limpa a sessão e repete a chamada sem token, sem sair da página.
-- **`PlayerContext`**: um único `<audio>` montado no topo da árvore (fora das rotas, para a música não parar ao trocar de tela), fila, índice atual, estado (tocando, pausado, carregando, erro), `tocar(musica, fila?)`, `pausar`, `proxima`, `anterior`, `buscarPosicao`. Registra a reprodução quando a música passa de 30 s (ou termina, se for mais curta).
+- **`PlayerContext`**: um único `<audio>` montado no topo da árvore (fora das rotas, para a música não parar ao trocar de tela), fila, índice atual, estado (tocando, pausado, carregando, erro), `tocar(musica, fila?)`, `pausar`, `proxima`, `anterior`, `buscarPosicao`. Registra a reprodução quando a música passa de 30 s (ou termina, se for mais curta) e, ao ouvir 90% da duração, marca a escuta completa com `PUT /reproducoes/{id}/completa` (usa o id devolvido pelo registro; falhas são silenciosas).
 - **`FavoritosContext`**: guarda a última escolha de favorito por música (`useFavorita`), para o coração do cartão, do player e da página da música ficarem iguais sem recarregar. É descartado ao sair ou ao entrar com outra conta.
 
 ### 4.2 Rotas
@@ -319,15 +327,16 @@ React 19 + TypeScript + Vite, React Router para as rotas, `fetch` nativo num cli
 |---|---|---|
 | `/entrar`, `/cadastrar` | entrada e cadastro | não |
 | `/` | início: recomendações, ouvidas recentemente, novidades de quem sigo, minhas playlists | sim |
-| `/buscar` | busca de músicas e playlists públicas | sim |
+| `/buscar` | busca de músicas e playlists públicas; o estado fica no endereço (`q`, `aba`, `genero`, `ordem`) | sim |
+| `/buscar/playlist/:id` | uma playlist aberta pela busca, com "Voltar à busca" (lugar: mapa da linha) | sim |
 | `/musica/:id` | página da música (pública; ações pedem login) | não |
 | `/tocando` | tocando agora: só a janela, letra e próximas paradas (sem música tocando, volta para `/`) | não |
 | `/favoritos` | favoritas | sim |
-| `/playlists`, `/playlist/:id` | minhas playlists / uma playlist | sim |
+| `/playlists`, `/playlist/:id` | minhas playlists e favoritas / uma playlist | sim |
 | `/perfil/:username` | perfil público | sim |
 | `/configuracoes` | perfil e instrumento principal | sim |
 | `/publicar`, `/musica/:id/editar` | publicar / editar música | sim |
-| `/painel` | painel das minhas publicações | sim |
+| `/painel` | painel das minhas músicas publicadas: números, gráfico de 30 dias e tabela com o interruptor "Contar no painel" | sim |
 
 ### 4.3 Visualizador
 

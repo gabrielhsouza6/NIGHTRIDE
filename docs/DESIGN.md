@@ -15,7 +15,7 @@ Desde o ciclo 2 o app inteiro se passa **dentro do ônibus** (o produto passou a
 | Seu banco | Início, página da música | Sentado: janela grande ao lado, com a música tocando escrita no vidro e a capa refletida |
 | Janela | Tocando agora | Só a janela, com o letreiro de LED interno acima e a coluna de letra e próximas paradas |
 | Bagageiro | Favoritas (a mochila), Playlists | Faixa de janelas vista do corredor, com os trilhos do bagageiro na frente |
-| Fundão | Publicar, Editar | O vidro traseiro, largo; o fundão é onde se toca música no ônibus |
+| Fundão | Publicar, Editar, Painel | O vidro traseiro, largo; o fundão é onde se toca música no ônibus |
 
 O mundo aparece nestes elementos e só neles:
 
@@ -166,7 +166,7 @@ Como a batida é achada (`player/batida.ts`, detalhes em ARCHITECTURE §4.3):
 
 ### Corredor (navegação)
 
-A planta do ônibus vista de cima: contorno `borda` com cantos de ônibus e para-brisa (borda de 6px) na frente, corredor tracejado, os lugares da frente para o fundo (Buscar, Início, Favoritas, Playlists, Publicar) e "Sair" fora da carroceria. O ponto âmbar é "você" e anda até o lugar da tela atual (encaixe de 620 ms, `easeInOutCubic`); na página da música ele fica no banco. O nome do lugar ("Mapa da linha", "Seu banco", "Mochila", "Bagageiro", "Fundão") é decoração (`aria-hidden`): o link se chama pela ação.
+A planta do ônibus vista de cima: contorno `borda` com cantos de ônibus e para-brisa (borda de 6px) na frente, corredor tracejado, os lugares da frente para o fundo (Buscar, Início, Favoritas, Playlists, Publicar, Painel) e "Sair" fora da carroceria. O ponto âmbar é "você" e anda até o lugar da tela atual (encaixe de 620 ms, `easeInOutCubic`); na página da música ele fica no banco. O nome do lugar ("Mapa da linha", "Seu banco", "Mochila", "Bagageiro", "Fundão") é decoração (`aria-hidden`): o link se chama pela ação. O item Painel tem o subtítulo "Última fila", também decorativo.
 
 ### Letreiro de LED interno
 
@@ -188,15 +188,21 @@ Letra / Cifra / Partitura na página da música e no "tocando agora". Aba ativa 
 
 Capa quadrada, título, artista, gênero. Ao passar o mouse ou focar, aparece o botão de tocar. Música tocando: título em âmbar e um indicador de "tocando" que não depende só da cor (ícone de equalizador).
 
+### Painel do artista
+
+- Quatro números no topo, com o rótulo ao lado, em números tabulares. Celular: grade 2×2. A nota "Minutos contados desde 25/11/2026" fica embaixo deles.
+- Gráfico de linha das reproduções dos últimos 30 dias: cor de texto, sem âmbar (âmbar é só estado ativo). Quem lê tela tem a descrição com total e pico, e uma tabela oculta.
+- Tabela por música, ordenável pelos cabeçalhos (botões com `aria-sort`). Cada linha tem o interruptor "Contar no painel" (checkbox), otimista e com reversão em erro. Músicas fora do painel continuam na tabela, com o interruptor desligado. Celular: a tabela vira lista, uma música por bloco.
+
 ### Campos
 
-Fundo `painel`, borda `borda`, rótulo sempre visível acima. Erro: borda e texto `erro` com a mensagem embaixo.
+Fundo `painel`, borda `borda`, rótulo sempre visível acima. Erro: borda e texto `erro` com a mensagem embaixo. Exceção: o campo da busca não tem rótulo visível, porque o título grande da tela já diz o que é; o nome acessível fica em `aria-label`.
 
 ### Estados vazios e de erro
 
 Vazio (`EstadoVazio`) é uma linha ainda sem paradas: à esquerda, o traço da "Linha e paradas" tracejado em `borda`, terminando num círculo só de contorno `texto-sub`; à direita, título opcional (`titulo-3`), a frase e a ação que resolve o vazio. Sem cartão de fundo e sem âmbar, porque nada ali está tocando. Dentro de uma seção que já tem título, o vazio vai sem título.
 
-Cada vazio diz o que aconteceu e oferece a saída concreta: "Nada encontrado para “zzz”" com "Limpar busca" e "Tirar filtro de Rock"; "Nenhuma favorita ainda" com "Buscar músicas"; catálogo sem músicas com "Publicar música". Outros textos: "Letra indisponível para esta música." / "O Jamendo não respondeu. Mostrando só as músicas publicadas aqui."
+Cada vazio diz o que aconteceu e oferece a saída concreta: "Nada encontrado para “zzz”" com "Limpar busca" e "Tirar filtro de Rock"; "Nenhuma favorita ainda" com "Buscar músicas"; "Você ainda não favoritou playlists." com "Buscar playlists"; catálogo sem músicas com "Publicar música". Outros textos: "Letra indisponível para esta música." / "O Jamendo não respondeu. Mostrando só as músicas publicadas aqui."
 
 Carregando, o esqueleto tem a forma exata do que vai chegar, pulsando por 4,8 s e depois parado (com movimento reduzido, parado desde o início):
 
@@ -218,12 +224,13 @@ Página da música do Jamendo mostra "Música de {artista} no Jamendo, licença 
 | Busca | Campo grande, filtro por gênero, "Ordenar por" (Mais tocadas, Relevância, Nome, Mais recentes), abas Músicas / Playlists; na aba Músicas, uma linha com as paradas (publicadas e Jamendo intercaladas), sem títulos de seção nem marca de origem |
 | Música | Capa, título, artista, publicador, ações (tocar, favoritar, adicionar à playlist, compartilhar, baixar), abas Letra/Cifra/Partitura, clipe quando houver, créditos |
 | Tocando agora | Letreiro interno + janela + coluna com "Voltar", "Tela cheia", letra e próximas paradas (a atual e as 3 seguintes; tocar numa pula para ela). Cifra e partitura entram quando existirem (ciclo 3) |
-| Playlist | Nome, dono, pública/privada, linha com as músicas como paradas, reordenar arrastando ou por teclado |
+| Playlist | Nome, dono, pública/privada, linha com as músicas como paradas, reordenar arrastando ou por teclado; coração "Favoritar playlist" para playlists públicas de outras pessoas. Aberta pela busca (`/buscar/playlist/:id`), traz "Voltar à busca" no topo e a navegação marca Buscar |
+| Playlists | Duas seções: "Suas playlists" (com "Criar playlist") e "Favoritas"; cada uma com carregando, vazio e erro |
 | Favoritas | Lista de músicas |
 | Perfil | Foto, nome, instrumento, seguir, músicas publicadas, playlists públicas |
 | Configurações | Nome, bio, foto, instrumento principal |
 | Publicar / Editar | Formulário em etapas visíveis numa só página: áudio, dados, letra, capa e clipe, cifras e partituras por instrumento, permitir download |
-| Painel | Total de reproduções, favoritos e seguidores; reproduções dos últimos 30 dias; tabela por música |
+| Painel | Quatro números (reproduções, minutos ouvidos, favoritos, em playlists), gráfico dos últimos 30 dias e tabela por música com o interruptor "Contar no painel" ([detalhes](#painel-do-artista)) |
 
 ## Faça e não faça
 

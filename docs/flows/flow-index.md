@@ -53,7 +53,7 @@ Toda música, publicada ou do Jamendo, vira uma linha em `musicas` com um `id` p
 | [flow-search.md](flow-search.md) | buscar música (local + Jamendo), buscar playlists públicas | 1 |
 | [flow-player.md](flow-player.md) | escutar música, fila, histórico | 1 |
 | [flow-favorites.md](flow-favorites.md) | favoritar música | 1 |
-| [flow-playlists.md](flow-playlists.md) | criar playlist, publicar playlist (pública/privada) | 1 |
+| [flow-playlists.md](flow-playlists.md) | criar playlist, publicar playlist (pública/privada) | 1 (favoritar playlist: 3) |
 | [flow-publish.md](flow-publish.md) | publicar música (áudio, capa, letra; clipe no ciclo 3) | 1 |
 | [flow-profile.md](flow-profile.md) | perfil, instrumento principal | 2 |
 | [flow-lyrics-sheets.md](flow-lyrics-sheets.md) | ler a letra, mostrar cifra, mostrar partitura, adaptar ao instrumento | 2 |
