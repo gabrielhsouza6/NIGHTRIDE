@@ -88,7 +88,7 @@ Todo `font-size` do código vem de um token `--tam-*` em `frontend/src/styles/to
 
 ## Layout
 
-- **Desktop (≥ 1024px):** sem faixa no topo. Corredor à esquerda (236px), da altura da tela: placa de LED na frente, a planta do ônibus com os lugares (rótulo da ação + nome do lugar) e "Sair" (descer) no pé. Barra do player fixa embaixo (96px, com 24px de margem).
+- **Desktop (≥ 1024px):** sem faixa no topo. Corredor à esquerda (236px), da altura da tela e fixo nela (não sticky: com escala de tela fracionária, o sticky faz os ícones tremerem ao rolar): placa de LED na frente, a planta do ônibus com os lugares (rótulo da ação + nome do lugar) e "Sair" (descer) no pé. Barra do player fixa embaixo (96px, com 24px de margem).
 - **Tablet (640–1023px):** corredor só com ícones (84px) e sem a placa.
 - **Celular (< 640px):** corredor na barra inferior, o ônibus de lado com o ponto "você" na borda de cima; barra do player compacta logo acima.
 - **Onde fica a janela (`data-lugar` no Layout):** a partir de 900px, no banco ela fica à esquerda (7fr) e a tela à direita (5fr); no "tocando agora" ela ocupa tudo menos a coluna de 428px; no mapa da linha é uma coluna à direita (24%); nesses três ela acompanha a rolagem (sticky). No bagageiro e no fundão é uma faixa no topo. Abaixo de 900px, toda janela é uma faixa no topo da tela (o banco com 36vh, o "tocando agora" com 56vh).

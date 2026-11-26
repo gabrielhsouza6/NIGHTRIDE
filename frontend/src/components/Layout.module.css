@@ -56,7 +56,8 @@
     --margem-lateral: var(--esp-lg);
     --reserva-player: 112px;
     --larg-trilho: 84px;
-    grid-template-columns: auto minmax(0, 1fr);
+    /* O corredor é fixo (fora do fluxo): a casca guarda o lugar dele. */
+    padding-left: var(--larg-trilho);
   }
 
   .conteudo {
@@ -65,7 +66,6 @@
 
   .semNavegacao {
     --larg-trilho: 0px;
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
