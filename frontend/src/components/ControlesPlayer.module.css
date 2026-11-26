@@ -35,7 +35,9 @@
   transform: scale(0.92);
 }
 
-/* O botão de tocar é a luz âmbar do player; o anel pisca na batida (--pulso vem do ritmo da música). */
+/* O botão de tocar é a luz âmbar do player; o anel pisca na batida (--pulso vem do ritmo da música).
+   O anel fica colado ao botão e só acende, sem crescer: na faixa de 64px ele não pode invadir a linha
+   de posição em cima nem os botões ao lado. */
 .play {
   --pulso: 0;
   position: relative;
@@ -48,11 +50,10 @@
 .play::after {
   content: '';
   position: absolute;
-  inset: -5px;
+  inset: -3px;
   border: 2px solid var(--cor-led);
   border-radius: inherit;
   opacity: calc(var(--pulso) * 0.75);
-  transform: scale(calc(1 + var(--pulso) * 0.16));
   pointer-events: none;
 }
 
