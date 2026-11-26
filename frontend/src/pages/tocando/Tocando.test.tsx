@@ -17,9 +17,11 @@ vi.mock('../../api/sessao', () => ({ lerSessao: () => null }))
 let usuario: { id: number; username: string } | null = null
 vi.mock('../../auth/AuthContext', () => ({ useAuth: () => ({ usuario }) }))
 const minhasPlaylists = vi.fn()
+const playlistsFavoritas = vi.fn()
 const obterPlaylist = vi.fn()
 vi.mock('../../api/playlists', () => ({
   minhasPlaylists: () => minhasPlaylists(),
+  playlistsFavoritas: () => playlistsFavoritas(),
   obterPlaylist: (id: number) => obterPlaylist(id),
 }))
 
@@ -60,6 +62,7 @@ describe('Tocando', () => {
   beforeEach(() => {
     obterLetra.mockReset()
     minhasPlaylists.mockReset()
+    playlistsFavoritas.mockReset().mockResolvedValue([])
     obterPlaylist.mockReset()
     usuario = null
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve())
@@ -160,5 +163,30 @@ describe('Tocando', () => {
     expect(obterPlaylist).toHaveBeenCalledWith(7)
     await screen.findByRole('heading', { name: 'Tocando agora: Música 10' })
     expect(player.fila?.itens.map((m) => m.id)).toEqual([10, 11])
+  })
+
+  it('também oferece as playlists favoritas, de outras pessoas', async () => {
+    usuario = { id: 1, username: 'ana' }
+    obterLetra.mockResolvedValue({ letra: null, origem: null })
+    minhasPlaylists.mockResolvedValue([])
+    playlistsFavoritas.mockResolvedValue([
+      { id: 9, nome: 'Madrugada', publica: true, donoUsername: 'bruno', totalMusicas: 1 },
+    ])
+    obterPlaylist.mockResolvedValue({
+      id: 9, nome: 'Madrugada', descricao: null, publica: true, dono: null, souDono: false,
+      itens: [{ itemId: 20, posicao: 0, musica: musica(20) }],
+    })
+    montar('/')
+    act(() => player.tocar(musica(1), [musica(1)]))
+    await userEvent.click(screen.getByRole('link', { name: 'Olhar pela janela' }))
+
+    const secao = await screen.findByRole('region', { name: 'Trocar de playlist' })
+    const campo = await within(secao).findByRole('combobox', { name: 'Playlist' })
+    expect(within(campo).queryByRole('group')).not.toBeInTheDocument()
+    await userEvent.selectOptions(campo, '9')
+    await userEvent.click(within(secao).getByRole('button', { name: 'Tocar playlist' }))
+
+    expect(obterPlaylist).toHaveBeenCalledWith(9)
+    await screen.findByRole('heading', { name: 'Tocando agora: Música 20' })
   })
 })

@@ -1,11 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { minhasPlaylists, obterPlaylist } from '../../api/playlists'
+import { minhasPlaylists, obterPlaylist, playlistsFavoritas } from '../../api/playlists'
 import type { PlaylistResumo } from '../../api/tipos'
 import { usePlayer } from '../../player/PlayerContext'
 import estilos from './Tocando.module.css'
 
-type Lista = { situacao: 'carregando' } | { situacao: 'erro' } | { situacao: 'ok'; playlists: PlaylistResumo[] }
+type Lista =
+  | { situacao: 'carregando' }
+  | { situacao: 'erro' }
+  | { situacao: 'ok'; playlists: PlaylistResumo[] }
 
 function plural(n: number): string {
   return n === 1 ? '1 música' : `${n} músicas`
@@ -13,6 +16,7 @@ function plural(n: number): string {
 
 /**
  * Escolher outra playlist sem sair da janela: a fila passa a ser a playlist escolhida, do começo.
+ * Oferece as suas e as favoritas (de outras pessoas) numa lista só.
  * Só para quem entrou (o tocando agora também abre sem conta, pela página pública da música).
  */
 export default function TrocarPlaylist() {
@@ -24,8 +28,8 @@ export default function TrocarPlaylist() {
 
   useEffect(() => {
     let ativo = true
-    minhasPlaylists()
-      .then((playlists) => ativo && setLista({ situacao: 'ok', playlists }))
+    Promise.all([minhasPlaylists(), playlistsFavoritas()])
+      .then(([minhas, favoritas]) => ativo && setLista({ situacao: 'ok', playlists: [...minhas, ...favoritas] }))
       .catch(() => ativo && setLista({ situacao: 'erro' }))
     return () => {
       ativo = false
