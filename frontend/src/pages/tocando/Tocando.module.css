@@ -57,34 +57,178 @@
   }
 }
 
-/* Letra com tempos: a caixa rola sozinha; o verso cantado acende em âmbar (é o que está tocando). */
+/*
+ * Letra com tempos. O palco guarda o pulso (`--pulso`, escrito a cada quadro) e o zoom do refrão; o verso atual cresce,
+ * a palavra cantada se enche de âmbar (barra de progresso no próprio texto) e, no refrão, tudo bate com a música.
+ * A batida pesa 0,35 na estrofe e 1 no refrão (`--forca-pulso`).
+ */
+[data-palco] {
+  --pulso: 0;
+  --forca-pulso: 0.35;
+  --zoom: 1;
+  --batida: calc(var(--pulso) * var(--forca-pulso));
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--raio-sm);
+}
+
+[data-palco][data-refrao='true'] {
+  --forca-pulso: 1;
+  --zoom: 1.07;
+}
+
 .versos {
   position: relative;
   max-height: min(24rem, 46vh);
   margin: 0;
-  padding: 0;
+  /* Folga constante (fora do refrão também, para as linhas não requebrarem ao entrar nele): o zoom de 1,07 fica coberto
+     e a primeira palavra, ao crescer na batida, não é cortada à esquerda. */
+  padding: 0 calc(100% - 100% / 1.07) 0 0.2em;
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;
   mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  transform: scale(var(--zoom));
+  transform-origin: 0 35%;
+  transition: transform 0.9s var(--curva-chegada);
 }
 
 .verso {
+  --s: 1;
   padding: 4px 0;
   color: var(--cor-texto-sub);
   font-size: var(--tam-letra);
   line-height: 1.45;
   overflow-wrap: anywhere;
-  transition: color 0.35s var(--curva-chegada);
+  transition:
+    color 0.4s var(--curva-chegada),
+    filter 0.6s var(--curva-chegada),
+    opacity 0.6s var(--curva-chegada),
+    margin-bottom 0.6s var(--curva-chegada);
 }
 
 .versoPassado {
-  color: color-mix(in srgb, var(--cor-texto-sub) 78%, var(--cor-superficie));
+  color: color-mix(in srgb, var(--cor-texto-sub) 60%, var(--cor-superficie));
+  filter: blur(0.6px);
+}
+
+/* No refrão, os outros versos apagam para o atual brilhar. */
+[data-palco][data-refrao='true'] .verso:not(.versoAtual) {
+  opacity: 0.35;
+}
+
+/*
+ * O verso atual cresce de verdade (transform), então quebra a linha já na largura dividida pela escala (o zoom é
+ * coberto pelo padding da lista): não sai da coluna. A altura que a escala acrescenta é reservada em `margin-bottom` pelo componente.
+ */
+[data-conteudo] {
+  display: block;
+  transform-origin: 0 0;
+  transition: transform 0.6s var(--curva-chegada);
 }
 
 .versoAtual {
-  color: var(--cor-led);
+  --s: 1.22;
+  color: var(--cor-texto);
+}
+
+.versoAtual[data-refrao='true'] {
+  --s: 1.34;
+}
+
+.versoAtual [data-conteudo] {
+  max-inline-size: calc(100% / var(--s));
+  transform: scale(var(--s));
+  animation: assentarVerso 0.6s var(--curva-chegada);
+}
+
+/* O verso novo entra desfocado e assenta. */
+@keyframes assentarVerso {
+  from {
+    filter: blur(3px);
+    opacity: 0.55;
+  }
+}
+
+/* Palavra do verso atual: a cantada se enche de âmbar da esquerda para a direita, as já cantadas ficam âmbar. */
+.versoAtual .palavra {
+  transition: transform 0.5s var(--curva-chegada);
+}
+
+.versoAtual .palavra[data-estado='agora'] {
+  background: linear-gradient(
+    90deg,
+    var(--cor-led) calc(var(--q, 0) * 100%),
+    var(--cor-texto) calc(var(--q, 0) * 100%)
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
   font-weight: 600;
+  transform: translateY(-0.1em);
+  text-shadow: 0 0 calc(6px + var(--batida) * 8px)
+    color-mix(in srgb, var(--cor-led) calc(28% + var(--batida) * 25%), transparent);
+}
+
+/* A palavra sobe quando começa a ser cantada e fica lá em cima até o verso acabar. */
+.versoAtual .palavra[data-estado='feita'] {
+  color: var(--cor-led);
+  transform: translateY(-0.1em);
+}
+
+/* Refrão: tranco na batida nas palavras cantadas e halo mais forte na atual. */
+[data-palco][data-refrao='true'] .versoAtual .palavra[data-estado] {
+  transition: transform 0.08s ease-out;
+  transform: translateY(-0.1em) scale(calc(1 + var(--pulso) * 0.09));
+}
+
+[data-palco][data-refrao='true'] .versoAtual .palavra[data-estado='agora'] {
+  text-shadow: 0 0 calc(8px + var(--pulso) * 16px)
+    color-mix(in srgb, var(--cor-led) calc(35% + var(--pulso) * 45%), transparent);
+}
+
+/* Fundo: brilho radial âmbar que respira com o refrão; o feixe atravessa a cada verso novo do refrão. */
+[data-fundo] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    120% 60% at 20% 35%,
+    color-mix(in srgb, var(--cor-led) calc(6% + var(--pulso) * 14%), transparent),
+    transparent 70%
+  );
+  transition: opacity 0.9s var(--curva-chegada);
+}
+
+[data-palco][data-refrao='true'] [data-fundo] {
+  opacity: 1;
+}
+
+[data-feixe] {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -40%;
+  width: 40%;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--cor-led) 20%, transparent), transparent);
+}
+
+[data-feixe][data-passa] {
+  animation: feixe 0.9s var(--curva-chegada);
+}
+
+@keyframes feixe {
+  from {
+    left: -40%;
+    opacity: 1;
+  }
+  to {
+    left: 110%;
+    opacity: 0;
+  }
 }
 
 /* Trecho instrumental: só um respiro na lista. */
@@ -151,4 +295,62 @@
 
 .aviso a {
   color: var(--cor-texto);
+}
+
+/* Palavras da letra: a cópia invisível em 600 reserva a largura da palavra cantada, para a linha não mexer. */
+.palavra {
+  display: inline-block;
+  white-space: pre-wrap;
+  max-inline-size: 100%;
+}
+
+.palavra::after {
+  content: attr(data-t);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+}
+
+/* Movimento reduzido: só cor e peso. Sem transform, animação, desfoque, zoom, feixe, fundo nem halo. */
+@media (prefers-reduced-motion: reduce) {
+  [data-palco],
+  [data-palco][data-refrao='true'] {
+    --zoom: 1;
+  }
+
+  .versos,
+  .verso,
+  [data-conteudo],
+  .versoAtual .palavra,
+  [data-palco][data-refrao='true'] .versoAtual .palavra[data-estado] {
+    transition: none;
+  }
+
+  .versos,
+  .versoAtual [data-conteudo],
+  .versoAtual .palavra[data-estado],
+  [data-palco][data-refrao='true'] .versoAtual .palavra[data-estado] {
+    transform: none;
+  }
+
+  .versoAtual [data-conteudo] {
+    max-inline-size: none;
+    animation: none;
+  }
+
+  .versoPassado {
+    filter: none;
+  }
+
+  .versoAtual .palavra[data-estado='agora'],
+  [data-palco][data-refrao='true'] .versoAtual .palavra[data-estado='agora'] {
+    text-shadow: none;
+  }
+
+  [data-fundo],
+  [data-feixe] {
+    display: none;
+  }
 }

@@ -229,7 +229,7 @@ Exclusão: apagar uma música publicada apaga seus arquivos, materiais, itens de
 
 **Letra da música** (`LetraService`). A de quem publicou vem sempre primeiro. Sem ela, a letra é procurada uma vez por música e guardada (`letraBuscada`), nesta ordem:
 
-1. LRCLIB com tempos (permite destacar o verso cantado no "tocando agora");
+1. LRCLIB com tempos (permite destacar o verso cantado no "tocando agora"). O leitor de LRC aceita também o LRC estendido (`<mm:ss.xx>` por palavra); sem tempos por palavra, eles são estimados pelo tamanho de cada palavra;
 2. a letra que o artista enviou ao Jamendo (`JamendoClient.letra`, `/tracks/?id=…&include=lyrics`; cerca de metade das faixas populares tem);
 3. LRCLIB só com texto.
 

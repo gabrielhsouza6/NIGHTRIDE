@@ -104,16 +104,96 @@ describe('Tocando', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Olhar pela janela' }))
 
     const letra = screen.getByRole('region', { name: 'Letra' })
-    expect(await within(letra).findByText('um')).toHaveAttribute('aria-current', 'true')
-    expect(within(letra).getByText('dois')).not.toHaveAttribute('aria-current')
+    expect((await within(letra).findByText('um')).closest('li')).toHaveAttribute('aria-current', 'true')
+    expect(within(letra).getByText('dois').closest('li')).not.toHaveAttribute('aria-current')
 
     const audio = document.querySelector('audio') as HTMLAudioElement
     Object.defineProperty(audio, 'currentTime', { configurable: true, value: 31 })
     act(() => {
       audio.dispatchEvent(new Event('timeupdate'))
     })
-    expect(within(letra).getByText('dois')).toHaveAttribute('aria-current', 'true')
+    expect(within(letra).getByText('dois').closest('li')).toHaveAttribute('aria-current', 'true')
     expect(within(letra).getByText('Letra do LRCLIB, base aberta de letras.')).toBeInTheDocument()
+  })
+
+  it('marca a palavra cantada e não mostra as marcas de tempo', async () => {
+    obterLetra.mockResolvedValue({
+      letra: 'um dois três\nfim',
+      origem: 'LRCLIB',
+      sincronizada: '[00:00.00] <00:00.00>um <00:01.00>dois <00:02.00>três\n[00:10.00] fim',
+    })
+    montar('/')
+    const lista = [1, 2].map(musica)
+    act(() => player.tocar(lista[0], lista))
+    await userEvent.click(screen.getByRole('link', { name: 'Olhar pela janela' }))
+    const letra = screen.getByRole('region', { name: 'Letra' })
+    await within(letra).findByText('um')
+
+    const audio = document.querySelector('audio') as HTMLAudioElement
+    Object.defineProperty(audio, 'currentTime', { configurable: true, value: 1.5 })
+    act(() => {
+      audio.dispatchEvent(new Event('timeupdate'))
+    })
+    expect(within(letra).getByText('dois')).toHaveAttribute('data-estado', 'agora')
+    expect(within(letra).getByText('um')).toHaveAttribute('data-estado', 'feita')
+    expect(within(letra).getByText('três')).not.toHaveAttribute('data-estado')
+    expect(within(letra).queryByText(/</)).toBeNull()
+  })
+
+  it('o palco marca o refrão', async () => {
+    obterLetra.mockResolvedValue({
+      letra: 'a\nvolta\nb\nvolta',
+      origem: 'LRCLIB',
+      sincronizada: '[00:00.00] a\n[00:05.00] volta\n[00:10.00] b\n[00:15.00] volta',
+    })
+    montar('/')
+    const lista = [1, 2].map(musica)
+    act(() => player.tocar(lista[0], lista))
+    await userEvent.click(screen.getByRole('link', { name: 'Olhar pela janela' }))
+    await within(screen.getByRole('region', { name: 'Letra' })).findAllByText('volta')
+
+    const audio = document.querySelector('audio') as HTMLAudioElement
+    const palco = document.querySelector('[data-palco]')
+    for (const [posicao, esperado] of [[6, 'true'], [11, 'false']] as const) {
+      Object.defineProperty(audio, 'currentTime', { configurable: true, value: posicao })
+      act(() => {
+        audio.dispatchEvent(new Event('timeupdate'))
+      })
+      expect(palco).toHaveAttribute('data-refrao', esperado)
+    }
+  })
+
+  it('nos saltos de posição os versos passados ficam cantados e os futuros limpos', async () => {
+    obterLetra.mockResolvedValue({
+      letra: 'a b',
+      origem: 'LRCLIB',
+      sincronizada: ['[00:00.00] aa a1', '[00:10.00] bb b1', '[00:20.00] cc c1', '[00:30.00] dd d1'].join('\n'),
+    })
+    montar('/')
+    const lista = [1, 2].map(musica)
+    act(() => player.tocar(lista[0], lista))
+    await userEvent.click(screen.getByRole('link', { name: 'Olhar pela janela' }))
+    const letra = screen.getByRole('region', { name: 'Letra' })
+    await within(letra).findByText('aa')
+
+    const audio = document.querySelector('audio') as HTMLAudioElement
+    const irPara = (segundos: number) => {
+      Object.defineProperty(audio, 'currentTime', { configurable: true, value: segundos })
+      act(() => {
+        audio.dispatchEvent(new Event('timeupdate'))
+      })
+    }
+    const estadosDe = (i: number) =>
+      [...letra.querySelectorAll('li')[i].querySelectorAll('[data-t]')].map((s) => s.getAttribute('data-estado'))
+
+    irPara(31)
+    expect(estadosDe(1)).toEqual(['feita', 'feita'])
+    expect(estadosDe(2)).toEqual(['feita', 'feita'])
+
+    irPara(11)
+    expect(estadosDe(0)).toEqual(['feita', 'feita'])
+    expect(estadosDe(2)).toEqual([null, null])
+    expect(estadosDe(3)).toEqual([null, null])
   })
 
   it('tocar numa parada pula para ela', async () => {

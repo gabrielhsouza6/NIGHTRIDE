@@ -1,5 +1,5 @@
 import { ArrowLeft, Fullscreen, Minimize } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { obterLetra } from '../../api/musicas'
 import { useAuth } from '../../auth/AuthContext'
@@ -8,8 +8,8 @@ import LinhaParadas from '../../components/LinhaParadas'
 import { useTituloPagina } from '../../components/tituloPagina'
 import { pedirTelaCheia, sairDaTelaCheia } from '../../cena/telaCheia'
 import { usePlayer } from '../../player/PlayerContext'
-import { movimentoReduzido } from '../../player/ritmo'
-import { lerLrc, versoNaPosicao, type Verso } from './lrc'
+import LetraCantada from './LetraCantada'
+import { lerLrc } from './lrc'
 import estilos from './Tocando.module.css'
 import TrocarPlaylist from './TrocarPlaylist'
 
@@ -36,39 +36,6 @@ function useLetra(id: number | null): EstadoLetra | null {
   return estado && estado.id === id ? estado : null
 }
 
-/**
- * Letra com tempos: o verso sendo cantado fica em âmbar (é o que está tocando) e a caixa rola sozinha para
- * mantê-lo à vista, um pouco acima do meio. Só a caixa rola, nunca a página.
- */
-function LetraCantada({ versos, posicao }: { versos: Verso[]; posicao: number }) {
-  const atual = versoNaPosicao(versos, posicao)
-  const caixa = useRef<HTMLOListElement>(null)
-
-  useEffect(() => {
-    const lista = caixa.current
-    const verso = lista?.querySelector<HTMLElement>('[aria-current="true"]')
-    if (!lista || !verso || typeof lista.scrollTo !== 'function') return
-    lista.scrollTo({
-      top: verso.offsetTop - lista.clientHeight * 0.35,
-      behavior: movimentoReduzido() ? 'auto' : 'smooth',
-    })
-  }, [atual])
-
-  return (
-    <ol ref={caixa} className={estilos.versos}>
-      {versos.map((v, i) => (
-        <li
-          key={`${v.tempo}-${i}`}
-          className={i === atual ? `${estilos.verso} ${estilos.versoAtual}` : i < atual ? `${estilos.verso} ${estilos.versoPassado}` : estilos.verso}
-          aria-current={i === atual && v.texto ? 'true' : undefined}
-        >
-          {v.texto || <span className={estilos.pausa} aria-hidden="true" />}
-        </li>
-      ))}
-    </ol>
-  )
-}
-
 function FonteLetra({ origem }: { origem: LetraOrigem | null }) {
   if (origem === 'LRCLIB') return <p className={estilos.fim}>Letra do LRCLIB, base aberta de letras.</p>
   if (origem === 'JAMENDO') return <p className={estilos.fim}>Letra enviada pelo artista ao Jamendo.</p>
@@ -90,7 +57,7 @@ function useTelaCheia(): boolean {
  * Aqui fica a coluna ao lado: letra, as próximas paradas da fila e a troca de playlist. Esc ou "Voltar" levanta do banco.
  */
 export default function Tocando() {
-  const { atual, fila, posicao, irPara, alternar, procurandoSugestoes } = usePlayer()
+  const { atual, fila, posicao, estado: estadoPlayer, irPara, alternar, procurandoSugestoes } = usePlayer()
   const navegar = useNavigate()
   const { usuario } = useAuth()
   const letra = useLetra(atual?.id ?? null)
@@ -170,7 +137,7 @@ export default function Tocando() {
             Não foi possível carregar a letra agora.
           </p>
         ) : versos.length > 0 ? (
-          <LetraCantada key={atual.id} versos={versos} posicao={posicao} />
+          <LetraCantada key={atual.id} versos={versos} posicao={posicao} tocando={estadoPlayer === 'tocando'} />
         ) : letra.letra ? (
           <p key={atual.id} className={estilos.letra}>
             {letra.letra}

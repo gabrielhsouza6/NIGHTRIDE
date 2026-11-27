@@ -75,7 +75,7 @@ Todo `font-size` do código vem de um token `--tam-*` em `frontend/src/styles/to
 - `titulo-2` 32px/700: título da página (o `h1` de cada tela).
 - `titulo-3` 22px/700: título de seção dentro da tela (classe `tituloSecao` de `Pagina.module.css`) e de estado vazio.
 - `corpo` 16px/400: texto geral; 600 em nomes de música e de playlist em lista; 700 em botões.
-- `letra` 22px/400, entrelinha 1,6: letra da música.
+- `letra` 22px/400, entrelinha 1,6: letra da música. Na letra cantada, a palavra que está sendo cantada fica em 600 (semibold, o único peso extra); uma cópia invisível em 600 reserva a largura de cada palavra, para o peso não empurrar as vizinhas.
 - `pequeno` 15px/600: metadados, abas, chips, tempo, erros.
 - `legenda` 12px/600: rótulos da barra de navegação do celular, onde seis itens dividem a largura.
 
@@ -101,6 +101,7 @@ Todo `font-size` do código vem de um token `--tam-*` em `frontend/src/styles/to
 
 - A profundidade vem da janela: moldura interna (`inset 0 0 0 10px`) e sombra `0 20px 40px rgba(0,0,0,.5)`.
 - Cartões não têm sombra; separam-se do fundo pela cor `superficie`.
+- Exceções intencionais na letra cantada: o preenchimento âmbar da palavra (`background-clip: text`) é uma barra de progresso dentro do texto, e o halo da palavra cantada é o halo de um LED aceso, que respira com a batida (0,35 da força na estrofe, inteira no refrão).
 - Brilho (glow) só em fontes de luz reais do mundo: texto dos letreiros de LED e luzes da cidade (postes, janelas, faróis). Na interface, o que pulsa no ritmo é anel ou moldura âmbar (estado "tocando"), não halo decorativo.
 
 ## Movimento
@@ -115,9 +116,11 @@ Vocabulário tirado da referência de movimento (motion-reference.takayustudio.j
 | Música nova | Letreiro: letras acendem em sequência (staggered letters, `steps(3)`); título e letra na janela entram desfocados e assentam (blur resolve + tracking) | até 900 ms |
 | Resultados da busca | Traço desenhado (path) e paradas chegando em sequência (stagger) | 700 ms; 35 ms por parada |
 | Batida da música | Pulso: anel, moldura e brilho crescem e decaem | subida ~45 ms, queda ~260 ms |
+| Letra cantada | O verso atual cresce (1,22; refrão 1,34) e entra desfocado, assentando; a palavra cantada se enche de âmbar e sobe 0,1em, e as cantadas ficam no alto até o verso acabar; os versos passados esmaecem com desfoque leve | 600 ms o verso, 500 ms a palavra |
+| Refrão | Zoom de 1,07 na letra, outros versos a 35%, brilho âmbar no fundo, feixe de luz a cada verso novo; as palavras cantadas dão um tranco na batida (escala até 1,09) e a atual ganha halo | 900 ms o zoom e o feixe; tranco ~80 ms |
 | Letreiro de destino | Reescrita coluna a coluna, com a cabeça de varredura acesa fraca | 700 ms |
 
-`prefers-reduced-motion`: sem view transition, sem deslocamentos nem letras em sequência (só esmaecimento), cidade parada e nada pulsa.
+`prefers-reduced-motion`: sem view transition, sem deslocamentos nem letras em sequência (só esmaecimento), cidade parada e nada pulsa. Na letra cantada: sem transform, animação, desfoque, zoom, feixe, fundo nem halo; ficam só a cor e o peso (a palavra acende inteira quando começa).
 
 ## Formas
 
