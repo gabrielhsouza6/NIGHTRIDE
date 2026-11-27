@@ -1,0 +1,4 @@
+# Gerados pela transcrição (dados do acervo, não vão para o git)
+*.csv
+*.jsonl
+__pycache__/
