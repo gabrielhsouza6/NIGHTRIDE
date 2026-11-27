@@ -119,3 +119,14 @@ describe('versoNaPosicao', () => {
     expect(versoNaPosicao(versos, 300)).toBe(2)
   })
 })
+
+describe('lerLrc: palavra que começa com "<"', () => {
+  it('lê "<3" como uma palavra, sem confundir com marca', () => {
+    const verso = lerLrc('[00:01.00] <00:01.00>eu <00:01.50><3')[0]
+    expect(verso.texto).toBe('eu <3')
+    expect(verso.palavras.map((p) => [p.tempo, p.texto])).toEqual([
+      [1, 'eu'],
+      [1.5, '<3'],
+    ])
+  })
+})
