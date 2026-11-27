@@ -37,6 +37,7 @@ sequenceDiagram
 - `duracaoSegundos` vem do frontend, lido do arquivo com um `<audio>` antes de enviar (o backend não decodifica áudio). Aceito entre 1 s e 30 min.
 - Se o service falhar depois de gravar arquivos, apaga os arquivos já gravados (nada órfão no disco).
 - Letra digitada grava `letraOrigem = PUBLICADOR`, `letraBuscada = true` (não consulta o LRCLIB).
+- Tempo por palavra: ao escolher o áudio, o formulário pode pedir uma análise (`POST /api/analises`, ver ARCHITECTURE 3.6) e alinha a letra digitada às palavras que o modelo ouviu; a pessoa também pode marcar à mão. Antes de enviar, o frontend confere os tempos contra a duração (estimados do modelo são limitados a [0, duração] e nunca decrescem; marca à mão fora de ordem ou além do fim vira erro no campo Letra) e manda `letraSincronizada` em `dados` (LRC estendido, `[mm:ss.xx] <mm:ss.xx>palavra ...`). O servidor confere palavra a palavra contra `letra`: texto diferente responde "Os tempos da letra não conferem com o texto."; tempos fora de ordem ou além da duração (+ 1 s), "Os tempos da letra estão fora de ordem ou passam do fim da música." (400 no campo `letra`). Na edição, sem `letraSincronizada` e com o texto igual, os tempos guardados são mantidos.
 
 ## Editar e apagar
 

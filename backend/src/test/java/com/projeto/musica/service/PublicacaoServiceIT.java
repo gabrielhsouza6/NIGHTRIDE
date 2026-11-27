@@ -211,6 +211,58 @@ class PublicacaoServiceIT {
         assertTrue(depois.isLetraBuscada());
     }
 
+    private static final String TEMPOS = "[00:01.00] <00:01.00>la <00:01.50>la";
+
+    @Test
+    void publicarComTemposGravaASincronizada() throws Exception {
+        Usuario u = usuario("A");
+        Musica m = publicar(u, ",\"letra\":\"la la\",\"letraSincronizada\":\"" + TEMPOS + "\"", false);
+        assertEquals("PUBLICADOR", m.getLetraOrigem().name());
+        mvc.perform(get("/api/musicas/{id}/letra", m.getId()).header("Authorization", auth(u)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sincronizada").value(TEMPOS));
+    }
+
+    @Test
+    void publicarComTemposQueNaoConferemDa400NoCampoLetra() throws Exception {
+        Usuario u = usuario("A");
+        String extra = ",\"letra\":\"la la la\",\"letraSincronizada\":\"" + TEMPOS + "\"";
+        mvc.perform(multipart("/api/musicas").file(dados(json(extra))).file(mp3())
+                        .header("Authorization", auth(u)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.letra").value("Os tempos da letra não conferem com o texto."));
+    }
+
+    @Test
+    void editarSoOTituloMantemOsTempos() throws Exception {
+        Usuario u = usuario("A");
+        Musica m = publicar(u, ",\"letra\":\"la la\",\"letraSincronizada\":\"" + TEMPOS + "\"", false);
+        mvc.perform(put(m.getId()).file(dados(json(",\"letra\":\"la la\"").replace("Minha faixa", "Outro nome")))
+                        .header("Authorization", auth(u)))
+                .andExpect(status().isOk());
+        assertEquals(TEMPOS, musicas.findById(m.getId()).orElseThrow().getLetraSincronizada());
+    }
+
+    @Test
+    void editarComTemposQueNaoConferemDa400() throws Exception {
+        Usuario u = usuario("A");
+        Musica m = publicar(u, ",\"letra\":\"la la\",\"letraSincronizada\":\"" + TEMPOS + "\"", false);
+        mvc.perform(put(m.getId()).file(dados(json(",\"letra\":\"la la la\",\"letraSincronizada\":\"" + TEMPOS + "\"")))
+                        .header("Authorization", auth(u)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.letra").value("Os tempos da letra não conferem com o texto."));
+        assertEquals(TEMPOS, musicas.findById(m.getId()).orElseThrow().getLetraSincronizada());
+    }
+
+    @Test
+    void editarOTextoSemTemposApagaOsTempos() throws Exception {
+        Usuario u = usuario("A");
+        Musica m = publicar(u, ",\"letra\":\"la la\",\"letraSincronizada\":\"" + TEMPOS + "\"", false);
+        mvc.perform(put(m.getId()).file(dados(json(",\"letra\":\"la la la\""))).header("Authorization", auth(u)))
+                .andExpect(status().isOk());
+        assertNull(musicas.findById(m.getId()).orElseThrow().getLetraSincronizada());
+    }
+
     @Test
     void editarSubstituiAudioEApagaOAntigo() throws Exception {
         Usuario u = usuario("A");

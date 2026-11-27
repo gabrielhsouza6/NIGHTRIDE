@@ -10,7 +10,7 @@ import org.springframework.validation.annotation.Validated;
 
 @Validated
 @ConfigurationProperties("app")
-public record AppProperties(@NotNull @Valid Jwt jwt, Jamendo jamendo, Storage storage, Cors cors) {
+public record AppProperties(@NotNull @Valid Jwt jwt, Jamendo jamendo, Storage storage, Cors cors, Whisper whisper) {
 
 	public record Jwt(
 			@NotBlank(message = "JWT_SECRET é obrigatório.")
@@ -23,6 +23,9 @@ public record AppProperties(@NotNull @Valid Jwt jwt, Jamendo jamendo, Storage st
 	}
 
 	public record Storage(String dir) {
+	}
+
+	public record Whisper(String python, String modelo, String script) {
 	}
 
 	public record Cors(List<String> origens) {

@@ -157,3 +157,24 @@ export interface PainelResponse {
   reproducoesPorDia: ReproducoesDia[]
   musicas: PainelMusica[]
 }
+
+export type EstadoAnalise = 'NA_FILA' | 'OUVINDO' | 'PRONTA' | 'ERRO'
+
+export interface PalavraAnalise {
+  texto: string
+  inicio: number
+  fim: number
+}
+
+/** Estado de uma análise de áudio pelo modelo. `palavras` é cumulativa: traz tudo o que já foi ouvido. */
+export interface AnaliseResponse {
+  estado: EstadoAnalise
+  posicaoNaFila: number
+  /** De 0 a 1. */
+  progresso: number
+  segundosOuvidos: number
+  duracao: number
+  palavras: PalavraAnalise[]
+  idioma: string | null
+  mensagemErro: string | null
+}

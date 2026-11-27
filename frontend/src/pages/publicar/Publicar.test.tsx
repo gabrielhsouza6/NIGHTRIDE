@@ -4,7 +4,8 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErroApi } from '../../api/cliente'
 import { apagarMusica, editarMusica, listarGeneros, obterLetra, obterMusica, publicarMusica } from '../../api/musicas'
-import type { MusicaDetalhe } from '../../api/tipos'
+import { analiseDisponivel, cancelarAnalise, consultarAnalise, criarAnalise } from '../../api/analises'
+import type { AnaliseResponse, MusicaDetalhe } from '../../api/tipos'
 import { lerDuracao } from './lerDuracao'
 import Publicar from './Publicar'
 
@@ -16,6 +17,12 @@ vi.mock('../../api/musicas', async (importar) => ({
   publicarMusica: vi.fn(),
   editarMusica: vi.fn(),
   apagarMusica: vi.fn(),
+}))
+vi.mock('../../api/analises', () => ({
+  analiseDisponivel: vi.fn(),
+  criarAnalise: vi.fn(),
+  consultarAnalise: vi.fn(),
+  cancelarAnalise: vi.fn(),
 }))
 vi.mock('./lerDuracao', () => ({ lerDuracao: vi.fn() }))
 
@@ -73,6 +80,8 @@ beforeEach(() => {
   vi.mocked(obterLetra).mockResolvedValue({ letra: 'Linha um', origem: 'PUBLICADOR', sincronizada: null })
   URL.createObjectURL = vi.fn(() => 'blob:previa')
   URL.revokeObjectURL = vi.fn()
+  vi.mocked(analiseDisponivel).mockResolvedValue(false)
+  vi.mocked(cancelarAnalise).mockResolvedValue(undefined)
 })
 
 describe('Publicar', () => {
@@ -247,5 +256,279 @@ describe('Editar', () => {
     expect(await screen.findByText('Não foi possível apagar.')).toBeInTheDocument()
     expect(screen.queryByTestId('destino')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Apagar música' })).toBeInTheDocument()
+  })
+})
+
+function analiseDe(parcial: Partial<AnaliseResponse>): AnaliseResponse {
+  return {
+    estado: 'OUVINDO',
+    posicaoNaFila: 0,
+    progresso: 0.3,
+    segundosOuvidos: 50,
+    duracao: 185,
+    palavras: [],
+    idioma: 'pt',
+    mensagemErro: null,
+    ...parcial,
+  }
+}
+
+const OUVIDAS = [
+  { texto: 'linha', inicio: 1, fim: 1.4 },
+  { texto: 'um', inicio: 1.5, fim: 1.9 },
+]
+
+async function escreverLetra(texto: string) {
+  const campo = await screen.findByRole('textbox', { name: 'Letra' })
+  await userEvent.clear(campo)
+  await userEvent.type(campo, texto)
+}
+
+describe('Letra', () => {
+  it('semReconhecimentoSoOfereceAMao', async () => {
+    abrir('/publicar')
+    expect(await screen.findByText('O reconhecimento da letra não está ativo neste servidor.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reconhecer com o modelo' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Marcar à mão' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('comReconhecimentoComecaNoModelo', async () => {
+    vi.mocked(analiseDisponivel).mockResolvedValue(true)
+    abrir('/publicar')
+    const modelo = await screen.findByRole('button', { name: 'Reconhecer com o modelo' })
+    expect(modelo).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Marcar à mão' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByText('Escolha o áudio acima para o modelo ouvir a música.')).toBeInTheDocument()
+  })
+
+  it('escolherOAudioIniciaAAnalise', async () => {
+    vi.mocked(analiseDisponivel).mockResolvedValue(true)
+    vi.mocked(criarAnalise).mockResolvedValue('a1')
+    vi.mocked(consultarAnalise).mockResolvedValue(analiseDe({ estado: 'NA_FILA' }))
+    abrir('/publicar')
+    await screen.findByRole('button', { name: 'Reconhecer com o modelo' })
+    const audio = mp3()
+    fireEvent.change(screen.getByLabelText('Arquivo de áudio'), { target: { files: [audio] } })
+    await waitFor(() => expect(criarAnalise).toHaveBeenCalledWith({ audio }))
+  })
+
+  it('analiseProntaEnviaALetraComTempos', async () => {
+    vi.mocked(analiseDisponivel).mockResolvedValue(true)
+    vi.mocked(criarAnalise).mockResolvedValue('a1')
+    vi.mocked(consultarAnalise).mockResolvedValue(analiseDe({ estado: 'PRONTA', progresso: 1, palavras: OUVIDAS }))
+    vi.mocked(lerDuracao).mockResolvedValue(185)
+    vi.mocked(publicarMusica).mockResolvedValue(detalhe({ id: 42 }))
+    abrir('/publicar')
+    await userEvent.type(await screen.findByLabelText('Título'), 'Minha faixa')
+    fireEvent.change(screen.getByLabelText('Arquivo de áudio'), { target: { files: [mp3()] } })
+    await screen.findByText(/concluído em/)
+    await escreverLetra('Linha um')
+    await screen.findByText(/palavras casaram/)
+    await userEvent.click(screen.getByRole('button', { name: 'Publicar música' }))
+    await waitFor(() => expect(publicarMusica).toHaveBeenCalled())
+    const dados = vi.mocked(publicarMusica).mock.calls[0][0]
+    expect(dados.letra).toBe('Linha um')
+    expect(dados.letraSincronizada?.startsWith('[')).toBe(true)
+    expect(dados.letraSincronizada).toContain('<00:01.00>Linha')
+  })
+
+  it('enviarLogoDepoisDeDigitarNuncaDesalinhaTextoETempos', async () => {
+    vi.mocked(analiseDisponivel).mockResolvedValue(true)
+    vi.mocked(criarAnalise).mockResolvedValue('a1')
+    vi.mocked(consultarAnalise).mockResolvedValue(analiseDe({ estado: 'PRONTA', progresso: 1, palavras: OUVIDAS }))
+    vi.mocked(lerDuracao).mockResolvedValue(185)
+    vi.mocked(publicarMusica).mockResolvedValue(detalhe({ id: 42 }))
+    abrir('/publicar')
+    await userEvent.type(await screen.findByLabelText('Título'), 'Minha faixa')
+    fireEvent.change(screen.getByLabelText('Arquivo de áudio'), { target: { files: [mp3()] } })
+    await screen.findByText(/concluído em/)
+    const campo = await screen.findByRole('textbox', { name: 'Letra' })
+    fireEvent.change(campo, { target: { value: 'Linha um dois' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar música' }))
+    await waitFor(() => expect(publicarMusica).toHaveBeenCalled())
+    const dados = vi.mocked(publicarMusica).mock.calls[0][0]
+    const palavrasDe = (texto: string) => texto.replace(/\[[^\]]*\]|<[^>]*>/g, ' ').split(/\s+/).filter(Boolean)
+    expect(dados.letra).toBe('Linha um dois')
+    if (dados.letraSincronizada) expect(palavrasDe(dados.letraSincronizada)).toEqual(palavrasDe(dados.letra ?? ''))
+  })
+
+  it('analiseNaoTerminadaEnviaSemTempos', async () => {
+    vi.mocked(analiseDisponivel).mockResolvedValue(true)
+    vi.mocked(criarAnalise).mockResolvedValue('a1')
+    vi.mocked(consultarAnalise).mockResolvedValue(analiseDe({ estado: 'OUVINDO' }))
+    vi.mocked(lerDuracao).mockResolvedValue(185)
+    vi.mocked(publicarMusica).mockResolvedValue(detalhe({ id: 42 }))
+    abrir('/publicar')
+    await userEvent.type(await screen.findByLabelText('Título'), 'Minha faixa')
+    fireEvent.change(screen.getByLabelText('Arquivo de áudio'), { target: { files: [mp3()] } })
+    await escreverLetra('Linha um')
+    expect(await screen.findByText('A letra vai sem tempo: a análise não terminou.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Publicar música' }))
+    await waitFor(() => expect(publicarMusica).toHaveBeenCalled())
+    const dados = vi.mocked(publicarMusica).mock.calls[0][0]
+    expect(dados.letra).toBe('Linha um')
+    expect(dados.letraSincronizada).toBeUndefined()
+  })
+
+  it('aMaoIncompletoNaoEnvia', async () => {
+    vi.mocked(lerDuracao).mockResolvedValue(185)
+    abrir('/publicar')
+    await userEvent.type(await screen.findByLabelText('Título'), 'Minha faixa')
+    fireEvent.change(screen.getByLabelText('Arquivo de áudio'), { target: { files: [mp3()] } })
+    await escreverLetra('um dois')
+    await userEvent.click(screen.getByRole('button', { name: 'Publicar música' }))
+    expect(await screen.findByText('Marque o tempo de todas as palavras (faltam 2).')).toBeInTheDocument()
+    expect(publicarMusica).not.toHaveBeenCalled()
+  })
+
+  it('editarSoOTituloNaoReenviaTempos', async () => {
+    const guardada = '[00:01.00] <00:01.00>Linha <00:01.50>um'
+    vi.mocked(analiseDisponivel).mockResolvedValue(true)
+    vi.mocked(criarAnalise).mockReturnValue(new Promise(() => {}))
+    vi.mocked(obterLetra).mockResolvedValue({ letra: 'Linha um', origem: 'PUBLICADOR', sincronizada: guardada })
+    vi.mocked(obterMusica).mockResolvedValue(detalhe())
+    vi.mocked(editarMusica).mockResolvedValue(detalhe())
+    abrir('/musica/7/editar')
+    const titulo = await screen.findByDisplayValue('Maré de Março')
+    await userEvent.type(titulo, ' II')
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+    await waitFor(() => expect(editarMusica).toHaveBeenCalled())
+    const dados = vi.mocked(editarMusica).mock.calls[0][1]
+    expect(dados.titulo).toBe('Maré de Março II')
+    // O servidor mantém os tempos guardados quando o texto não muda: não há por que reenviar.
+    expect(dados.letraSincronizada).toBeUndefined()
+    expect(screen.queryByText(/A letra vai sem tempo/)).not.toBeInTheDocument()
+  })
+
+  it('editarALetraRealinhaOsTemposGuardadosEEnvia', async () => {
+    const guardada = '[00:01.00] <00:01.00>Linha <00:01.50>um'
+    vi.mocked(analiseDisponivel).mockResolvedValue(true)
+    vi.mocked(obterLetra).mockResolvedValue({ letra: 'Linha um', origem: 'PUBLICADOR', sincronizada: guardada })
+    vi.mocked(obterMusica).mockResolvedValue(detalhe())
+    vi.mocked(editarMusica).mockResolvedValue(detalhe())
+    abrir('/musica/7/editar')
+    await screen.findByDisplayValue('Maré de Março')
+    await escreverLetra('Linha um dois')
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+    await waitFor(() => expect(editarMusica).toHaveBeenCalled())
+    const dados = vi.mocked(editarMusica).mock.calls[0][1]
+    expect(dados.letraSincronizada).toContain('<00:01.00>Linha <00:01.50>um <00:01.80>dois')
+  })
+
+  it('comAudioNovoOsTemposGuardadosNaoEntramNemNaMarcacaoAMao', async () => {
+    const guardada = '[00:01.00] <00:01.00>Linha <00:01.50>um'
+    vi.mocked(obterLetra).mockResolvedValue({ letra: 'Linha um', origem: 'PUBLICADOR', sincronizada: guardada })
+    vi.mocked(obterMusica).mockResolvedValue(detalhe())
+    abrir('/musica/7/editar')
+    await screen.findByDisplayValue('Maré de Março')
+    expect(await screen.findByText('2 de 2 palavras marcadas')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Trocar o áudio'), { target: { files: [mp3()] } })
+    expect(await screen.findByText('0 de 2 palavras marcadas')).toBeInTheDocument()
+  })
+
+  it('trocarDeModoNaoApagaAsMarcasAMao', async () => {
+    vi.mocked(analiseDisponivel).mockResolvedValue(true)
+    vi.mocked(criarAnalise).mockReturnValue(new Promise(() => {}))
+    abrir('/publicar')
+    await screen.findByRole('button', { name: 'Reconhecer com o modelo' })
+    fireEvent.change(screen.getByLabelText('Arquivo de áudio'), { target: { files: [mp3()] } })
+    await escreverLetra('Linha um')
+    await userEvent.click(screen.getByRole('button', { name: 'Marcar à mão' }))
+    const caixa = await screen.findByLabelText('Segundos de Linha')
+    await userEvent.type(caixa, '3')
+    await userEvent.tab()
+    expect(screen.getByLabelText('Segundos de Linha')).toHaveValue('3.00')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reconhecer com o modelo' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Marcar à mão' }))
+    expect(await screen.findByLabelText('Segundos de Linha')).toHaveValue('3.00')
+    expect(screen.getByText('1 de 2 palavras marcadas')).toBeInTheDocument()
+  })
+
+  it('voltarAoModoDoModeloNaoReanalisa', async () => {
+    vi.mocked(analiseDisponivel).mockResolvedValue(true)
+    vi.mocked(criarAnalise).mockResolvedValue('a1')
+    vi.mocked(consultarAnalise).mockResolvedValue(analiseDe({ estado: 'PRONTA', progresso: 1, palavras: OUVIDAS }))
+    abrir('/publicar')
+    await screen.findByRole('button', { name: 'Reconhecer com o modelo' })
+    fireEvent.change(screen.getByLabelText('Arquivo de áudio'), { target: { files: [mp3()] } })
+    await screen.findByText(/concluído em/)
+    await userEvent.click(screen.getByRole('button', { name: 'Marcar à mão' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Reconhecer com o modelo' }))
+    expect(await screen.findByText(/concluído em/)).toBeInTheDocument()
+    expect(criarAnalise).toHaveBeenCalledTimes(1)
+  })
+
+  it('aMaoComMarcaForaDeOrdemNaoEnviaEDizQualPalavra', async () => {
+    vi.mocked(lerDuracao).mockResolvedValue(185)
+    abrir('/publicar')
+    await userEvent.type(await screen.findByLabelText('Título'), 'Minha faixa')
+    fireEvent.change(screen.getByLabelText('Arquivo de áudio'), { target: { files: [mp3()] } })
+    await escreverLetra('um dois')
+    await userEvent.type(screen.getByLabelText('Segundos de um'), '5')
+    await userEvent.tab()
+    await userEvent.type(screen.getByLabelText('Segundos de dois'), '2')
+    await userEvent.tab()
+    expect(screen.getByLabelText('Segundos de dois')).toBeInvalid()
+    await userEvent.click(screen.getByRole('button', { name: 'Publicar música' }))
+    expect(
+      await screen.findByText('O tempo de "dois" (0:02.0) vem antes do da palavra anterior.'),
+    ).toBeInTheDocument()
+    expect(publicarMusica).not.toHaveBeenCalled()
+  })
+
+  it('modeloQueNaoReconheceNenhumaPalavraEnviaSemTemposEDizPorque', async () => {
+    vi.mocked(analiseDisponivel).mockResolvedValue(true)
+    vi.mocked(criarAnalise).mockResolvedValue('a1')
+    vi.mocked(consultarAnalise).mockResolvedValue(analiseDe({ estado: 'PRONTA', progresso: 1, palavras: OUVIDAS }))
+    vi.mocked(lerDuracao).mockResolvedValue(185)
+    vi.mocked(publicarMusica).mockResolvedValue(detalhe({ id: 42 }))
+    abrir('/publicar')
+    await userEvent.type(await screen.findByLabelText('Título'), 'Minha faixa')
+    fireEvent.change(screen.getByLabelText('Arquivo de áudio'), { target: { files: [mp3()] } })
+    await screen.findByText(/concluído em/)
+    await escreverLetra('xis ipsilon')
+    expect(await screen.findByText('A letra vai sem tempo: o modelo não reconheceu as palavras dela.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Publicar música' }))
+    await waitFor(() => expect(publicarMusica).toHaveBeenCalled())
+    expect(vi.mocked(publicarMusica).mock.calls[0][0].letraSincronizada).toBeUndefined()
+  })
+
+  it('edicaoSemAudioNovoAnalisaPelaMusica', async () => {
+    vi.mocked(analiseDisponivel).mockResolvedValue(true)
+    vi.mocked(criarAnalise).mockReturnValue(new Promise(() => {}))
+    vi.mocked(obterMusica).mockResolvedValue(detalhe())
+    abrir('/musica/7/editar')
+    await screen.findByDisplayValue('Maré de Março')
+    const botao = await screen.findByRole('button', { name: 'Analisar o áudio guardado' })
+    expect(screen.getByText('O modelo ouve a música já publicada e encontra o tempo de cada palavra.')).toBeInTheDocument()
+    expect(criarAnalise).not.toHaveBeenCalled()
+    await userEvent.click(botao)
+    await waitFor(() => expect(criarAnalise).toHaveBeenCalledWith({ musicaId: 7 }))
+  })
+
+  it('edicaoComAudioNovoAnalisaSozinha', async () => {
+    vi.mocked(analiseDisponivel).mockResolvedValue(true)
+    vi.mocked(criarAnalise).mockReturnValue(new Promise(() => {}))
+    vi.mocked(obterMusica).mockResolvedValue(detalhe())
+    abrir('/musica/7/editar')
+    await screen.findByRole('button', { name: 'Analisar o áudio guardado' })
+    const audio = mp3()
+    fireEvent.change(screen.getByLabelText('Trocar o áudio'), { target: { files: [audio] } })
+    await waitFor(() => expect(criarAnalise).toHaveBeenCalledWith({ audio }))
+    expect(criarAnalise).not.toHaveBeenCalledWith({ musicaId: 7 })
+    expect(screen.queryByRole('button', { name: 'Analisar o áudio guardado' })).not.toBeInTheDocument()
+  })
+
+  it('erro do servidor em letra aparece no campo', async () => {
+    vi.mocked(lerDuracao).mockResolvedValue(185)
+    vi.mocked(publicarMusica).mockRejectedValue(
+      new ErroApi(400, 'Dados inválidos.', { letra: 'Os tempos da letra não conferem com o texto.' }),
+    )
+    abrir('/publicar')
+    await userEvent.type(await screen.findByLabelText('Título'), 'Minha faixa')
+    fireEvent.change(screen.getByLabelText('Arquivo de áudio'), { target: { files: [mp3()] } })
+    await userEvent.click(screen.getByRole('button', { name: 'Publicar música' }))
+    expect(await screen.findByText('Os tempos da letra não conferem com o texto.')).toBeInTheDocument()
   })
 })

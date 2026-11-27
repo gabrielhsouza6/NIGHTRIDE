@@ -1,0 +1,98 @@
+/* Seção Letra do Publicar: a escolha entre o modelo e a marcação à mão, mais os avisos de envio.
+   Âmbar (--cor-led) só marca o modo escolhido; o resto é da tela de Publicar. */
+
+.secao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-md);
+  min-width: 0;
+}
+
+/* Dois botões grandes lado a lado; um só quando o servidor não tem o modelo; empilham no celular. */
+.modos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--esp-md);
+}
+
+.modo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-xs);
+  box-sizing: border-box;
+  min-height: var(--alt-controle);
+  padding: 14px 16px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease-out, background-color 0.15s ease-out;
+}
+
+.modo b {
+  font-weight: 700;
+}
+
+.modo span {
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+}
+
+.modo:hover {
+  border-color: var(--cor-texto-sub);
+}
+
+.modo:active {
+  background: var(--cor-painel);
+}
+
+.modo[aria-pressed='true'] {
+  border-color: var(--cor-led);
+  box-shadow: inset 0 0 0 1px var(--cor-led);
+}
+
+.nota {
+  margin: 0;
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+}
+
+.guardado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-md);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.guardado .nota {
+  flex: 1 1 240px;
+}
+
+.analisar {
+  composes: secundario from '../../components/Controles.module.css';
+}
+
+.aviso {
+  margin: 0;
+  padding: 10px var(--esp-md);
+  color: var(--cor-texto);
+  font-size: var(--tam-pequeno);
+  border: 1px dashed var(--cor-texto-sub);
+  border-radius: var(--raio-sm);
+}
+
+.erro {
+  margin: 0;
+  color: var(--cor-erro);
+  font-size: var(--tam-pequeno);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modo {
+    transition: none;
+  }
+}

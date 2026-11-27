@@ -214,6 +214,18 @@ Carregando, o esqueleto tem a forma exata do que vai chegar, pulsando por 4,8 s 
 - Início: cartões-esqueleto (`EsqueletoMusicas`) com a forma do cartão de música.
 - Outras listas seguem com o texto "Carregando…".
 
+### Letra no Publicar
+
+A seção Letra do Publicar/Editar é a única com campos na largura toda da página (`.secaoLarga`, sem o limite de 560px, ao lado da coluna de 220px do título): o modo do modelo precisa de duas colunas (a letra e o tempo de cada palavra). No celular volta a uma coluna.
+
+- **Escolha do modo:** dois botões grandes lado a lado ("Reconhecer com o modelo" e "Marcar à mão"), cada um com título e uma linha de explicação, `aria-pressed`; o escolhido ganha contorno âmbar de 1px mais um anel interno de 1px, sem preenchimento. Empilham no celular. Sem o modelo no servidor, sobra só "Marcar à mão" e a linha "O reconhecimento da letra não está ativo neste servidor."
+- **Edição sem áudio novo:** a análise não começa sozinha; o modo do modelo mostra a linha "O modelo ouve a música já publicada e encontra o tempo de cada palavra." e o botão secundário "Analisar o áudio guardado". Escolher um arquivo novo inicia a análise dele na hora.
+- **Painel do modelo:** superfície `superficie` com borda e raio médio. Lista ordenada de etapas (enviando, ouvindo, alinhando) com uma marca por etapa: a atual em âmbar respirando, as feitas em cinza, a com erro em `erro`; barra de progresso de 4px em âmbar. Abaixo, "O que o modelo está ouvindo" e, depois, a letra ao lado do tempo de cada palavra: palavra casada com fundo âmbar fraco e tempo âmbar; palavra estimada com contorno tracejado. O resumo ("28 de 31 palavras casaram...") fica numa região `aria-live="polite"`, com o botão "Ajustar à mão".
+- **Grade à mão:** player de 44px, botão grande "Marcar "palavra" agora" com a tecla Espaço, contagem "N de M palavras marcadas" e uma grade com uma caixa de segundos por palavra: a próxima com contorno âmbar, as marcadas com a caixa em âmbar. Pulso âmbar curto no botão a cada marca.
+- **Avisos de envio:** "A letra vai sem tempo: a análise não terminou." (contorno tracejado, `role="status"`) no modo do modelo sem tempos; no modo à mão, "Marque o tempo de todas as palavras (faltam N)." sob a seção, em `erro`, e o foco vai a ela.
+
+Movimento das palavras ouvidas: cada palavra entra subindo 6px e desfocada, assentando nítida (`--curva-chegada`, 450 ms); só a mais nova fica em âmbar, e a faixa esmaece em cima conforme as velhas saem. A faixa é `aria-hidden`: o leitor de tela recebe só o resumo ao terminar. Os bloquinhos de tempo que mudam a cada tecla acendem rápido e voltam. Com `prefers-reduced-motion`, as palavras aparecem sem subir nem desfocar, nada respira e o pulso do botão vira só mudança de cor.
+
 ### Compartilhamento e créditos
 
 Página da música do Jamendo mostra "Música de {artista} no Jamendo, licença {licencaNome}" (ex.: "CC BY-NC-SA 3.0") com link para a licença.

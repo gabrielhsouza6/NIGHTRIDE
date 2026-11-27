@@ -28,7 +28,7 @@ class ArmazenamentoServiceTest {
 
 	@BeforeEach
 	void preparar() {
-		AppProperties props = new AppProperties(null, null, new AppProperties.Storage(raiz.toString()), null);
+		AppProperties props = new AppProperties(null, null, new AppProperties.Storage(raiz.toString()), null, null);
 		service = new ArmazenamentoService(props);
 	}
 

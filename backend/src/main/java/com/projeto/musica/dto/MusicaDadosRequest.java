@@ -14,6 +14,7 @@ public record MusicaDadosRequest(
         @Size(max = 120, message = "Use até 120 caracteres.") String artista,
         @NotNull(message = "Escolha um gênero.") Genero genero,
         @Size(max = 20000, message = "A letra pode ter até 20.000 caracteres.") String letra,
+        @Size(max = 60000, message = "Os tempos da letra podem ter até 60.000 caracteres.") String letraSincronizada,
         Boolean permiteDownload,
         @NotNull(message = "Informe a duração.")
         @Min(value = 1, message = "A duração deve ser de pelo menos 1 segundo.")

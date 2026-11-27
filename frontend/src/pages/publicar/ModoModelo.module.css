@@ -1,0 +1,367 @@
+/* Modo "Reconhecer com o modelo" da seção Letra: etapas da análise, palavras ouvidas, letra e tempo de cada palavra.
+   Âmbar (--cor-led) marca o que o modelo acabou de entregar: etapa atual, barra, palavra mais nova, palavras casadas. */
+
+.modo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-md);
+  min-width: 0;
+}
+
+.nota {
+  margin: 0;
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+}
+
+.painel {
+  container: painel / inline-size;
+  position: relative;
+  display: grid;
+  gap: var(--esp-md);
+  padding: var(--esp-md);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+}
+
+.etapas {
+  display: grid;
+  gap: var(--esp-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etapa {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  color: var(--cor-texto-sub);
+}
+
+.titulo {
+  min-width: 0;
+  text-wrap: pretty;
+}
+
+/* Texto só para o leitor de tela: anuncia a etapa, sem a porcentagem nem o relógio que mudam a todo instante. */
+.somenteLeitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.marca {
+  justify-self: center;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 2px solid var(--cor-borda);
+  border-radius: 50%;
+}
+
+.info {
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  text-align: right;
+}
+
+.info > span + span {
+  margin-left: var(--esp-xs);
+}
+
+/* Painel estreito (celular a 380 px): o título fica com a largura toda e o status desce para a linha de baixo. */
+@container painel (max-width: 480px) {
+  .etapa {
+    grid-template-columns: 22px minmax(0, 1fr);
+    row-gap: 2px;
+  }
+
+  .info {
+    grid-column: 2;
+    text-align: left;
+  }
+
+  .info:empty {
+    display: none;
+  }
+}
+
+.feita {
+  color: var(--cor-texto);
+}
+
+.feita .marca {
+  background: var(--cor-texto-sub);
+  border-color: var(--cor-texto-sub);
+}
+
+.agora {
+  color: var(--cor-texto);
+  font-weight: 600;
+}
+
+.agora .marca {
+  background: var(--cor-led);
+  border-color: var(--cor-led);
+  animation: respira 1.2s ease-in-out infinite;
+}
+
+.erroEtapa {
+  color: var(--cor-erro);
+  font-weight: 600;
+}
+
+.erroEtapa .marca {
+  background: var(--cor-erro);
+  border-color: var(--cor-erro);
+}
+
+.erroEtapa .info {
+  color: var(--cor-erro);
+  font-weight: 600;
+}
+
+@keyframes respira {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.barra {
+  height: 4px;
+  overflow: hidden;
+  background: var(--cor-borda);
+  border-radius: 2px;
+}
+
+.barra i {
+  display: block;
+  height: 100%;
+  background: var(--cor-led);
+  transition: width 0.3s linear;
+}
+
+/* O que o modelo está ouvindo: as últimas linhas, mais velhas esmaecendo em cima. */
+.rotuloOuvido {
+  margin-bottom: var(--esp-xs);
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-legenda);
+}
+
+.ouvido {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-end;
+  gap: var(--esp-xs) 6px;
+  max-height: 132px;
+  min-height: 64px;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, transparent, #000 30%);
+}
+
+.palavraOuvida {
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+  animation: chega 0.45s var(--curva-chegada) both;
+}
+
+.palavraOuvida i {
+  margin-left: 2px;
+  color: color-mix(in srgb, var(--cor-texto-sub) 70%, transparent);
+  font-size: var(--tam-legenda);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.nova {
+  color: var(--cor-led);
+}
+
+@keyframes chega {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(3px);
+  }
+}
+
+.sugestao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-md);
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px var(--esp-md);
+  border: 1px solid color-mix(in srgb, var(--cor-led) 50%, var(--cor-borda));
+  border-radius: var(--raio-sm);
+}
+
+.sugestao p {
+  flex: 1 1 220px;
+  margin: 0;
+}
+
+.botao {
+  composes: secundario from '../../components/Controles.module.css';
+}
+
+/* Duas colunas: a caixa da letra e o tempo de cada palavra. Uma coluna quando falta largura. */
+.lado {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: var(--esp-md);
+}
+
+.coluna {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rotulo {
+  font-weight: 600;
+}
+
+.letra {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 260px;
+  padding: 14px var(--esp-md);
+  resize: vertical;
+  background: var(--cor-painel);
+  color: var(--cor-texto);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  font: inherit;
+  line-height: 1.6;
+}
+
+.tempos {
+  box-sizing: border-box;
+  min-height: 260px;
+  max-height: 330px;
+  padding: 12px 14px;
+  overflow: auto;
+  background: var(--cor-painel);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+}
+
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px var(--esp-xs);
+  padding: 6px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--cor-borda) 50%, transparent);
+}
+
+.linha:last-child {
+  border-bottom: 0;
+}
+
+.pal {
+  display: inline-grid;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  line-height: 1.2;
+  transition: background-color 0.3s, border-color 0.3s;
+}
+
+.pal small {
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-legenda);
+  font-variant-numeric: tabular-nums;
+}
+
+.casou {
+  background: color-mix(in srgb, var(--cor-led) 10%, transparent);
+}
+
+.casou small {
+  color: var(--cor-led);
+}
+
+.estimada {
+  border: 1px dashed var(--cor-borda);
+}
+
+.acende {
+  animation: acende 0.6s var(--curva-chegada);
+}
+
+@keyframes acende {
+  from {
+    background: color-mix(in srgb, var(--cor-led) 40%, transparent);
+  }
+}
+
+.resumo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px var(--esp-md);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.resumoTexto {
+  margin: 0;
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+}
+
+.resumoTexto b {
+  color: var(--cor-texto);
+  font-weight: 600;
+}
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: var(--esp-xs) 0 0;
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-legenda);
+}
+
+.legenda span::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border-radius: 3px;
+}
+
+.legendaCasou::before {
+  background: color-mix(in srgb, var(--cor-led) 30%, transparent);
+}
+
+.legendaEstimada::before {
+  border: 1px dashed var(--cor-texto-sub);
+}
+
+/* Movimento reduzido: as palavras ouvidas aparecem sem subir nem desfocar, nada respira, os bloquinhos não acendem. */
+@media (prefers-reduced-motion: reduce) {
+  .palavraOuvida,
+  .agora .marca,
+  .acende {
+    animation: none;
+  }
+
+  .barra i,
+  .pal {
+    transition: none;
+  }
+}

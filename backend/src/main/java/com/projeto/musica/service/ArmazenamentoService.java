@@ -28,6 +28,11 @@ public class ArmazenamentoService {
 	}
 
 	public String gravar(MultipartFile arquivo, TipoArquivo tipo, String campo) {
+		return gravar(arquivo, tipo, campo, tipo.pasta());
+	}
+
+	/** Igual a {@link #gravar(MultipartFile, TipoArquivo, String)}, mas numa pasta escolhida (ex.: "analises"). */
+	public String gravar(MultipartFile arquivo, TipoArquivo tipo, String campo, String pasta) {
 		if (arquivo == null || arquivo.isEmpty() || arquivo.getSize() > tipo.tamanhoMaximo()) {
 			throw new ArquivoInvalidoException(campo, tipo.mensagemInvalido());
 		}
@@ -35,7 +40,7 @@ public class ArmazenamentoService {
 		if (!tipo.extensoes().contains(extensao) || !tipo.mimeTypes().contains(mimeSemParametros(arquivo))) {
 			throw new ArquivoInvalidoException(campo, tipo.mensagemInvalido());
 		}
-		String caminho = tipo.pasta() + "/" + UUID.randomUUID() + "." + extensao;
+		String caminho = pasta + "/" + UUID.randomUUID() + "." + extensao;
 		Path destino = resolver(caminho);
 		try {
 			Files.createDirectories(destino.getParent());
@@ -47,6 +52,32 @@ public class ArmazenamentoService {
 			throw new UncheckedIOException("Falha ao gravar o arquivo.", e);
 		}
 		return caminho;
+	}
+
+	/** Copia um arquivo já guardado para outra pasta, com nome novo (UUID); devolve o caminho relativo. */
+	public String copiar(String caminhoOrigem, String pastaDestino) {
+		Path origem = resolver(caminhoOrigem);
+		if (!Files.isRegularFile(origem)) {
+			throw new NaoEncontradoException("Arquivo não encontrado.");
+		}
+		String nome = origem.getFileName().toString();
+		int ponto = nome.lastIndexOf('.');
+		String extensao = ponto < 0 ? "" : nome.substring(ponto).toLowerCase(Locale.ROOT);
+		String caminho = pastaDestino + "/" + UUID.randomUUID() + extensao;
+		Path destino = resolver(caminho);
+		try {
+			Files.createDirectories(destino.getParent());
+			Files.copy(origem, destino, StandardCopyOption.REPLACE_EXISTING);
+		}
+		catch (IOException e) {
+			throw new UncheckedIOException("Falha ao copiar o arquivo.", e);
+		}
+		return caminho;
+	}
+
+	/** Caminho absoluto de um arquivo guardado (sempre dentro da pasta de armazenamento). */
+	public Path caminhoAbsoluto(String caminho) {
+		return resolver(caminho);
 	}
 
 	public Resource abrir(String caminho) {

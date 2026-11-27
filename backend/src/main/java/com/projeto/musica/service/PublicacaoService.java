@@ -49,8 +49,10 @@ public class PublicacaoService {
                 m.setCapaPath(gravar(capa, TipoArquivo.CAPA, "capa", gravados));
             }
             String letra = textoOuNulo(dados.letra());
+            String tempos = temposValidos(dados, letra);
             m.setLetra(letra);
             m.setLetraOrigem(letra == null ? null : LetraOrigem.PUBLICADOR);
+            m.setLetraSincronizada(tempos);
             // Sem letra de quem publicou, a busca automática (LetraService) tenta o LRCLIB na primeira visita.
             m.setLetraBuscada(letra != null);
             musicas.saveAndFlush(m);
@@ -86,17 +88,19 @@ public class PublicacaoService {
                 m.setCapaPath(null);
             }
             String letra = textoOuNulo(dados.letra());
+            String tempos = temposValidos(dados, letra);
             if (letra == null) {
                 m.setLetra(null);
                 m.setLetraOrigem(null);
                 m.setLetraSincronizada(null);
                 m.setLetraBuscada(false);
             }
-            else if (!letra.equals(m.getLetra())) {
-                // Letra nova de quem publicou: os tempos de uma letra buscada antes não valem mais.
+            else if (tempos != null || !letra.equals(m.getLetra())) {
+                // Letra nova de quem publicou: os tempos de uma letra buscada antes não valem mais
+                // (a não ser que venham tempos novos junto).
                 m.setLetra(letra);
                 m.setLetraOrigem(LetraOrigem.PUBLICADOR);
-                m.setLetraSincronizada(null);
+                m.setLetraSincronizada(tempos);
                 m.setLetraBuscada(true);
             }
             musicas.saveAndFlush(m);
@@ -170,6 +174,15 @@ public class PublicacaoService {
         catch (RuntimeException ignorada) {
             // melhor esforço: não esconder o erro original nem quebrar a resposta
         }
+    }
+
+    /** Os tempos enviados, já conferidos com a letra; nulo quando não vieram. */
+    private static String temposValidos(MusicaDadosRequest dados, String letra) {
+        String tempos = textoOuNulo(dados.letraSincronizada());
+        if (tempos != null) {
+            LetraSincronizada.validarParaLetra(tempos, letra, dados.duracaoSegundos());
+        }
+        return tempos;
     }
 
     private static boolean presente(MultipartFile f) {

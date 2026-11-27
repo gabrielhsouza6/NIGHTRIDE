@@ -76,6 +76,8 @@ export type DadosMusica = {
   artista?: string
   genero: Genero
   letra?: string
+  /** A letra com o tempo de cada palavra (LRC estendido); sem ela, a letra vai sem tempo. */
+  letraSincronizada?: string
   permiteDownload: boolean
   duracaoSegundos: number
   removerCapa: boolean

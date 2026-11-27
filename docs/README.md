@@ -22,6 +22,7 @@ Trabalho final de disciplina: frontend React, API Spring Boot e banco PostgreSQL
 - Node.js 24 e npm
 - PostgreSQL 16 ou mais novo (o instalador oficial já traz o pgAdmin)
 - Uma chave gratuita da Jamendo API (`client_id`), criada em <https://devportal.jamendo.com>
+- Opcional: Python 3.10+ com `pip install faster-whisper "av<16"`, para reconhecer a letra ao publicar. Sem ele, só a marcação à mão. Baixe o modelo antes, para o primeiro download não consumir o limite de 10 min da análise: `python -c "from faster_whisper import WhisperModel; WhisperModel('small')"`.
 - Maven não precisa estar instalado: o projeto usa o Maven Wrapper (`mvnw`)
 
 ## Como rodar
@@ -54,6 +55,8 @@ Depois, ainda em `backend/`:
 ```
 
 A API sobe em `http://localhost:8080`. Os arquivos enviados ficam em `backend/storage/` (configurável por `STORAGE_DIR`).
+
+Para o reconhecimento da letra (opcional), o `.env` aceita `WHISPER_PYTHON` (executável do Python que tem o `faster-whisper`; padrão `python`), `WHISPER_MODELO` (padrão `small`; o modelo é baixado na primeira vez) e `WHISPER_SCRIPT` (padrão `../ferramentas/transcricao/reconhecer.py`, relativo a `backend/`).
 
 ### 3. Frontend
 

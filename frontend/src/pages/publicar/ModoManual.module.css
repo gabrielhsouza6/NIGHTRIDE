@@ -1,0 +1,336 @@
+/* Modo "Marcar à mão" da seção Letra: player, botão de marcar, contagem e grade de palavras com segundos.
+   Âmbar (--cor-led) é estado: tocando, a próxima palavra, as já marcadas e o pulso a cada marca. */
+
+.modo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-md);
+  min-width: 0;
+}
+
+/* Recebe foco só por clique ou por código (tabindex -1), para as teclas funcionarem; não é um controle a anunciar. */
+.modo:focus {
+  outline: none;
+}
+
+.coluna {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rotulo {
+  font-weight: 600;
+}
+
+.letra {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 150px;
+  padding: 14px var(--esp-md);
+  resize: vertical;
+  background: var(--cor-painel);
+  color: var(--cor-texto);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  font: inherit;
+  line-height: 1.6;
+}
+
+.nota {
+  margin: 0;
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+}
+
+.player {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+}
+
+.tocar {
+  display: grid;
+  place-items: center;
+  width: var(--alt-controle);
+  height: var(--alt-controle);
+  padding: 0;
+  background: var(--cor-led);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.tocar:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--cor-led) 85%, var(--cor-texto));
+}
+
+.tocar:active:not(:disabled) {
+  background: color-mix(in srgb, var(--cor-led) 70%, var(--cor-noite));
+}
+
+.tocar:disabled,
+.voltar:disabled,
+.marcar:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.iconeTocar {
+  width: 0;
+  height: 0;
+  margin-left: 3px;
+  border-style: solid;
+  border-width: 8px 0 8px 13px;
+  border-color: transparent transparent transparent var(--cor-noite);
+}
+
+.iconePausa {
+  box-sizing: border-box;
+  width: 14px;
+  height: 16px;
+  border-style: solid;
+  border-width: 0 5px;
+  border-color: var(--cor-noite);
+}
+
+.voltar {
+  composes: secundario from '../../components/Controles.module.css';
+  padding: 0 14px;
+}
+
+/* A barra tem 44px de área de toque; o traço visível é fino. */
+.trilho {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--alt-controle);
+  cursor: pointer;
+}
+
+.trilho::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 3px) 0;
+  background: var(--cor-borda);
+  border-radius: 3px;
+}
+
+.trilho i {
+  position: relative;
+  display: block;
+  height: 6px;
+  background: var(--cor-led);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.tempo {
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.marcar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 56px;
+  padding: 0 var(--esp-md);
+  background: color-mix(in srgb, var(--cor-led) 12%, transparent);
+  color: var(--cor-texto);
+  border: 1px solid var(--cor-led);
+  border-radius: var(--raio-sm);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color 0.15s ease-out;
+}
+
+.marcar:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--cor-led) 20%, transparent);
+}
+
+.marcar:active:not(:disabled) {
+  background: color-mix(in srgb, var(--cor-led) 32%, transparent);
+}
+
+/* Duas animações iguais com nomes diferentes: alternar entre elas reinicia o pulso a cada marca. */
+.bateuA {
+  animation: bateuA 0.25s ease-out;
+}
+
+.bateuB {
+  animation: bateuB 0.25s ease-out;
+}
+
+@keyframes bateuA {
+  from {
+    background: color-mix(in srgb, var(--cor-led) 45%, transparent);
+    transform: scale(0.985);
+  }
+}
+
+@keyframes bateuB {
+  from {
+    background: color-mix(in srgb, var(--cor-led) 45%, transparent);
+    transform: scale(0.985);
+  }
+}
+
+.marcar kbd,
+.contagem kbd {
+  padding: 2px 8px;
+  color: var(--cor-texto-sub);
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.contagem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-xs) var(--esp-md);
+  justify-content: space-between;
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+}
+
+.erro {
+  margin: 0;
+  color: var(--cor-erro);
+  font-weight: 600;
+}
+
+.grade {
+  position: relative;
+  box-sizing: border-box;
+  max-height: 300px;
+  padding: 10px 12px;
+  overflow: auto;
+  background: var(--cor-painel);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+}
+
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 6px;
+  padding: 6px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--cor-borda) 50%, transparent);
+}
+
+.linha:last-child {
+  border-bottom: 0;
+}
+
+.celula {
+  display: inline-grid;
+  gap: var(--esp-xs);
+  justify-items: center;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--raio-sm);
+}
+
+.palavra {
+  min-width: var(--alt-controle);
+  min-height: var(--alt-controle);
+  padding: 0 6px;
+  color: var(--cor-texto);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.palavra:hover {
+  background: var(--cor-superficie);
+}
+
+.palavra:active {
+  background: var(--cor-borda);
+}
+
+.segundos {
+  box-sizing: border-box;
+  width: 4.6em;
+  min-height: var(--alt-controle);
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.marcada .segundos {
+  color: var(--cor-led);
+  border-color: color-mix(in srgb, var(--cor-led) 50%, var(--cor-borda));
+}
+
+.proxima {
+  border-color: var(--cor-led);
+  box-shadow: 0 0 0 1px var(--cor-led);
+}
+
+/* Marca que o servidor recusaria: borda cheia e o motivo escrito, não só a cor. */
+.invalida,
+.invalida.proxima {
+  border-color: var(--cor-erro);
+  box-shadow: 0 0 0 1px var(--cor-erro);
+}
+
+.invalida .segundos {
+  color: var(--cor-erro);
+  border-color: var(--cor-erro);
+}
+
+.motivo {
+  color: var(--cor-erro);
+  font-size: var(--tam-legenda);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+@media (max-width: 520px) {
+  .player {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+
+  .tempo {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Movimento reduzido: o pulso do botão vira só uma troca de cor, sem encolher. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes bateuA {
+    from {
+      background: color-mix(in srgb, var(--cor-led) 45%, transparent);
+    }
+  }
+
+  @keyframes bateuB {
+    from {
+      background: color-mix(in srgb, var(--cor-led) 45%, transparent);
+    }
+  }
+}

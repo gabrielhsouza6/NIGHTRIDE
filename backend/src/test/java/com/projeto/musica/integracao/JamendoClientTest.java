@@ -41,7 +41,7 @@ class JamendoClientTest {
 		RestClient.Builder builder = RestClient.builder().baseUrl("https://api.jamendo.test/v3.0");
 		servidor = MockRestServiceServer.bindTo(builder).build();
 		AppProperties props = new AppProperties(null,
-				new AppProperties.Jamendo("cid", "https://api.jamendo.test/v3.0"), null, null);
+				new AppProperties.Jamendo("cid", "https://api.jamendo.test/v3.0"), null, null, null);
 		cliente = new JamendoClient(builder.build(), HttpClient.newHttpClient(), props);
 	}
 

@@ -156,7 +156,7 @@ erDiagram
 | videoPath | String | opcional, só `PUBLICADA` |
 | letra | Text | até 20.000 caracteres, opcional |
 | letraOrigem | `LetraOrigem` | `PUBLICADOR`, `LRCLIB`, `JAMENDO` ou nulo |
-| letraSincronizada | Text | a letra com tempo por verso (LRC), quando a fonte tem; opcional |
+| letraSincronizada | Text | a letra com tempo por palavra (LRC estendido) ou por verso, quando a fonte tem; opcional |
 | letraBuscada | boolean | a busca automática de letra já foi feita (evita buscar de novo) |
 | permiteDownload | boolean | `PUBLICADA`: escolhido por quem publicou (padrão true). `JAMENDO`: `audiodownload_allowed` |
 | downloadUrl | String | só `JAMENDO` |
@@ -195,7 +195,7 @@ Exclusão: apagar uma música publicada apaga seus arquivos, materiais, itens de
 
 ### 3.4 Armazenamento de arquivos
 
-- Pasta raiz `app.storage.dir` (padrão `./storage`), com subpastas `audio/`, `capas/`, `videos/`, `materiais/`, `fotos/`.
+- Pasta raiz `app.storage.dir` (padrão `./storage`), com subpastas `audio/`, `capas/`, `videos/`, `materiais/`, `fotos/` e `analises/` (cópias temporárias do áudio que está sendo analisado; ver 3.6, análise da letra).
 - Nome do arquivo no disco: UUID + extensão; o nome original não é usado no caminho.
 - Um único `ArmazenamentoService` valida (tipo e tamanho), grava, lê e apaga arquivos. Nenhum outro código toca o disco.
 
@@ -258,8 +258,8 @@ Todos sob `/api`, JSON em pt-BR. Listas paginadas usam `?page=` (tamanho fixo de
 | `GET /musicas/busca?q=&genero=&ordem=&local=&jamendo=` | JWT | lista única: publicadas aqui e Jamendo intercaladas na ordem pedida | [search](flow-search.md) |
 | `GET /generos`, `GET /instrumentos` | JWT | listas com rótulos | [publish](flow-publish.md) |
 | `GET /musicas/{id}` | público | detalhes (com estado de favorito e material preferido quando há token) | [player](flow-player.md) |
-| `POST /musicas` | JWT | publica (multipart) | [publish](flow-publish.md) |
-| `PUT /musicas/{id}` | JWT, dono | edita dados e arquivos | [publish](flow-publish.md) |
+| `POST /musicas` | JWT | publica (multipart); `dados` aceita `letra` e `letraSincronizada` (LRC estendido, conferido contra o texto e a duração) | [publish](flow-publish.md) |
+| `PUT /musicas/{id}` | JWT, dono | edita dados e arquivos; `letraSincronizada` ausente mantém os tempos guardados se o texto não mudou | [publish](flow-publish.md) |
 | `DELETE /musicas/{id}` | JWT, dono | apaga | [publish](flow-publish.md) |
 | `GET /musicas/{id}/audio`, `/capa`, `/video` | público | arquivos (áudio com `Range`) | [player](flow-player.md) |
 | `POST /musicas/{id}/reproducoes` | JWT | registra uma reprodução; responde `201 { id }` | [player](flow-player.md) |
@@ -285,6 +285,12 @@ Todos sob `/api`, JSON em pt-BR. Listas paginadas usam `?page=` (tamanho fixo de
 | `GET /musicas/{id}/download` | JWT | baixa o áudio, se permitido | [download](flow-download.md) |
 | `GET /painel` | JWT | números das minhas músicas publicadas | [dashboard](flow-dashboard.md) |
 | `PUT /painel/musicas/{id}` | JWT, dono | `{ noPainel }`: conta ou não a música no painel; 204 | [dashboard](flow-dashboard.md) |
+| `GET /analises/disponivel` | JWT | `{ disponivel }`: se o reconhecimento da letra está instalado neste servidor | [publish](flow-publish.md) |
+| `POST /analises` | JWT | multipart `audio` (mesmos tipos e 20 MB do Publicar) ou `?musicaId=` (sem corpo, usa o áudio guardado de música própria); `201 { id }`; 400 em `campos.audio` se o arquivo for inválido; 403/404 como na edição de música; 503 se o reconhecimento não estiver ativo | [publish](flow-publish.md) |
+| `GET /analises/{id}` | JWT, dono | `{ estado, posicaoNaFila, progresso, segundosOuvidos, duracao, palavras[{texto, inicio, fim}], idioma, mensagemErro }`; 404 se não existir, expirou ou é de outra pessoa | [publish](flow-publish.md) |
+| `DELETE /analises/{id}` | JWT, dono | cancela e apaga o áudio temporário; 204 | [publish](flow-publish.md) |
+
+**Análise da letra.** O backend chama um processo Python (`ferramentas/transcricao/reconhecer.py`, com `faster-whisper`) que ouve o áudio e devolve as palavras com seus tempos, linha a linha. Só roda uma análise por vez; as demais ficam em fila na ordem de chegada (`posicaoNaFila`). O estado fica em memória e some quando o servidor reinicia. O áudio é copiado para `STORAGE_DIR/analises/<uuid>.<ext>` (nunca se entrega o arquivo guardado da música) e a cópia é apagada na hora quando a análise falha ou é cancelada; quando fica pronta, a cópia e o resultado ficam por 1 hora (ou até o cancelamento) e então são apagados. Músicas do Jamendo não são analisáveis: respondem 403, como na edição. Sem o Python ou o `faster-whisper`, `disponivel` fica `false` e `POST` responde 503; a marcação da letra à mão continua funcionando.
 
 ### 3.7 Configuração
 
@@ -300,6 +306,9 @@ app.jwt.expiracao-horas=24
 app.jamendo.client-id=${JAMENDO_CLIENT_ID}
 app.storage.dir=${STORAGE_DIR:./storage}
 app.cors.origens=http://localhost:5173
+app.whisper.python=${WHISPER_PYTHON:python}
+app.whisper.modelo=${WHISPER_MODELO:small}
+app.whisper.script=${WHISPER_SCRIPT:../ferramentas/transcricao/reconhecer.py}
 ```
 
 ### 3.8 Dependências (pom.xml)

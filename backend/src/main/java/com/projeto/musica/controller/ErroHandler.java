@@ -5,6 +5,7 @@ import com.projeto.musica.exception.ArquivoInvalidoException;
 import com.projeto.musica.exception.ConflitoException;
 import com.projeto.musica.exception.NaoEncontradoException;
 import com.projeto.musica.exception.ProibidoException;
+import com.projeto.musica.exception.ReconhecimentoIndisponivelException;
 import com.projeto.musica.exception.ServicoExternoException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
@@ -80,6 +81,11 @@ public class ErroHandler {
     @ExceptionHandler(ServicoExternoException.class)
     public ResponseEntity<ErroResponse> servicoExterno(ServicoExternoException ex) {
         return resposta(HttpStatus.BAD_GATEWAY, "Serviço externo indisponível", ex.getMessage(), Map.of());
+    }
+
+    @ExceptionHandler(ReconhecimentoIndisponivelException.class)
+    public ResponseEntity<ErroResponse> reconhecimentoIndisponivel(ReconhecimentoIndisponivelException ex) {
+        return resposta(HttpStatus.SERVICE_UNAVAILABLE, "Serviço indisponível", ex.getMessage(), Map.of());
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

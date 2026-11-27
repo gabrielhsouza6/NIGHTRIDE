@@ -20,6 +20,8 @@ import { useTituloPagina } from '../../components/tituloPagina'
 import paginaEstilos from '../../components/Pagina.module.css'
 import { lerDuracao } from './lerDuracao'
 import estilos from './Publicar.module.css'
+import { prepararEnvio } from './prepararEnvio'
+import SecaoLetra, { type MudancaLetra } from './SecaoLetra'
 
 const MSG_AUDIO = 'Envie um arquivo MP3, OGG, WAV ou M4A de até 20 MB.'
 const MSG_CAPA = 'Envie uma imagem JPEG, PNG ou WebP de até 5 MB.'
@@ -40,7 +42,7 @@ type Carga =
   | { tipo: 'ausente' }
   | { tipo: 'negado' }
   | { tipo: 'erro'; mensagem: string }
-  | { tipo: 'ok'; generos: OpcaoResponse[]; detalhe: MusicaDetalhe | null; letra: string }
+  | { tipo: 'ok'; generos: OpcaoResponse[]; detalhe: MusicaDetalhe | null; letra: string; sincronizada: string | null }
 
 export default function Publicar() {
   const { id: idParam } = useParams()
@@ -63,13 +65,14 @@ export default function Publicar() {
     generos.catch(() => undefined)
 
     async function carregar(): Promise<Carga> {
-      if (!editando) return { tipo: 'ok', generos: await generos, detalhe: null, letra: '' }
+      if (!editando) return { tipo: 'ok', generos: await generos, detalhe: null, letra: '', sincronizada: null }
       // Falha ao ler a letra derruba o carregamento: salvar com o campo vazio apagaria a letra.
       const letra = obterLetra(id)
       letra.catch(() => undefined)
       const detalhe = await obterMusica(id)
       if (!detalhe.souPublicador || detalhe.origem === 'JAMENDO') return { tipo: 'negado' }
-      return { tipo: 'ok', generos: await generos, detalhe, letra: (await letra).letra ?? '' }
+      const lida = await letra
+      return { tipo: 'ok', generos: await generos, detalhe, letra: lida.letra ?? '', sincronizada: lida.sincronizada }
     }
 
     carregar()
@@ -142,18 +145,37 @@ export default function Publicar() {
       </main>
     )
   }
-  return <Formulario generos={carga.generos} detalhe={carga.detalhe} letraInicial={carga.letra} />
+  return (
+    <Formulario
+      generos={carga.generos}
+      detalhe={carga.detalhe}
+      letraInicial={carga.letra}
+      sincronizadaInicial={carga.sincronizada}
+    />
+  )
 }
 
-type PropsFormulario = { generos: OpcaoResponse[]; detalhe: MusicaDetalhe | null; letraInicial: string }
+type PropsFormulario = {
+  generos: OpcaoResponse[]
+  detalhe: MusicaDetalhe | null
+  letraInicial: string
+  sincronizadaInicial: string | null
+}
 
-function Formulario({ generos, detalhe, letraInicial }: PropsFormulario) {
+function Formulario({ generos, detalhe, letraInicial, sincronizadaInicial }: PropsFormulario) {
   const navegar = useNavigate()
   const editando = detalhe !== null
   const [titulo, setTitulo] = useState(detalhe?.titulo ?? '')
   const [artista, setArtista] = useState(detalhe?.artista ?? '')
   const [genero, setGenero] = useState<string>(detalhe?.genero ?? generos[0]?.valor ?? 'OUTRO')
-  const [letra, setLetra] = useState(letraInicial)
+  // A seção Letra guarda o texto e os tempos; aqui fica só o que ela devolveu por último, para validar e enviar.
+  const [letraForm, setLetraForm] = useState<MudancaLetra>({
+    letra: letraInicial,
+    versos: null,
+    faltando: 0,
+    modo: 'modelo',
+  })
+  const letra = letraForm.letra
   const [permiteDownload, setPermiteDownload] = useState(detalhe?.permiteDownload ?? true)
   const [audio, setAudio] = useState<File | null>(null)
   const [capa, setCapa] = useState<File | null>(null)
@@ -185,7 +207,7 @@ function Formulario({ generos, detalhe, letraInicial }: PropsFormulario) {
   // Depois de uma falha, o foco vai ao primeiro campo inválido ou ao aviso do topo.
   useEffect(() => {
     if (falhas === 0) return
-    const invalido = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    const invalido = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalido="true"]')
     ;(invalido ?? alertaRef.current)?.focus()
   }, [falhas])
 
@@ -209,6 +231,8 @@ function Formulario({ generos, detalhe, letraInicial }: PropsFormulario) {
     else if (titulo.trim().length > 120) faltando.titulo = 'O título pode ter até 120 caracteres.'
     if (artista.trim().length > 120) faltando.artista = 'O artista pode ter até 120 caracteres.'
     if (letra.length > 20000) faltando.letra = 'A letra pode ter até 20.000 caracteres.'
+    else if (letra.trim() && letraForm.modo === 'manual' && letraForm.faltando > 0)
+      faltando.letra = `Marque o tempo de todas as palavras (faltam ${letraForm.faltando}).`
     return faltando
   }
 
@@ -258,11 +282,24 @@ function Formulario({ generos, detalhe, letraInicial }: PropsFormulario) {
           return
         }
       }
+      // Os tempos só saem depois de conferidos contra a duração: o servidor os recusaria sem dizer por quê.
+      let letraSincronizada: string | undefined
+      if (letra.trim() && letraForm.versos) {
+        const envio = prepararEnvio(letraForm.versos, duracaoSegundos, letraForm.modo)
+        if (!envio.ok) {
+          setErros({ letra: envio.mensagem })
+          setEnviando(false)
+          setFalhas((n) => n + 1)
+          return
+        }
+        letraSincronizada = envio.lrc ?? undefined
+      }
       const dados: DadosMusica = {
         titulo: titulo.trim(),
         artista: artista.trim() || undefined,
         genero: genero as Genero,
         letra: letra.trim() ? letra : undefined,
+        letraSincronizada,
         permiteDownload,
         duracaoSegundos,
         removerCapa: removerCapa && !capa,
@@ -291,6 +328,19 @@ function Formulario({ generos, detalhe, letraInicial }: PropsFormulario) {
       setApagando(false)
       setAlerta(e instanceof ErroApi && e.message ? e.message : MSG_REDE)
       setFalhas((n) => n + 1)
+    }
+  }
+
+  function mudouLetra(nova: MudancaLetra) {
+    // Só limpa o erro quando algo mudou de verdade: a seção avisa também quando apenas remonta.
+    if (
+      nova.letra !== letraForm.letra ||
+      nova.versos !== letraForm.versos ||
+      nova.faltando !== letraForm.faltando ||
+      nova.modo !== letraForm.modo
+    ) {
+      setLetraForm(nova)
+      limpar('letra')
     }
   }
 
@@ -373,16 +423,18 @@ function Formulario({ generos, detalhe, letraInicial }: PropsFormulario) {
           />
         </Secao>
 
-        <Secao titulo="Letra" texto="Opcional. Aparece na página da música e na janela de reprodução.">
-          <CampoTexto
-            rotulo="Letra"
-            value={letra}
+        <Secao
+          titulo="Letra"
+          texto="Opcional. Com o tempo de cada palavra, a letra acompanha a música na janela de reprodução."
+          larga
+        >
+          <SecaoLetra
+            audio={audio}
+            musicaId={detalhe?.id ?? null}
+            letraInicial={letraInicial}
+            sincronizadaInicial={sincronizadaInicial}
             erro={erros.letra}
-            readOnly={ocupado}
-            onChange={(valor) => {
-              setLetra(valor)
-              limpar('letra')
-            }}
+            onMudar={mudouLetra}
           />
         </Secao>
 
@@ -493,7 +545,18 @@ function Formulario({ generos, detalhe, letraInicial }: PropsFormulario) {
   )
 }
 
-function Secao({ titulo, texto, children }: { titulo: string; texto?: string; children: ReactNode }) {
+function Secao({
+  titulo,
+  texto,
+  larga = false,
+  children,
+}: {
+  titulo: string
+  texto?: string
+  /** Campos na largura toda da página, para seções com duas colunas (a Letra). */
+  larga?: boolean
+  children: ReactNode
+}) {
   const id = useId()
   return (
     <section className={estilos.secao} aria-labelledby={id}>
@@ -503,7 +566,7 @@ function Secao({ titulo, texto, children }: { titulo: string; texto?: string; ch
         </h2>
         {texto && <p className={estilos.secaoTexto}>{texto}</p>}
       </div>
-      <div className={estilos.secaoCampos}>{children}</div>
+      <div className={`${estilos.secaoCampos} ${larga ? estilos.secaoLarga : ''}`}>{children}</div>
     </section>
   )
 }
@@ -579,35 +642,6 @@ function CampoSelecao({ rotulo, value, opcoes, erro, desabilitado, onChange }: P
           </option>
         ))}
       </select>
-      {erro && (
-        <p id={`${id}-erro`} className={campoEstilos.erro}>
-          {erro}
-        </p>
-      )}
-    </div>
-  )
-}
-
-type PropsTexto = { rotulo: string; value: string; erro?: string; readOnly: boolean; onChange: (valor: string) => void }
-
-function CampoTexto({ rotulo, value, erro, readOnly, onChange }: PropsTexto) {
-  const id = useId()
-  return (
-    <div className={campoEstilos.campo}>
-      <label htmlFor={id} className={campoEstilos.rotulo}>
-        {rotulo}
-      </label>
-      <textarea
-        id={id}
-        value={value}
-        rows={10}
-        className={`${campoEstilos.entrada} ${estilos.area} ${erro ? campoEstilos.comErro : ''}`}
-        aria-invalid={erro ? true : undefined}
-        aria-describedby={erro ? `${id}-erro` : undefined}
-        readOnly={readOnly}
-        onChange={(e) => onChange(e.target.value)}
-      />
-      <p className={campoEstilos.dica}>{value.length.toLocaleString('pt-BR')} de 20.000 caracteres</p>
       {erro && (
         <p id={`${id}-erro`} className={campoEstilos.erro}>
           {erro}

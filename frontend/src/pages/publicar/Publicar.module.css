@@ -42,6 +42,10 @@
   max-width: 560px;
 }
 
+.secaoLarga {
+  max-width: none;
+}
+
 @container tela (min-width: 700px) {
   .secao {
     grid-template-columns: 220px minmax(0, 1fr);
@@ -92,11 +96,6 @@
   cursor: pointer;
 }
 
-.area {
-  resize: vertical;
-  min-height: 12rem;
-  line-height: 1.5;
-}
 
 .capa {
   display: flex;
