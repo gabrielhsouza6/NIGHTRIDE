@@ -162,9 +162,40 @@
 
 .tabela .colunaContar,
 .tabela .celulaContar {
-  padding-right: 0;
   text-align: left;
   white-space: nowrap;
+}
+
+/* Ações é a última coluna: encosta na borda direita, como os números. */
+.tabela .colunaAcoes,
+.tabela .celulaAcoes {
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--esp-sm);
+}
+
+.editar {
+  composes: secundario from '../../components/Controles.module.css';
+}
+
+.apagar {
+  composes: perigo from '../../components/Controles.module.css';
+}
+
+/* Aviso de música apagada; vazio não ocupa espaço, mas a região já existe para o leitor de tela. */
+.anuncio {
+  margin: 0;
+}
+
+.anuncio:not(:empty) {
+  margin-bottom: var(--esp-md);
+  color: var(--cor-texto-sub);
 }
 
 /* O cabeçalho é botão: tem a área de toque de qualquer controle. */
@@ -273,6 +304,15 @@
   white-space: nowrap;
 }
 
+/* Título à esquerda, "Publicar música" à direita; se não couber, o botão desce e fica à esquerda. */
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-md);
+}
+
 @media (min-width: 640px) {
   .totais {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -318,7 +358,8 @@
     text-align: left;
   }
 
-  .tabela thead .colunaContar {
+  .tabela thead .colunaContar,
+  .tabela thead .colunaAcoes {
     display: none;
   }
 
@@ -338,8 +379,13 @@
   }
 
   .tabela .celulaTitulo,
-  .tabela .celulaContar {
+  .tabela .celulaContar,
+  .tabela .celulaAcoes {
     grid-column: 1 / -1;
+  }
+
+  .tabela .celulaAcoes .acoes {
+    justify-content: flex-start;
   }
 
   .tabela td[data-rotulo] {

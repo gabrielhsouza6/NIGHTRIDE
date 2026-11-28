@@ -44,7 +44,7 @@ sequenceDiagram
 - `PUT /api/musicas/{id}` (dono, multipart, mesmas partes, todas opcionais): troca dados e substitui arquivos enviados, apagando os antigos. Músicas do Jamendo não podem ser editadas (403).
 - `dados` na edição traz todos os campos de texto (o frontend envia o estado completo do formulário), mais `removerCapa` e `removerVideo` (boolean, padrão false) para tirar a capa ou o clipe sem enviar outro. O áudio não pode ser removido, só substituído.
 - Letra apagada (vazia) na edição: `letra = null`, `letraOrigem = null`, `letraBuscada = false`, para o LRCLIB ser consultado na próxima vez. Letra alterada: `letraOrigem = PUBLICADOR`, `letraBuscada = true`.
-- `DELETE /api/musicas/{id}` (dono): apaga arquivos, materiais, itens de playlist, reproduções e favoritos, numa transação. O frontend pede confirmação ("Apagar “{título}”? Isso tira a música de todas as playlists.").
+- `DELETE /api/musicas/{id}` (dono): apaga arquivos, materiais, itens de playlist, reproduções e favoritos, numa transação. O frontend pede confirmação ("Apagar “{título}”? Isso tira a música de todas as playlists."). Depois de apagar, a tela vai para o Painel (`/painel`).
 
 ## Tela `/publicar` (e `/musica/:id/editar`)
 

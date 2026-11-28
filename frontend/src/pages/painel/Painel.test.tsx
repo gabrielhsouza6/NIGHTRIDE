@@ -1,11 +1,17 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErroApi } from '../../api/cliente'
+import { apagarMusica } from '../../api/musicas'
 import { definirNoPainel, obterPainel } from '../../api/painel'
 import type { PainelMusica, PainelResponse } from '../../api/tipos'
 import Painel from './Painel'
+
+vi.mock('../../api/musicas', async (importar) => ({
+  ...(await importar<typeof import('../../api/musicas')>()),
+  apagarMusica: vi.fn(),
+}))
 
 vi.mock('../../api/painel', async (importar) => ({
   ...(await importar<typeof import('../../api/painel')>()),
@@ -42,6 +48,7 @@ describe('Painel', () => {
   beforeEach(() => {
     vi.mocked(obterPainel).mockReset()
     vi.mocked(definirNoPainel).mockReset()
+    vi.mocked(apagarMusica).mockReset()
   })
 
   it('mostra os quatro números com rótulos e a nota dos minutos', async () => {
@@ -164,8 +171,153 @@ describe('Painel', () => {
     vi.mocked(obterPainel).mockResolvedValue(resposta([musica(1, 'Aurora')]))
     abrir()
     const tabela = await screen.findByRole('table', { name: /Suas músicas publicadas/ })
-    expect(within(tabela).getAllByRole('columnheader')).toHaveLength(6)
+    expect(within(tabela).getAllByRole('columnheader')).toHaveLength(7)
     expect(within(tabela).getByRole('rowheader')).toHaveTextContent('Aurora')
     expect(within(tabela).getAllByRole('cell').length).toBeGreaterThan(0)
+  })
+
+  it('cada música tem um link Editar para a tela de edição', async () => {
+    vi.mocked(obterPainel).mockResolvedValue(resposta([musica(1, 'Aurora'), musica(2, 'Breu')]))
+    abrir()
+    expect(await screen.findByRole('link', { name: 'Editar Aurora' })).toHaveAttribute('href', '/musica/1/editar')
+    expect(screen.getByRole('link', { name: 'Editar Breu' })).toHaveAttribute('href', '/musica/2/editar')
+    expect(screen.getByRole('columnheader', { name: 'Ações' })).toBeInTheDocument()
+  })
+
+  it('o link Editar acompanha a música depois de ordenar', async () => {
+    vi.mocked(obterPainel).mockResolvedValue(resposta([musica(1, 'Aurora', { reproducoes: 1 }), musica(2, 'Breu', { reproducoes: 9 })]))
+    abrir()
+    await screen.findByRole('link', { name: 'Editar Aurora' })
+    await userEvent.click(screen.getByRole('button', { name: 'Reproduções' }))
+    const tabela = screen.getByRole('table', { name: /Suas músicas publicadas/ })
+    const linhas = within(tabela).getAllByRole('row').slice(1)
+    expect(within(linhas[0]).getByRole('rowheader')).toHaveTextContent('Breu')
+    for (const [id, titulo] of [[1, 'Aurora'], [2, 'Breu']] as const) {
+      const linha = linhas.find((l) => within(l).getByRole('rowheader').textContent?.includes(titulo))!
+      expect(within(linha).getByRole('link', { name: `Editar ${titulo}` })).toHaveAttribute('href', `/musica/${id}/editar`)
+    }
+  })
+
+  it('com músicas, mostra Publicar música no topo', async () => {
+    vi.mocked(obterPainel).mockResolvedValue(resposta([musica(1, 'Aurora')]))
+    abrir()
+    await screen.findByRole('table', { name: /Suas músicas publicadas/ })
+    expect(screen.getByRole('link', { name: 'Publicar música' })).toHaveAttribute('href', '/publicar')
+  })
+
+  it('cada música tem um botão Apagar', async () => {
+    vi.mocked(obterPainel).mockResolvedValue(resposta([musica(1, 'Aurora'), musica(2, 'Breu')]))
+    abrir()
+    expect(await screen.findByRole('button', { name: 'Apagar Aurora' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Apagar Breu' })).toBeInTheDocument()
+  })
+
+  it('apagar pede confirmação e Cancelar não apaga e devolve o foco', async () => {
+    vi.mocked(obterPainel).mockResolvedValue(resposta([musica(1, 'Aurora')]))
+    abrir()
+    await userEvent.click(await screen.findByRole('button', { name: 'Apagar Aurora' }))
+    const janela = screen.getByRole('dialog', { name: 'Apagar música' })
+    expect(janela).toHaveTextContent('Apagar “Aurora”? Isso tira a música de todas as playlists.')
+    expect(within(janela).getByRole('button', { name: 'Cancelar' })).toHaveFocus()
+    await userEvent.click(within(janela).getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(apagarMusica).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Apagar Aurora' })).toHaveFocus()
+    expect(screen.getByRole('link', { name: 'Editar Aurora' })).toBeInTheDocument()
+  })
+
+  it('apagar confirmado tira a música, recarrega os números e avisa', async () => {
+    vi.mocked(obterPainel)
+      .mockResolvedValueOnce(resposta([musica(1, 'Aurora'), musica(2, 'Breu')]))
+      .mockResolvedValueOnce(resposta([musica(2, 'Breu')], { totalReproducoes: 5 }))
+    vi.mocked(apagarMusica).mockResolvedValue(undefined)
+    abrir()
+    await userEvent.click(await screen.findByRole('button', { name: 'Apagar Aurora' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sim, apagar' }))
+    expect(apagarMusica).toHaveBeenCalledWith(1)
+    expect(await screen.findByRole('status')).toHaveTextContent('“Aurora” foi apagada.')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Editar Aurora' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Editar Breu' })).toBeInTheDocument()
+    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Totais' })).getAllByRole('listitem')[0]).toHaveTextContent('5'))
+    expect(obterPainel).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('heading', { name: 'Suas músicas' })).toHaveFocus()
+  })
+
+  it('apagar a última música mostra o estado vazio', async () => {
+    vi.mocked(obterPainel)
+      .mockResolvedValueOnce(resposta([musica(1, 'Aurora')]))
+      .mockResolvedValueOnce(resposta([]))
+    vi.mocked(apagarMusica).mockResolvedValue(undefined)
+    abrir()
+    await userEvent.click(await screen.findByRole('button', { name: 'Apagar Aurora' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sim, apagar' }))
+    expect(await screen.findByText('Você ainda não publicou músicas.')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('“Aurora” foi apagada.')
+    expect(screen.getByRole('heading', { name: 'Painel', level: 1 })).toHaveFocus()
+  })
+
+  it('erro ao apagar mantém a janela com a mensagem e a música', async () => {
+    vi.mocked(obterPainel).mockResolvedValue(resposta([musica(1, 'Aurora')]))
+    vi.mocked(apagarMusica).mockRejectedValue(new ErroApi(500, 'O servidor falhou.'))
+    abrir()
+    await userEvent.click(await screen.findByRole('button', { name: 'Apagar Aurora' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sim, apagar' }))
+    const janela = screen.getByRole('dialog', { name: 'Apagar música' })
+    expect(await within(janela).findByRole('alert')).toHaveTextContent('O servidor falhou.')
+    expect(screen.getByRole('link', { name: 'Editar Aurora' })).toBeInTheDocument()
+    expect(obterPainel).toHaveBeenCalledTimes(1)
+  })
+
+  it('recarga falha depois de apagar: música sai e aviso aparece', async () => {
+    vi.mocked(obterPainel)
+      .mockResolvedValueOnce(resposta([musica(1, 'Aurora'), musica(2, 'Breu')]))
+      .mockRejectedValueOnce(new ErroApi(500, 'x'))
+    vi.mocked(apagarMusica).mockResolvedValue(undefined)
+    abrir()
+    await userEvent.click(await screen.findByRole('button', { name: 'Apagar Aurora' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sim, apagar' }))
+    expect(await screen.findByText('A música foi apagada, mas não deu para recarregar os números. Recarregue a página.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Editar Aurora' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Editar Breu' })).toBeInTheDocument()
+  })
+
+  it('durante o pedido, Escape e clique no fundo não fecham a janela', async () => {
+    vi.mocked(obterPainel).mockResolvedValue(resposta([musica(1, 'Aurora')]))
+    let falhar: (e: unknown) => void = () => {}
+    vi.mocked(apagarMusica).mockReturnValue(new Promise((_, rejeitar) => (falhar = rejeitar)))
+    abrir()
+    await userEvent.click(await screen.findByRole('button', { name: 'Apagar Aurora' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sim, apagar' }))
+    const janela = screen.getByRole('dialog', { name: 'Apagar música' })
+    expect(within(janela).getByRole('button', { name: 'Apagando…' })).toBeInTheDocument()
+    const escape = new Event('cancel', { cancelable: true })
+    fireEvent(janela, escape)
+    expect(escape.defaultPrevented).toBe(true)
+    fireEvent.mouseDown(janela)
+    fireEvent.click(janela)
+    expect(screen.getByRole('dialog', { name: 'Apagar música' })).toBeInTheDocument()
+    falhar(new ErroApi(500, 'O servidor falhou.'))
+    expect(await within(janela).findByRole('alert')).toHaveTextContent('O servidor falhou.')
+  })
+
+  it('a recarga atrasada do Contar no painel não traz de volta a música apagada', async () => {
+    let atrasada: (r: PainelResponse) => void = () => {}
+    vi.mocked(obterPainel)
+      .mockResolvedValueOnce(resposta([musica(1, 'Aurora'), musica(2, 'Breu')]))
+      .mockReturnValueOnce(new Promise((ok) => (atrasada = ok)))
+      .mockResolvedValueOnce(resposta([musica(2, 'Breu')]))
+    vi.mocked(definirNoPainel).mockResolvedValue(undefined)
+    vi.mocked(apagarMusica).mockResolvedValue(undefined)
+    abrir()
+    const tabela = await screen.findByRole('table', { name: /Suas músicas publicadas/ })
+    await userEvent.click(within(tabela).getAllByRole('checkbox')[1])
+    await userEvent.click(screen.getByRole('button', { name: 'Apagar Aurora' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sim, apagar' }))
+    await screen.findByText('“Aurora” foi apagada.')
+    await waitFor(() => expect(obterPainel).toHaveBeenCalledTimes(3))
+    atrasada(resposta([musica(1, 'Aurora'), musica(2, 'Breu', { noPainel: false })]))
+    await new Promise((r) => setTimeout(r, 0))
+    expect(screen.queryByRole('link', { name: 'Editar Aurora' })).not.toBeInTheDocument()
   })
 })

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp } from 'lucide-react'
+import { ArrowDown, ArrowUp, Pencil, Trash2, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ErroApi } from '../../api/cliente'
@@ -8,6 +8,7 @@ import Carregando from '../../components/Carregando'
 import EstadoVazio from '../../components/EstadoVazio'
 import estilosPagina from '../../components/Pagina.module.css'
 import { useTituloPagina } from '../../components/tituloPagina'
+import DialogoApagarMusica from './DialogoApagarMusica'
 import { diaMes } from './formato'
 import GraficoReproducoes from './GraficoReproducoes'
 import estilos from './Painel.module.css'
@@ -54,6 +55,13 @@ export default function Painel() {
   const [painel, setPainel] = useState<PainelResponse | null>(null)
   const [mensagem, setMensagem] = useState('')
   const [aviso, setAviso] = useState('')
+  /** Música com a confirmação de apagar aberta. */
+  const [alvo, setAlvo] = useState<PainelMusica | null>(null)
+  const [anuncio, setAnuncio] = useState('')
+  /** Para onde o foco vai depois de apagar (a linha some, e o botão com ela). */
+  const focoPendente = useRef<'musicas' | 'titulo' | null>(null)
+  const tituloRef = useRef<HTMLHeadingElement>(null)
+  const musicasRef = useRef<HTMLHeadingElement>(null)
   const [ordem, setOrdem] = useState<Ordem | null>(null)
   /** O que o passageiro marcou e ainda não voltou do servidor: o checkbox responde na hora. */
   const [marcadas, setMarcadas] = useState<Record<number, boolean>>({})
@@ -109,6 +117,37 @@ export default function Painel() {
     }
   }, [])
 
+  // Depois do render que tirou a linha: o título de destino já existe.
+  useEffect(() => {
+    const destino = focoPendente.current
+    if (!destino) return
+    focoPendente.current = null
+    ;(destino === 'musicas' ? musicasRef : tituloRef).current?.focus()
+  })
+
+  function fecharConfirmacao() {
+    const id = alvo?.id
+    setAlvo(null)
+    if (id !== undefined) document.getElementById(`apagar-${id}`)?.focus()
+  }
+
+  function aoApagar(apagada: PainelMusica) {
+    setAlvo(null)
+    setAviso('')
+    setAnuncio(`“${apagada.titulo}” foi apagada.`)
+    const restantes = musicas.filter((m) => m.id !== apagada.id)
+    setPainel((p) => (p ? { ...p, musicas: p.musicas.filter((m) => m.id !== apagada.id) } : p))
+    focoPendente.current = restantes.length > 0 ? 'musicas' : 'titulo'
+    const minha = ++recarga.current
+    obterPainel()
+      .then((r) => {
+        if (ativo.current && minha === recarga.current) setPainel(r)
+      })
+      .catch(() => {
+        if (ativo.current) setAviso('A música foi apagada, mas não deu para recarregar os números. Recarregue a página.')
+      })
+  }
+
   function ordenarPor(chave: Chave) {
     setOrdem((atual) => {
       if (atual?.chave === chave) return { chave, direcao: atual.direcao === 'descending' ? 'ascending' : 'descending' }
@@ -121,9 +160,24 @@ export default function Painel() {
 
   return (
     <main className={`${estilosPagina.pagina} ${estilos.pagina}`}>
-      <h1 className={estilosPagina.titulo}>Painel</h1>
+      <div className={estilos.cabecalho}>
+        <h1 ref={tituloRef} tabIndex={-1} className={estilosPagina.titulo}>
+          Painel
+        </h1>
+        {situacao === 'ok' && painel && musicas.length > 0 && (
+          <Link to="/publicar" className={estilos.primario}>
+            <Upload size={20} aria-hidden="true" />
+            Publicar música
+          </Link>
+        )}
+      </div>
 
       {situacao === 'carregando' && <Carregando />}
+      {situacao === 'ok' && (
+        <p className={estilos.anuncio} role="status">
+          {anuncio}
+        </p>
+      )}
       {situacao === 'erro' && (
         <p className={estilos.erro} role="alert">
           {mensagem}
@@ -193,7 +247,7 @@ export default function Painel() {
           </section>
 
           <section className={`${estilos.secao} ${estilos.secaoMusicas}`} aria-labelledby="titulo-musicas">
-            <h2 id="titulo-musicas" className={estilosPagina.tituloSecao}>
+            <h2 id="titulo-musicas" ref={musicasRef} tabIndex={-1} className={estilosPagina.tituloSecao}>
               Suas músicas
             </h2>
             {!algumaContando && <p className={estilos.aviso}>Nenhuma música está contando no painel.</p>}
@@ -222,6 +276,9 @@ export default function Painel() {
                   })}
                   <th scope="col" role="columnheader" className={estilos.colunaContar}>
                     Contar no painel
+                  </th>
+                  <th scope="col" role="columnheader" className={estilos.colunaAcoes}>
+                    <span className={estilos.somenteLeitor}>Ações</span>
                   </th>
                 </tr>
               </thead>
@@ -252,6 +309,24 @@ export default function Painel() {
                           <span className={estilos.textoContar}>Contar no painel</span>
                         </label>
                       </td>
+                      <td role="cell" className={estilos.celulaAcoes}>
+                        <div className={estilos.acoes}>
+                          <Link to={`/musica/${m.id}/editar`} aria-label={`Editar ${m.titulo}`} className={estilos.editar}>
+                            <Pencil size={20} aria-hidden="true" />
+                            Editar
+                          </Link>
+                          <button
+                            type="button"
+                            id={`apagar-${m.id}`}
+                            aria-label={`Apagar ${m.titulo}`}
+                            className={estilos.apagar}
+                            onClick={() => setAlvo(m)}
+                          >
+                            <Trash2 size={20} aria-hidden="true" />
+                            Apagar
+                          </button>
+                        </div>
+                      </td>
                     </tr>
                   )
                 })}
@@ -260,6 +335,7 @@ export default function Painel() {
           </section>
         </>
       )}
+      <DialogoApagarMusica musica={alvo} aoFechar={fecharConfirmacao} aoApagar={aoApagar} />
     </main>
   )
 }

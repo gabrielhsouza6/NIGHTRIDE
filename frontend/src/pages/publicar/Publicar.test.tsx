@@ -204,7 +204,7 @@ describe('Editar', () => {
     expect(await screen.findByText('Esta música não está mais disponível.')).toBeInTheDocument()
   })
 
-  it('apaga depois de confirmar e volta ao início', async () => {
+  it('apaga depois de confirmar e volta ao Painel', async () => {
     vi.mocked(obterMusica).mockResolvedValue(detalhe())
     vi.mocked(apagarMusica).mockResolvedValue(undefined)
     abrir('/musica/7/editar')
@@ -213,7 +213,7 @@ describe('Editar', () => {
     expect(screen.getByText('Apagar “Maré de Março”? Isso tira a música de todas as playlists.')).toBeInTheDocument()
     expect(apagarMusica).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Sim, apagar' }))
-    await waitFor(() => expect(screen.getByTestId('destino')).toHaveTextContent('/'))
+    await waitFor(() => expect(screen.getByTestId('destino')).toHaveTextContent(/^\/painel$/))
     expect(apagarMusica).toHaveBeenCalledWith(7)
   })
 

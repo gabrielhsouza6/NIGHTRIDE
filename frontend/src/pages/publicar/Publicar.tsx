@@ -321,7 +321,7 @@ function Formulario({ generos, detalhe, letraInicial, sincronizadaInicial }: Pro
     setAlerta(null)
     try {
       await apagarMusica(detalhe.id)
-      navegar('/')
+      navegar('/painel')
     } catch (e) {
       voltarFoco.current = false
       setConfirmando(false)

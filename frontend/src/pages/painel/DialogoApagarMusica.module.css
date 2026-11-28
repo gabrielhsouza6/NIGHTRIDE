@@ -1,0 +1,34 @@
+.dialogo {
+  composes: dialogo from '../../components/Dialogo.module.css';
+}
+
+.corpo {
+  composes: corpo from '../../components/Dialogo.module.css';
+}
+
+.titulo {
+  composes: titulo from '../../components/Dialogo.module.css';
+}
+
+.texto {
+  margin: 0;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-sm);
+}
+
+.perigoCheio {
+  composes: perigoCheio from '../../components/Controles.module.css';
+}
+
+.secundario {
+  composes: secundario from '../../components/Controles.module.css';
+}
+
+.erro {
+  composes: alerta from '../../components/Controles.module.css';
+  margin: 0;
+}

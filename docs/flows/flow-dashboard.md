@@ -54,9 +54,11 @@ sequenceDiagram
 ## Tela `/painel`
 
 - Lugar: fundão ("Última fila" no corredor), ao lado de Publicar.
+- Topo: o título "Painel" e, quando há músicas, o botão "Publicar música" (vai para `/publicar`). Se não couber, o botão desce para baixo do título.
 - Quatro números no topo, com rótulo ao lado (Reproduções, Minutos ouvidos, Favoritos, Em playlists), em números tabulares. A nota "Minutos contados desde 25/11/2026" fica embaixo deles. No celular, grade 2×2.
 - Gráfico de linha das reproduções dos últimos 30 dias. A linha usa a cor de texto, sem âmbar. Um texto descreve o total e o pico para leitor de tela, e uma tabela oculta traz os valores.
-- Tabela das músicas, ordenável pelos cabeçalhos (botões com `aria-sort`), em números tabulares. Cada linha tem o interruptor "Contar no painel" (checkbox). Ele é otimista e volta atrás em caso de erro. Ao mudar, a tela recarrega os totais e o gráfico. No celular, a tabela vira lista, uma música por bloco.
+- Tabela das músicas, ordenável pelos cabeçalhos (botões com `aria-sort`), em números tabulares. Cada linha tem o interruptor "Contar no painel" (checkbox). Ele é otimista e volta atrás em caso de erro. Ao mudar, a tela recarrega os totais e o gráfico. A última coluna ("Ações", cabeçalho só para leitor de tela) tem, por música, o link "Editar" (vai para `/musica/:id/editar`; nome acessível "Editar {título}") e o botão "Apagar" (nome acessível "Apagar {título}"). No celular, a tabela vira lista, uma música por bloco, e Editar e Apagar ficam juntos numa linha própria do bloco, à esquerda.
+- Apagar: abre a janela "Apagar música" com "Apagar “{título}”? Isso tira a música de todas as playlists.", "Sim, apagar" e "Cancelar" (o foco começa em Cancelar). Cancelar, Escape ou clique no fundo fecham sem apagar e devolvem o foco ao botão. Confirmado (`DELETE /api/musicas/{id}`), a tela continua no Painel: a música sai da tabela, os totais e o gráfico recarregam, `role="status"` diz "“{título}” foi apagada." e o foco vai para "Suas músicas" (ou para "Painel", no estado vazio, se era a última). Erro ao apagar: a janela fica aberta com a mensagem e nada sai da tabela. Erro só na recarga: a música continua fora e aparece "A música foi apagada, mas não deu para recarregar os números. Recarregue a página.".
 - Todas as músicas fora do painel: totais zerados e o aviso "Nenhuma música está contando no painel.".
 - Vazio: "Você ainda não publicou músicas." com "Publicar música".
 

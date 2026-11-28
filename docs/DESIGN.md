@@ -195,7 +195,7 @@ Capa quadrada, título, artista, gênero. Ao passar o mouse ou focar, aparece o 
 
 - Quatro números no topo, com o rótulo ao lado, em números tabulares. Celular: grade 2×2. A nota "Minutos contados desde 25/11/2026" fica embaixo deles.
 - Gráfico de linha das reproduções dos últimos 30 dias: cor de texto, sem âmbar (âmbar é só estado ativo). Quem lê tela tem a descrição com total e pico, e uma tabela oculta.
-- Tabela por música, ordenável pelos cabeçalhos (botões com `aria-sort`). Cada linha tem o interruptor "Contar no painel" (checkbox), otimista e com reversão em erro. Músicas fora do painel continuam na tabela, com o interruptor desligado. Celular: a tabela vira lista, uma música por bloco.
+- Tabela por música, ordenável pelos cabeçalhos (botões com `aria-sort`). Cada linha tem o interruptor "Contar no painel" (checkbox), otimista e com reversão em erro. Músicas fora do painel continuam na tabela, com o interruptor desligado. A última coluna ("Ações", cabeçalho só para leitor de tela) tem o link secundário "Editar" (ícone lápis, nome acessível "Editar {título}"), que leva a `/musica/:id/editar`, e o botão de perigo "Apagar" (ícone lixeira, nome acessível "Apagar {título}"), que confirma numa janela nativa e mantém a tela no Painel. No topo, ao lado do título, o botão primário "Publicar música" quando há músicas. Celular: a tabela vira lista, uma música por bloco, com Editar e Apagar juntos numa linha própria, à esquerda.
 
 ### Campos
 
@@ -245,7 +245,7 @@ Página da música do Jamendo mostra "Música de {artista} no Jamendo, licença 
 | Perfil | Foto, nome, instrumento, seguir, músicas publicadas, playlists públicas |
 | Configurações | Nome, bio, foto, instrumento principal |
 | Publicar / Editar | Formulário em etapas visíveis numa só página: áudio, dados, letra, capa e clipe, cifras e partituras por instrumento, permitir download |
-| Painel | Quatro números (reproduções, minutos ouvidos, favoritos, em playlists), gráfico dos últimos 30 dias e tabela por música com o interruptor "Contar no painel" ([detalhes](#painel-do-artista)) |
+| Painel | Quatro números (reproduções, minutos ouvidos, favoritos, em playlists), gráfico dos últimos 30 dias e tabela por música com o interruptor "Contar no painel" e as ações "Editar" e "Apagar"; "Publicar música" no topo ([detalhes](#painel-do-artista)) |
 
 ## Faça e não faça
 
