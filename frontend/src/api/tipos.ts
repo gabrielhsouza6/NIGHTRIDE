@@ -11,7 +11,7 @@ export type Instrumento =
   | 'VIOLAO' | 'GUITARRA' | 'BAIXO' | 'TECLADO' | 'PIANO' | 'BATERIA'
   | 'VOZ' | 'UKULELE' | 'CAVAQUINHO' | 'SAXOFONE' | 'FLAUTA' | 'VIOLINO'
 
-export type LetraOrigem = 'PUBLICADOR' | 'LRCLIB' | 'JAMENDO'
+export type LetraOrigem = 'PUBLICADOR' | 'LRCLIB' | 'JAMENDO' | 'TRANSCRICAO'
 
 export interface UsuarioResponse {
   id: number

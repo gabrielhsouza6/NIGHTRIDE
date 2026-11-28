@@ -116,6 +116,17 @@ describe('Tocando', () => {
     expect(within(letra).getByText('Letra do LRCLIB, base aberta de letras.')).toBeInTheDocument()
   })
 
+  it('letra reconhecida do áudio avisa que pode ter erros', async () => {
+    obterLetra.mockResolvedValue({ letra: 'um dois', origem: 'TRANSCRICAO', sincronizada: null })
+    montar('/')
+    const lista = [1, 2].map(musica)
+    act(() => player.tocar(lista[0], lista))
+    await userEvent.click(screen.getByRole('link', { name: 'Olhar pela janela' }))
+
+    const letra = screen.getByRole('region', { name: 'Letra' })
+    expect(await within(letra).findByText('Letra reconhecida automaticamente a partir do áudio; pode ter erros.')).toBeInTheDocument()
+  })
+
   it('marca a palavra cantada e não mostra as marcas de tempo', async () => {
     obterLetra.mockResolvedValue({
       letra: 'um dois três\nfim',

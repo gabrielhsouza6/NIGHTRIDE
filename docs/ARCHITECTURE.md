@@ -155,7 +155,7 @@ erDiagram
 | capaPath / capaUrl | String | opcionais, mesma lógica |
 | videoPath | String | opcional, só `PUBLICADA` |
 | letra | Text | até 20.000 caracteres, opcional |
-| letraOrigem | `LetraOrigem` | `PUBLICADOR`, `LRCLIB`, `JAMENDO` ou nulo |
+| letraOrigem | `LetraOrigem` | `PUBLICADOR`, `LRCLIB`, `JAMENDO`, `TRANSCRICAO` ou nulo |
 | letraSincronizada | Text | a letra com tempo por palavra (LRC estendido) ou por verso, quando a fonte tem; opcional |
 | letraBuscada | boolean | a busca automática de letra já foi feita (evita buscar de novo) |
 | permiteDownload | boolean | `PUBLICADA`: escolhido por quem publicou (padrão true). `JAMENDO`: `audiodownload_allowed` |
@@ -235,7 +235,9 @@ Exclusão: apagar uma música publicada apaga seus arquivos, materiais, itens de
 
 Numa amostra de 30 faixas populares do Jamendo, o LRCLIB achou 18 (12 com tempos), várias delas sem letra no Jamendo: as duas fontes se completam. Falha de rede sem resultado não marca a busca como feita (a próxima visita tenta de novo). A gravação é um `update` condicionado a "ainda sem letra e sem busca" (`MusicaRepository.gravarLetraBuscada`): nunca sobrescreve a letra que quem publicou acabou de salvar. Nenhuma transação fica aberta durante as chamadas externas.
 
-Esquema: o Hibernate cria a restrição CHECK de `letra_origem` com os valores do enum da época e o `ddl-auto=update` não a refaz; `config/AjustesDeEsquema` a recria na subida com os valores atuais de `LetraOrigem` (hoje `PUBLICADOR`, `LRCLIB`, `JAMENDO`).
+Esquema: o Hibernate cria a restrição CHECK de `letra_origem` com os valores do enum da época e o `ddl-auto=update` não a refaz; `config/AjustesDeEsquema` a recria na subida com os valores atuais de `LetraOrigem` (hoje `PUBLICADOR`, `LRCLIB`, `JAMENDO`, `TRANSCRICAO`).
+
+**Origem `TRANSCRICAO`** (letra reconhecida do áudio pelo Whisper, com tempo por palavra). Não nasce na busca do `LetraService`: é gravada por um fluxo offline, fora da API, em `ferramentas/transcricao/` (preparar → transcrever no Colab → mesclar → aplicar; veja o README de lá). O `mesclar.py` compara a transcrição com a letra atual e gera um relatório e um `decisoes.csv` para revisão manual; o `aplicar.py` grava só o que foi aprovado, só em músicas `JAMENDO` e só se a letra não mudou desde a exportação. Como a música passa a ter letra, o `LetraService` não a busca de novo. O app mostra o crédito "Letra reconhecida automaticamente a partir do áudio; pode ter erros."
 
 Rede com inspeção de HTTPS (firewall que reassina os certificados, como o FortiGate de algumas redes de faculdade ou empresa): a JVM recusa o certificado e Jamendo e LRCLIB falham com `SunCertPathBuilderException`. A busca continua com o acervo local e a letra fica para a próxima visita. Para usar nessa rede, a autoridade do firewall precisa ser importada no truststore do JDK por quem administra a máquina.
 

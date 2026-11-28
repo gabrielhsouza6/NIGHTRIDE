@@ -39,6 +39,7 @@ function useLetra(id: number | null): EstadoLetra | null {
 function FonteLetra({ origem }: { origem: LetraOrigem | null }) {
   if (origem === 'LRCLIB') return <p className={estilos.fim}>Letra do LRCLIB, base aberta de letras.</p>
   if (origem === 'JAMENDO') return <p className={estilos.fim}>Letra enviada pelo artista ao Jamendo.</p>
+  if (origem === 'TRANSCRICAO') return <p className={estilos.fim}>Letra reconhecida automaticamente a partir do áudio; pode ter erros.</p>
   return null
 }
 

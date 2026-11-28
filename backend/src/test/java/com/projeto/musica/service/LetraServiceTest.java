@@ -62,6 +62,21 @@ class LetraServiceTest {
     }
 
     @Test
+    void letraReconhecidaDoAudioEDevolvidaSemBuscarDeNovo() {
+        musica.setLetra("verso reconhecido");
+        musica.setLetraOrigem(LetraOrigem.TRANSCRICAO);
+        musica.setLetraSincronizada("[00:01.00] verso reconhecido");
+        musica.setLetraBuscada(true);
+        LetraResponse r = servico.letra(7L);
+        assertEquals("verso reconhecido", r.letra());
+        assertEquals(LetraOrigem.TRANSCRICAO, r.origem());
+        assertEquals("[00:01.00] verso reconhecido", r.sincronizada());
+        verify(lrclib, never()).buscar(any(), any(), any());
+        verify(jamendo, never()).letra(any());
+        verify(musicas, never()).gravarLetraBuscada(anyLong(), any(), any(), any());
+    }
+
+    @Test
     void lrclibComTemposVemAntesDoJamendo() {
         when(lrclib.buscar("Maré", "Clara", 180))
                 .thenReturn(Optional.of(new LetraLrclib("verso", "[00:01.00] verso")));

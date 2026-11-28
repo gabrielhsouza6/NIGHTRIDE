@@ -1,6 +1,6 @@
 # Fluxo: letra, cifra e partitura
 
-**Letra: implementada no ciclo 2. Cifras e partituras: ciclo 3.** Ler a letra (de quem publicou, do LRCLIB ou a que o artista enviou ao Jamendo), ver cifras e partituras e escolher automaticamente as do instrumento principal do usuário.
+**Letra: implementada no ciclo 2. Cifras e partituras: ciclo 3.** Ler a letra (de quem publicou, do LRCLIB, a que o artista enviou ao Jamendo ou a reconhecida automaticamente do áudio, `TRANSCRICAO`, gravada por um fluxo offline), ver cifras e partituras e escolher automaticamente as do instrumento principal do usuário.
 
 ## Letra
 
@@ -32,12 +32,12 @@ sequenceDiagram
         end
         Note over S,DB: falha de rede e nada achado: não grava, a próxima visita tenta de novo
     end
-    API-->>FE: 200 { letra, origem: "PUBLICADOR" | "LRCLIB" | "JAMENDO" | null, sincronizada }
+    API-->>FE: 200 { letra, origem: "PUBLICADOR" | "LRCLIB" | "JAMENDO" | "TRANSCRICAO" | null, sincronizada }
 ```
 
 - LRCLIB: `/get` com título, artista e duração; sem duração, `/search` e o primeiro resultado com letra. Faixa instrumental conta como sem letra.
 - A gravação só acontece se a música continua sem letra e sem busca: nunca sobrescreve a letra que quem publicou acabou de salvar.
-- Página da música: o texto da letra e o crédito ("Letra do LRCLIB, base aberta de letras." com link, ou "Letra enviada pelo artista ao Jamendo."). Sem letra: "Letra indisponível para esta música."
+- Página da música: o texto da letra e o crédito ("Letra do LRCLIB, base aberta de letras." com link, "Letra enviada pelo artista ao Jamendo." ou, para `TRANSCRICAO`, "Letra reconhecida automaticamente a partir do áudio; pode ter erros."). Sem letra: "Letra indisponível para esta música."
 - Tocando agora: com `sincronizada`, cada verso aparece na hora em que é cantado (formato LRC lido por `pages/tocando/lrc.ts`): o verso atual em âmbar, os já cantados mais apagados, e a caixa rola sozinha para mantê-lo à vista. Sem tempos, o texto inteiro.
 - Quem publica pode digitar ou corrigir a letra a qualquer momento (edição da música); isso troca a origem para `PUBLICADOR` e apaga os tempos de uma letra buscada antes. Apagar a letra libera a busca automática de novo.
 

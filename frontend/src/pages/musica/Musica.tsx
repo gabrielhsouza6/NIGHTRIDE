@@ -25,6 +25,7 @@ type Situacao =
 /** Crédito da letra quando ela veio de fora; a de quem publicou não precisa de nota. */
 function FonteLetra({ origem }: { origem: LetraOrigem | null }) {
   if (origem === 'JAMENDO') return <p className={estilos.fonteLetra}>Letra enviada pelo artista ao Jamendo.</p>
+  if (origem === 'TRANSCRICAO') return <p className={estilos.fonteLetra}>Letra reconhecida automaticamente a partir do áudio; pode ter erros.</p>
   if (origem === 'LRCLIB') {
     return (
       <p className={estilos.fonteLetra}>

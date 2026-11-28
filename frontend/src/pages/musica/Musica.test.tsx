@@ -151,6 +151,12 @@ describe('Musica', () => {
     expect(await screen.findByText('Letra indisponível para esta música.')).toBeInTheDocument()
   })
 
+  it('letra reconhecida do áudio avisa que pode ter erros', async () => {
+    vi.mocked(obterLetra).mockResolvedValue({ letra: 'Primeira linha', origem: 'TRANSCRICAO', sincronizada: null })
+    abrir()
+    expect(await screen.findByText('Letra reconhecida automaticamente a partir do áudio; pode ter erros.')).toBeInTheDocument()
+  })
+
   it('falha ao buscar a letra não derruba a página', async () => {
     vi.mocked(obterLetra).mockRejectedValue(new ErroApi(500, 'x'))
     abrir()

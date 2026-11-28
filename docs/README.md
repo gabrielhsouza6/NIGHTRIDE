@@ -14,6 +14,7 @@ Trabalho final de disciplina: frontend React, API Spring Boot e banco PostgreSQL
 | [SYSTEM.md](SYSTEM.md) | Regras e padrões: código, validação, erros, segurança, testes, git |
 | [CREDITS.md](CREDITS.md) | Conteúdo e software de terceiros |
 | [flow-index.md](flow-index.md) | Fluxo geral do sistema e índice dos fluxos por funcionalidade |
+| [Transcrição de letras](../ferramentas/transcricao/README.md) | Fluxo offline que reconhece a letra do áudio (Whisper) e grava no banco com origem `TRANSCRICAO` |
 
 
 ## Requisitos

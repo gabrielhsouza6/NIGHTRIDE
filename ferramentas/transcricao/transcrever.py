@@ -2,12 +2,14 @@
 
 Lê o CSV gerado por preparar.ps1 (id, titulo, artista, duracao_segundos, audio_url), baixa o áudio de
 cada música do Jamendo, transcreve com o Whisper (faster-whisper) e grava uma linha JSON por música em
-transcricoes.jsonl:
+transcricoes-palavras.jsonl, com o tempo de cada palavra:
 
-    {"id": 4, "situacao": "ok", "letra": "...", "sincronizada": "[00:12.40] ...", "idioma": "en", ...}
+    {"id": 4, "situacao": "ok", "idioma": "en", "duracao": 185.2,
+     "palavras": [{"texto": "night", "inicio": 12.4, "fim": 12.7}], ...}
 
 situacao: "ok" (letra aproveitável), "sem_voz" (instrumental ou só ruído), "descartada" (o Whisper
 "inventou" texto: repetição ou baixa confiança) ou "erro" (download ou transcrição falhou).
+Só "ok" traz palavras. O script local de mescla lê situacao, duracao e palavras.
 
 Pode ser interrompido e rodado de novo: músicas que já estão no arquivo de saída são puladas
 (as com "erro" são tentadas de novo). No Colab, grave a saída no Google Drive para não perder o progresso.
@@ -29,7 +31,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from reconhecer import JANELA, trecho_aproveitavel
+from reconhecer import JANELA, escolher_idioma, palavras_aproveitaveis
 
 USER_AGENT = 'NIGHTRIDE/1.0 (projeto academico)'
 
@@ -69,25 +71,27 @@ def separar_voz(audio: Path, pasta: Path) -> Path:
     return pasta / 'htdemucs' / audio.stem / 'vocals.wav'
 
 
-def tempo_lrc(segundos: float) -> str:
-    minutos, resto = divmod(max(0.0, segundos), 60)
-    return f'[{int(minutos):02d}:{resto:05.2f}]'
-
-
-def montar_letra(segmentos) -> tuple[str, str, str]:
-    """Filtra os trechos e devolve (situacao, letra, sincronizada no formato LRC)."""
-    bons = [s for s in segmentos if trecho_aproveitavel(s)]
-    if not segmentos:
-        return 'sem_voz', '', ''
-    linhas = [s.text.strip() for s in bons]
-    texto = '\n'.join(linhas)
-    if len(texto) < MIN_CARACTERES:
-        return ('sem_voz' if len(bons) < len(segmentos) / 2 else 'descartada'), '', ''
-    distintas = len({l.lower() for l in linhas}) / len(linhas)
-    if distintas < MIN_LINHAS_DISTINTAS:
-        return 'descartada', '', ''
-    sincronizada = '\n'.join(f'{tempo_lrc(s.start)} {s.text.strip()}' for s in bons)
-    return 'ok', texto, sincronizada
+def registro_da_musica(musica: dict, segmentos: list, idioma: str | None, duracao: float, modelo: str) -> dict:
+    """Monta o registro de uma música a partir dos trechos do Whisper (sem segundos_gastos, que o laço acrescenta)."""
+    registro = {
+        'id': int(musica['id']),
+        'titulo': musica['titulo'],
+        'artista': musica['artista'],
+        'modelo': modelo,
+        'situacao': 'sem_voz',
+        'idioma': idioma,
+        'duracao': round(duracao, 2),
+        'palavras': [],
+    }
+    if not any(s.text.strip() for s in segmentos):
+        return registro
+    palavras = sorted(palavras_aproveitaveis(segmentos), key=lambda p: p['inicio'])
+    textos = [p['texto'].lower() for p in palavras]
+    if len(' '.join(textos)) < MIN_CARACTERES or len(set(textos)) / len(textos) < MIN_LINHAS_DISTINTAS:
+        registro['situacao'] = 'descartada'
+        return registro
+    registro.update(situacao='ok', palavras=palavras)
+    return registro
 
 
 def ja_feitas(saida: Path) -> set[int]:
@@ -105,8 +109,8 @@ def ja_feitas(saida: Path) -> set[int]:
 
 def main() -> None:
     p = argparse.ArgumentParser(description='Transcreve as músicas sem letra com o Whisper (GPU).')
-    p.add_argument('--entrada', default='musicas-sem-letra.csv')
-    p.add_argument('--saida', default='transcricoes.jsonl')
+    p.add_argument('--entrada', default='musicas-jamendo.csv')
+    p.add_argument('--saida', default='transcricoes-palavras.jsonl')
     p.add_argument('--modelo', default='large-v3', help='large-v3 (melhor) ou turbo (~2x mais rápido, um pouco pior fora do inglês)')
     p.add_argument('--lote', type=int, default=16, help='trechos por lote na GPU; baixe para 8 se faltar memória')
     p.add_argument('--separar-voz', action='store_true', help='isola a voz com o Demucs antes (mais lento, mais preciso)')
@@ -151,7 +155,7 @@ def main() -> None:
                     som,
                     batch_size=args.lote,
                     # Sem VAD: o detector de voz (Silero) é treinado com fala e corta o canto inteiro.
-                    # A música vai em janelas fixas de 30 s; os trechos sem voz são filtrados em montar_letra.
+                    # A música vai em janelas fixas de 30 s; os trechos sem voz são filtrados em registro_da_musica.
                     vad_filter=False,
                     clip_timestamps=[
                         {'start': inicio_janela, 'end': min(inicio_janela + JANELA, duracao)}
@@ -161,16 +165,12 @@ def main() -> None:
                     condition_on_previous_text=False,
                     # Com tempos, cada janela vira versos separados (sem isso, um bloco só por janela).
                     without_timestamps=False,
+                    word_timestamps=True,
                 )
                 segmentos = list(segmentos)
-                situacao, letra, sincronizada = montar_letra(segmentos)
-                registro.update(
-                    situacao=situacao,
-                    letra=letra or None,
-                    sincronizada=sincronizada or None,
-                    idioma=info.language,
-                    confianca_idioma=round(info.language_probability, 3),
-                )
+                tem_palavras = bool(palavras_aproveitaveis(segmentos))
+                idioma = escolher_idioma(None, info.language, info.language_probability, tem_palavras)
+                registro = registro_da_musica(m, segmentos, idioma, duracao, args.modelo)
                 audio_total += info.duration
             except Exception as e:  # noqa: BLE001 - uma música com problema não para as outras
                 registro.update(situacao='erro', erro=str(e)[:300])

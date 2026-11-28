@@ -160,6 +160,19 @@ class MusicaMidiaIT {
     }
 
     @Test
+    void letraReconhecidaDoAudioNaoDisparaBuscaNoLrclib() throws Exception {
+        Musica m = salvar(Origem.JAMENDO, true);
+        m.setLetra("verso reconhecido");
+        m.setLetraOrigem(com.projeto.musica.model.LetraOrigem.TRANSCRICAO);
+        musicas.save(m);
+        mvc.perform(get("/api/musicas/" + m.getId() + "/letra"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.letra").value("verso reconhecido"))
+                .andExpect(jsonPath("$.origem").value("TRANSCRICAO"));
+        org.mockito.Mockito.verifyNoInteractions(lrclibClient);
+    }
+
+    @Test
     void letraBuscadaUmaVezNoLrclibEGuardadaComTempos() throws Exception {
         Musica m = salvar(Origem.JAMENDO, true);
         m.setDuracaoSegundos(200);

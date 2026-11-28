@@ -1,9 +1,12 @@
-﻿# Passo 1 (na sua máquina): prepara a lista de músicas para transcrever na nuvem.
+﻿# Passo 1 (na sua máquina): prepara os arquivos para transcrever na nuvem e para mesclar depois.
 #
 # 1. Para cada música do Jamendo ainda sem busca de letra, chama a API (GET /api/musicas/{id}/letra),
-#    que tenta o LRCLIB e a letra do Jamendo e grava o resultado. Assim a transcrição só pega o que
-#    essas fontes, melhores, não têm.
-# 2. Exporta as músicas do Jamendo que continuam sem letra para musicas-sem-letra.csv.
+#    que tenta o LRCLIB e a letra do Jamendo e grava o resultado.
+# 2. Exporta TODAS as músicas do Jamendo para musicas-jamendo.csv (vão para o Colab, onde o
+#    transcrever.py e o reconhecer.py geram as letras com tempo por palavra).
+# 3. Exporta as letras atuais dessas músicas para letras-atuais.csv, com um hash (atualizado) de cada
+#    letra. O aplicar.py usa esse arquivo na mescla local e recusa gravar se a letra mudou no banco
+#    desde esta exportação.
 #
 # Precisa da API rodando em http://localhost:8080 e lê a senha do banco em backend/.env.
 # Uso, a partir da raiz do projeto:  .\ferramentas\transcricao\preparar.ps1
@@ -39,15 +42,21 @@ for ($i = 0; $i -lt $ids.Count; $i++) {
   try { Invoke-RestMethod "$api/musicas/$($ids[$i])/letra" -TimeoutSec 60 | Out-Null } catch { $falhas++ }
 }
 Write-Progress -Activity 'Buscando letras' -Completed
-if ($falhas -gt 0) { Write-Warning "$falhas buscas falharam (rede?). Essas músicas ficam fora do CSV e podem ser tentadas de novo depois." }
+if ($falhas -gt 0) { Write-Warning "$falhas buscas falharam (rede?). Essas músicas ficam fora dos CSVs e podem ser tentadas de novo depois." }
 
-# Só as que a busca terminou sem achar: falha de rede não marca letra_buscada e fica para a próxima.
-$csv = Join-Path $PSScriptRoot 'musicas-sem-letra.csv'
-$consulta = "select id, titulo, artista, duracao_segundos, audio_url from musicas where origem = 'JAMENDO' and letra is null and letra_buscada and audio_url is not null order by id"
-& $psql -h localhost -U $usuario -d musica -c "\copy ($consulta) to '$($csv -replace '\\', '/')' with csv header"
-if ($LASTEXITCODE -ne 0) { throw 'Não foi possível exportar o CSV.' }
+function Export-Consulta([string]$consulta, [string]$arquivo) {
+  & $psql -h localhost -U $usuario -d musica -c "\copy ($consulta) to '$($arquivo -replace '\\', '/')' with csv header"
+  if ($LASTEXITCODE -ne 0) { throw "Não foi possível exportar $arquivo." }
+}
 
-$total = (Import-Csv $csv).Count
-$minutos = [math]::Round(((Import-Csv $csv | Measure-Object -Property duracao_segundos -Sum).Sum) / 60)
-Write-Host "Pronto: $total músicas sem letra ($minutos min de áudio) em $csv"
-Write-Host 'Próximo passo: envie esse arquivo para o Colab ou Kaggle junto com transcrever.py (veja o README).'
+$musicas = Join-Path $PSScriptRoot 'musicas-jamendo.csv'
+$letras = Join-Path $PSScriptRoot 'letras-atuais.csv'
+Export-Consulta "select id, titulo, artista, duracao_segundos, audio_url from musicas where origem = 'JAMENDO' and letra_buscada and audio_url is not null order by id" $musicas
+Export-Consulta "select id, letra, letra_sincronizada, letra_origem, audio_url, md5(coalesce(letra,'') || chr(31) || coalesce(letra_sincronizada,'') || chr(31) || coalesce(letra_origem,'')) as atualizado from musicas where origem = 'JAMENDO' and letra_buscada and audio_url is not null order by id" $letras
+
+# Só musicas-jamendo.csv é lido aqui: letras-atuais.csv tem letras com quebras de linha.
+$lista = @(Import-Csv $musicas -Encoding UTF8)
+$minutos = [math]::Round((($lista | Measure-Object -Property duracao_segundos -Sum).Sum) / 60)
+Write-Host "Pronto: $($lista.Count) músicas do Jamendo ($minutos min de áudio) em $musicas"
+Write-Host "Letras atuais em $letras"
+Write-Host 'Próximo passo: envie musicas-jamendo.csv para o Colab junto com transcrever.py e reconhecer.py (veja o README).'

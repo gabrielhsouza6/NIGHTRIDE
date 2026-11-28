@@ -2,3 +2,7 @@
 *.csv
 *.jsonl
 __pycache__/
+# Relatório da revisão e backups (têm letras reais do acervo)
+revisao/
+*.html
+*.sql
