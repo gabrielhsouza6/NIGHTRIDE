@@ -52,14 +52,22 @@ public interface ReproducaoRepository extends JpaRepository<Reproducao, Long> {
     @Query("select r.musica.id, count(r) from Reproducao r where r.musica.id in :ids group by r.musica.id")
     List<Object[]> contagens(@Param("ids") Collection<Long> ids);
 
-    /** Trios [id da música, reproduções, completas]; música nunca tocada não aparece. */
+    /**
+     * Trios [id da música, reproduções, completas]; música nunca tocada não aparece. Não conta as reproduções do
+     * próprio autor ({@code autor}).
+     */
     @Query("select r.musica.id, count(r), sum(case when r.completa = true then 1 else 0 end) "
-            + "from Reproducao r where r.musica.id in :ids group by r.musica.id")
-    List<Object[]> contagensPainel(@Param("ids") Collection<Long> ids);
+            + "from Reproducao r where r.musica.id in :ids and r.usuario.id <> :autor group by r.musica.id")
+    List<Object[]> contagensPainel(@Param("ids") Collection<Long> ids, @Param("autor") Long autorId);
 
-    /** Instantes das reproduções das músicas desde {@code desde}; quem chama agrupa por dia. */
-    @Query("select r.tocadaEm from Reproducao r where r.musica.id in :ids and r.tocadaEm >= :desde")
-    List<Instant> instantesDesde(@Param("ids") Collection<Long> ids, @Param("desde") Instant desde);
+    /**
+     * Instantes das reproduções das músicas desde {@code desde}; quem chama agrupa por dia. Não inclui as
+     * reproduções do próprio autor ({@code autor}).
+     */
+    @Query("select r.tocadaEm from Reproducao r "
+            + "where r.musica.id in :ids and r.tocadaEm >= :desde and r.usuario.id <> :autor")
+    List<Instant> instantesDesde(@Param("ids") Collection<Long> ids, @Param("desde") Instant desde,
+            @Param("autor") Long autorId);
 
     Optional<Reproducao> findByIdAndUsuarioId(Long id, Long usuarioId);
 

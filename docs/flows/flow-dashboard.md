@@ -26,7 +26,7 @@ sequenceDiagram
 
 | Campo | Conteúdo |
 |---|---|
-| `totalReproducoes` | reproduções dessas músicas, de qualquer usuário (inclusive minhas) |
+| `totalReproducoes` | reproduções dessas músicas, de outros usuários, sem as do próprio publicador |
 | `minutosOuvidos` | soma de (escutas completas × duração) / 60, arredondado para baixo |
 | `totalFavoritos` | quantas vezes essas músicas foram favoritadas |
 | `totalEmPlaylists` | em quantas playlists distintas essas músicas aparecem (públicas ou privadas; é só um número) |
@@ -38,7 +38,7 @@ sequenceDiagram
 ## Regras
 
 - **Reproduções** são os registros de 30 s (ou do fim, se a música for mais curta), como no histórico. Os **minutos** usam só as escutas completas (90% ouvidos).
-- Conta reproduções de qualquer usuário, inclusive do próprio publicador.
+- Não conta as reproduções feitas pelo próprio publicador: elas saem das reproduções (total e por música), dos minutos ouvidos e do gráfico dos 30 dias. Favoritos e playlists não mudam. Nada é apagado: as reproduções do autor continuam gravadas (histórico, recomendação e músicas mais tocadas as usam) e o Painel só deixa de lê-las.
 - Música fora do painel (`noPainel = false`) sai dos totais e do gráfico, mas continua na lista `musicas`, com o interruptor desligado. Assim dá para voltar atrás.
 - Música sem duração conta 0 minutos.
 - Seguidores não entram no painel neste ciclo. Ficam para o fluxo de seguir.
@@ -67,4 +67,5 @@ sequenceDiagram
 - Painel soma só reproduções das minhas músicas (`painelSomaSoMinhasMusicas`).
 - Música fora do painel sai dos totais e continua na lista (`musicaForaDoPainelSaiDosTotaisMasFicaNaLista`).
 - Minutos usam só escutas completas (`minutosUsamSoEscutasCompletas`).
+- Reproduções do próprio publicador não entram nas reproduções, nos minutos nem no gráfico (`reproducoesDoProprioPublicadorNaoContam`).
 - `reproducoesPorDia` tem 30 entradas, com zeros nos dias vazios, e usa o fuso de São Paulo (`reproducoesPorDiaTem30EntradasComZeros`, `diaUsaOFusoDeSaoPauloENaoUtc`).

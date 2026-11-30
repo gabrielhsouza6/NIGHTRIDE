@@ -152,18 +152,23 @@ class PainelServiceIT {
     }
 
     @Test
-    void contaReproducoesDeQualquerUsuarioInclusiveMinhas() {
+    void reproducoesDoProprioPublicadorNaoContam() {
         Usuario eu = usuario();
         Usuario outro = usuario();
-        Musica m = musica(eu, "M", 100);
+        Musica m = musica(eu, "M", 120);
+        tocar(eu, m, AGORA, true);
+        tocar(eu, m, AGORA, true);
         tocar(eu, m, AGORA, false);
-        tocar(outro, m, AGORA, false);
+        tocar(outro, m, AGORA, true);
         tocar(outro, m, AGORA, false);
 
         PainelResponse r = painel.painel(eu.getId());
-        assertEquals(3, r.totalReproducoes());
-        assertEquals(3, linha(r, m).reproducoes());
-        assertEquals(3, r.reproducoesPorDia().get(29).total());
+        assertEquals(2, r.totalReproducoes());
+        assertEquals(2, r.minutosOuvidos());
+        assertEquals(2, linha(r, m).reproducoes());
+        assertEquals(2, linha(r, m).minutosOuvidos());
+        assertEquals(2, r.reproducoesPorDia().get(29).total());
+        assertEquals(2, r.reproducoesPorDia().stream().mapToLong(ReproducoesDia::total).sum());
     }
 
     @Test
@@ -190,10 +195,11 @@ class PainelServiceIT {
     @Test
     void minutosDoTotalArredondamUmaVezSo() {
         Usuario eu = usuario();
+        Usuario outro = usuario();
         Musica a = musica(eu, "A", 90);
         Musica b = musica(eu, "B", 90);
-        tocar(eu, a, AGORA, true);
-        tocar(eu, b, AGORA, true);
+        tocar(outro, a, AGORA, true);
+        tocar(outro, b, AGORA, true);
 
         PainelResponse r = painel.painel(eu.getId());
         assertEquals(1, linha(r, a).minutosOuvidos());
@@ -222,10 +228,11 @@ class PainelServiceIT {
     @Test
     void reproducoesPorDiaTem30EntradasComZeros() {
         Usuario eu = usuario();
+        Usuario outro = usuario();
         Musica m = musica(eu, "M", 100);
-        tocar(eu, m, AGORA, false);
-        tocar(eu, m, AGORA.minus(3, ChronoUnit.DAYS), false);
-        tocar(eu, m, AGORA.minus(31, ChronoUnit.DAYS), false);
+        tocar(outro, m, AGORA, false);
+        tocar(outro, m, AGORA.minus(3, ChronoUnit.DAYS), false);
+        tocar(outro, m, AGORA.minus(31, ChronoUnit.DAYS), false);
 
         List<ReproducoesDia> dias = painel.painel(eu.getId()).reproducoesPorDia();
         assertEquals(30, dias.size());
@@ -240,13 +247,14 @@ class PainelServiceIT {
     @Test
     void diaUsaOFusoDeSaoPauloENaoUtc() {
         Usuario eu = usuario();
+        Usuario outro = usuario();
         Musica m = musica(eu, "M", 100);
         // 26/11 01:00 UTC = 25/11 22:00 em São Paulo (hoje)
-        tocar(eu, m, Instant.parse("2026-11-26T01:00:00Z"), false);
+        tocar(outro, m, Instant.parse("2026-11-26T01:00:00Z"), false);
         // 24/11 02:00 UTC = 23/11 23:00 em São Paulo (hoje - 2)
-        tocar(eu, m, Instant.parse("2026-11-24T02:00:00Z"), false);
+        tocar(outro, m, Instant.parse("2026-11-24T02:00:00Z"), false);
         // 27/10 02:59 UTC = 26/10 23:59 em São Paulo, antes do início da janela (27/10)
-        tocar(eu, m, Instant.parse("2026-10-27T02:59:00Z"), false);
+        tocar(outro, m, Instant.parse("2026-10-27T02:59:00Z"), false);
 
         List<ReproducoesDia> dias = painel.painel(eu.getId()).reproducoesPorDia();
         assertEquals(1, dias.get(29).total());
@@ -257,11 +265,12 @@ class PainelServiceIT {
     @Test
     void musicaForaDoPainelSaiDosTotaisMasFicaNaLista() {
         Usuario eu = usuario();
+        Usuario outro = usuario();
         Musica dentro = musica(eu, "Dentro", 60);
         Musica fora = musica(eu, "Fora", 60);
-        tocar(eu, dentro, AGORA, true);
-        tocar(eu, fora, AGORA, true);
-        tocar(eu, fora, AGORA, true);
+        tocar(outro, dentro, AGORA, true);
+        tocar(outro, fora, AGORA, true);
+        tocar(outro, fora, AGORA, true);
         favoritar(eu, fora);
         naPlaylist(eu, fora);
         painel.definirNoPainel(eu.getId(), fora.getId(), false);
@@ -283,9 +292,10 @@ class PainelServiceIT {
     @Test
     void todasForaDoPainelZeraTotais() {
         Usuario eu = usuario();
+        Usuario outro = usuario();
         Musica a = musica(eu, "A", 60);
         Musica b = musica(eu, "B", 60);
-        tocar(eu, a, AGORA, true);
+        tocar(outro, a, AGORA, true);
         favoritar(eu, b);
         naPlaylist(eu, a, b);
         painel.definirNoPainel(eu.getId(), a.getId(), false);

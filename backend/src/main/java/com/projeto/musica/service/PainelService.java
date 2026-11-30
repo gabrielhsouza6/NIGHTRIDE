@@ -43,7 +43,7 @@ public class PainelService {
         Map<Long, Long> favs = new HashMap<>();
         Map<Long, Long> plays = new HashMap<>();
         if (!todasIds.isEmpty()) {
-            for (Object[] l : reproducoes.contagensPainel(todasIds)) {
+            for (Object[] l : reproducoes.contagensPainel(todasIds, usuarioId)) {
                 repro.put((Long) l[0], new long[]{((Number) l[1]).longValue(), ((Number) l[2]).longValue()});
             }
             for (Object[] l : favoritos.contagensPorMusica(todasIds)) {
@@ -73,16 +73,16 @@ public class PainelService {
         long totalPlaylists = incluidasIds.isEmpty() ? 0 : itens.playlistsDistintas(incluidasIds);
 
         return new PainelResponse(totalRepro, totalSegundos / 60, totalFavs, totalPlaylists,
-                porDia(incluidasIds), linhas);
+                porDia(incluidasIds, usuarioId), linhas);
     }
 
-    private List<ReproducoesDia> porDia(List<Long> musicaIds) {
+    private List<ReproducoesDia> porDia(List<Long> musicaIds, Long usuarioId) {
         LocalDate hoje = LocalDate.now(relogio);
         LocalDate inicio = hoje.minusDays(DIAS - 1L);
         Map<LocalDate, Long> contagem = new HashMap<>();
         if (!musicaIds.isEmpty()) {
             Instant desde = inicio.atStartOfDay(relogio.getZone()).toInstant();
-            for (Instant t : reproducoes.instantesDesde(musicaIds, desde)) {
+            for (Instant t : reproducoes.instantesDesde(musicaIds, desde, usuarioId)) {
                 contagem.merge(t.atZone(relogio.getZone()).toLocalDate(), 1L, Long::sum);
             }
         }
