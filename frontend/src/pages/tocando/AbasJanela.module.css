@@ -1,0 +1,86 @@
+/* Abas de texto separadas por barra, como no esboço aprovado. A ativa é a única em âmbar (estado ativo). */
+.abas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: var(--tam-corpo);
+  font-weight: 600;
+  /* Imersão: um pouco apagadas; voltam a 1 com o ponteiro ou o foco. */
+  opacity: 0.8;
+  transition: opacity 0.25s var(--curva-chegada);
+}
+
+.abas:hover,
+.abas:focus-within {
+  opacity: 1;
+}
+
+.separador {
+  color: color-mix(in srgb, var(--cor-texto-sub) 40%, transparent);
+  user-select: none;
+}
+
+.aba {
+  position: relative;
+  min-height: var(--alt-controle);
+  padding: 0 12px;
+  background: none;
+  color: var(--cor-texto-sub);
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  transition: color 0.2s ease-out;
+}
+
+.aba:hover {
+  color: var(--cor-texto);
+}
+
+.aba[aria-selected='true'] {
+  color: var(--cor-led);
+}
+
+/* O sublinhado cresce do centro quando a aba vira a ativa. */
+.aba::after {
+  content: '';
+  position: absolute;
+  inset: auto 12px 6px;
+  height: 2px;
+  background: var(--cor-led);
+  border-radius: 1px;
+  transform: scaleX(0);
+  transition: transform 0.4s var(--curva-chegada);
+}
+
+.aba[aria-selected='true']::after {
+  transform: scaleX(1);
+}
+
+.aba:focus-visible {
+  outline: 3px solid var(--cor-led);
+  outline-offset: -3px;
+  border-radius: var(--raio-sm);
+}
+
+@media (max-width: 719px) {
+  .abas {
+    font-size: var(--tam-pequeno);
+  }
+
+  .aba {
+    padding: 0 10px;
+  }
+
+  .aba::after {
+    inset: auto 10px 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .abas,
+  .aba,
+  .aba::after {
+    transition: none;
+  }
+}

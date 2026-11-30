@@ -1,9 +1,20 @@
-/* Coluna ao lado da janela (428px no desktop, embaixo dela no celular), como no esboço aprovado. */
-.coluna {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-md);
-  padding: var(--esp-md) var(--margem-lateral) var(--esp-lg);
+/*
+ * O palco do tocando agora: a cidade passa na janela inteira (fixa, atrás) e este palco fica por cima, com a altura da tela.
+ * Duas colunas: a música à esquerda, as abas à direita; embaixo, os controles na largura toda (esboço aprovado).
+ * O padding soma os 10px da borracha da janela ao respiro do conteúdo.
+ */
+.palco {
+  --borracha: 10px;
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 44%);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  column-gap: clamp(24px, 4vw, 64px);
+  height: 100dvh;
+  padding: calc(var(--borracha) + clamp(16px, 3vh, 28px)) calc(var(--borracha) + clamp(24px, 3.4vw, 48px))
+    calc(var(--borracha) + clamp(16px, 3vh, 30px));
 }
 
 .oculto {
@@ -16,45 +27,287 @@
   white-space: nowrap;
 }
 
+/* Topo à esquerda: sair da janela. Só a seta, como o texto das abas: sem caixa nem borda. */
 .topo {
+  grid-column: 1;
+  grid-row: 1;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--esp-sm);
+  align-self: start;
 }
 
-.secundario {
-  composes: secundario from '../../components/Controles.module.css';
+.voltar {
+  display: grid;
+  place-items: center;
+  min-width: var(--alt-controle);
+  min-height: var(--alt-controle);
+  padding: 0;
+  background: none;
+  color: var(--cor-texto-sub);
+  border: 0;
+  cursor: pointer;
 }
 
-.cartao {
+.voltar:hover,
+.voltar:focus-visible {
+  color: var(--cor-texto);
+}
+
+.voltar:focus-visible {
+  outline: 3px solid var(--cor-led);
+  outline-offset: -3px;
+  border-radius: var(--raio-sm);
+}
+
+/*
+ * Imersão: a interface fica um pouco apagada (0,8) para a cidade aparecer, e volta a 1 quando o ponteiro ou o foco
+ * chegam ao bloco. A linha cantada, o botão de tocar e o painel de letra com tempos ficam de fora: o painel só
+ * esmaece pelas cores dos versos passados e futuros. Os botões do player são alcançados pela estrutura
+ * (o primeiro filho é o grupo de botões; o segundo botão dele é o de tocar).
+ */
+.voltar,
+.capa,
+.nomes,
+.bloco,
+.letra,
+.painel > .aviso,
+.painel > .fim,
+.progresso,
+.controles > div:first-child > button:not(:nth-child(2)) {
+  opacity: 0.8;
+  transition: opacity 0.25s var(--curva-chegada);
+}
+
+.controles > div:first-child > button:not(:nth-child(2)) {
+  transition:
+    opacity 0.25s var(--curva-chegada),
+    background-color 0.15s ease-out,
+    transform 0.15s ease-out;
+}
+
+.voltar {
+  transition:
+    opacity 0.25s var(--curva-chegada),
+    color 0.2s ease-out;
+}
+
+.voltar:hover,
+.voltar:focus-visible,
+.capa:hover,
+.nomes:hover,
+.nomes:focus-within,
+.bloco:hover,
+.bloco:focus-within,
+.letra:hover,
+.painel > .aviso:hover,
+.painel > .fim:hover,
+.progresso:hover,
+.progresso:focus-within,
+.controles > div:first-child > button:not(:nth-child(2)):hover,
+.controles > div:first-child > button:not(:nth-child(2)):focus-visible {
+  opacity: 1;
+}
+
+/* Esquerda: capa e nomes. */
+.musica {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: center;
   display: flex;
   flex-direction: column;
-  gap: var(--esp-md);
-  padding: var(--esp-lg);
+  gap: clamp(12px, 2.6vh, 24px);
+  min-width: 0;
+  max-width: 560px;
+  max-height: 100%;
+  padding: var(--esp-md) 0;
+  overflow: hidden;
+}
+
+.capa {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  /* Só a fórmula dimensiona a capa: o termo 100vh - 370px cede a altura que o título longo e os controles tomam em telas baixas. */
+  width: min(44vh, max(120px, calc(100vh - 370px)), 30vw, 440px);
+  aspect-ratio: 1;
+  /* O atributo height do <img> (320) não pode esticar a capa: a altura vem do aspect-ratio. */
+  height: auto;
+  object-fit: cover;
   background: var(--cor-superficie);
-  border-radius: var(--raio-md);
+  border-radius: 6px;
+  box-shadow:
+    0 24px 48px rgba(0, 0, 0, 0.6),
+    0 0 0 1px color-mix(in srgb, var(--cor-texto) 6%, transparent);
+  animation: assentar 0.82s var(--curva-chegada) both;
 }
 
-.tituloSecao {
-  composes: tituloSecao from '../../components/Pagina.module.css';
+.iniciais {
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-titulo-2);
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
-/* Letra: cada música nova entra desfocada e assenta, no mesmo tempo do título na janela. */
-.letra {
-  max-width: 34ch;
-  margin: 0;
-  font-size: var(--tam-letra);
-  line-height: 1.6;
-  white-space: pre-line;
+.nomes {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(4px, 1vh, 10px);
+  min-width: 0;
+}
+
+/*
+ * Troca de música: o título entra desfocado e com as letras abertas, e assenta (blur resolve + tracking).
+ * Nunca é cortado nem abreviado: a responsividade vem do tamanho (o título longo, `data-longo`, tem um teto menor) e da quebra de linha.
+ */
+.titulo {
+  /* Com linha de 1,05 o desenho das letras passa alguns pixels da caixa; o respiro em padding (e a margem que o desfaz) o mantém dentro dela. */
+  margin: -0.1em 0;
+  padding: 0.1em 0;
+  font-size: clamp(var(--tam-titulo-3), min(5vw, 7.5vh), var(--tam-titulo-1));
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
   overflow-wrap: anywhere;
-  animation: assentar 0.82s var(--curva-chegada) 0.18s both;
+  text-wrap: balance;
+  animation: assentar 0.82s var(--curva-chegada) both;
+}
+
+.titulo[data-longo] {
+  font-size: clamp(var(--tam-titulo-3), min(3.4vw, 5vh), var(--tam-titulo-2));
+}
+
+.artista {
+  margin: 0;
+  color: var(--cor-texto-sub);
+  font-size: clamp(var(--tam-corpo), 2.6vh, var(--tam-titulo-3));
+  overflow-wrap: anywhere;
+  animation: assentar 0.82s var(--curva-chegada) 0.12s both;
 }
 
 @keyframes assentar {
   from {
     opacity: 0;
+    filter: blur(8px);
+    letter-spacing: 0.06em;
+  }
+}
+
+/* Direita: abas e o painel da aba, que rola por dentro sem barra visível. */
+.lado {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Desktop: as abas descem e ficam logo acima do conteúdo, em vez de coladas na borda de cima. */
+@media (min-width: 720px) {
+  .lado {
+    padding-top: clamp(24px, 9vh, 96px);
+  }
+}
+
+.painel {
+  flex: 1;
+  min-height: 0;
+  margin-top: var(--esp-sm);
+  padding: 0 var(--esp-xs);
+  overflow: auto;
+  scrollbar-width: none;
+  outline-offset: -3px;
+  animation: entrar 0.5s var(--curva-chegada);
+}
+
+.painel:focus-visible {
+  outline: 3px solid var(--cor-led);
+  border-radius: var(--raio-sm);
+}
+
+.painel::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Aba Paradas: bloco centrado de até 460px. */
+.bloco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-md);
+  max-width: 460px;
+  margin: 0 auto;
+  padding: var(--esp-lg) 0 var(--esp-xl);
+}
+
+.bloco > .fim,
+.bloco > .aviso {
+  text-align: center;
+}
+
+/* Pé: controles e trajeto na largura toda. */
+.controles {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-lg);
+  padding-top: clamp(10px, 2vh, 18px);
+}
+
+.progresso {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Letra: cada música nova entra desfocada e assenta, no mesmo tempo do título na janela. */
+.letra {
+  max-width: 34ch;
+  margin: 0 auto;
+  font-size: var(--tam-letra-janela);
+  line-height: 1.6;
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  animation: assentarLetra 0.82s var(--curva-chegada) 0.18s both;
+}
+
+@keyframes assentarLetra {
+  from {
+    opacity: 0;
     filter: blur(6px);
   }
+}
+
+/* Letra com tempos: o painel não rola; quem rola é a lista de versos, na altura toda do painel. */
+.painelVersos {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.painelVersos [data-palco] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Avisos e crédito da letra: centrados, o crédito logo abaixo dela. */
+.painel > .aviso,
+.painel > .fim {
+  text-align: center;
+}
+
+.painel > .fim {
+  padding: var(--esp-md) 0 var(--esp-sm);
 }
 
 /*
@@ -79,25 +332,33 @@
 
 .versos {
   position: relative;
-  max-height: min(24rem, 46vh);
+  flex: 1;
+  min-height: 0;
   margin: 0;
-  /* Folga constante (fora do refrão também, para as linhas não requebrarem ao entrar nele): o zoom de 1,07 fica coberto
+  text-align: center;
+  /* Folga em cima e embaixo: o primeiro e o último verso também chegam perto do meio, fora da máscara.
+     Folga constante (fora do refrão também, para as linhas não requebrarem ao entrar nele): o zoom de 1,07 fica coberto
      e a primeira palavra, ao crescer na batida, não é cortada à esquerda. */
-  padding: 0 calc(100% - 100% / 1.07) 0 0.2em;
+  padding: 20vh calc(100% - 100% / 1.07) 40vh;
   overflow-y: auto;
+  scrollbar-width: none;
   overscroll-behavior: contain;
   list-style: none;
-  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 78%, transparent);
   transform: scale(var(--zoom));
-  transform-origin: 0 35%;
+  transform-origin: 50% 42%;
   transition: transform 0.9s var(--curva-chegada);
+}
+
+.versos::-webkit-scrollbar {
+  display: none;
 }
 
 .verso {
   --s: 1;
   padding: 4px 0;
   color: var(--cor-texto-sub);
-  font-size: var(--tam-letra);
+  font-size: var(--tam-letra-janela);
   line-height: 1.45;
   overflow-wrap: anywhere;
   transition:
@@ -123,7 +384,7 @@
  */
 [data-conteudo] {
   display: block;
-  transform-origin: 0 0;
+  transform-origin: 50% 0;
   transition: transform 0.6s var(--curva-chegada);
 }
 
@@ -137,6 +398,7 @@
 }
 
 .versoAtual [data-conteudo] {
+  margin-inline: auto;
   max-inline-size: calc(100% / var(--s));
   transform: scale(var(--s));
   animation: assentarVerso 0.6s var(--curva-chegada);
@@ -193,10 +455,11 @@
   inset: 0;
   pointer-events: none;
   opacity: 0;
+  /* closest-side: a luz chega a zero antes de qualquer borda da caixa, sem corte seco. */
   background: radial-gradient(
-    120% 60% at 20% 35%,
-    color-mix(in srgb, var(--cor-led) calc(6% + var(--pulso) * 14%), transparent),
-    transparent 70%
+    closest-side at 50% 42%,
+    color-mix(in srgb, var(--cor-led) calc(8% + var(--pulso) * 14%), transparent),
+    transparent
   );
   transition: opacity 0.9s var(--curva-chegada);
 }
@@ -214,6 +477,8 @@
   pointer-events: none;
   opacity: 0;
   background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--cor-led) 20%, transparent), transparent);
+  /* Esmaece em cima e embaixo: o feixe não tem borda de caixa. */
+  mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent);
 }
 
 [data-feixe][data-passa] {
@@ -245,52 +510,66 @@
   font-weight: 600;
 }
 
-@media (min-width: 900px) {
-  .coluna {
-    padding: var(--esp-lg) var(--margem-lateral) var(--esp-lg) var(--esp-lg);
-  }
-}
-
-/* Trocar de playlist: escolha e botão na mesma linha; no espaço estreito o botão desce. */
-.trocar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--esp-sm);
-}
-
-.trocar > .aviso {
-  flex-basis: 100%;
-}
-
-.campo {
-  display: flex;
-  flex: 1 1 14rem;
-  flex-direction: column;
-  gap: var(--esp-xs);
-  min-width: 0;
+/* Aba Playlists: lista de linhas, cada uma com o seu "Tocar". Entram em sequência quando a lista chega. */
+.grupo {
+  margin: var(--esp-md) var(--esp-sm) 0;
+  color: var(--cor-texto-sub);
   font-size: var(--tam-pequeno);
   font-weight: 600;
 }
 
-.campo select {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: var(--alt-controle);
-  padding: 0 14px;
-  background: var(--cor-painel);
-  color: var(--cor-texto);
-  border: 1px solid var(--cor-borda);
-  border-radius: var(--raio-sm);
-  font: inherit;
-  font-weight: 400;
-  font-size: var(--tam-corpo);
-  text-overflow: ellipsis;
-  cursor: pointer;
+.playlists {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.campo select:hover {
-  border-color: var(--cor-texto-sub);
+.playlist {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-md);
+  padding: 10px var(--esp-sm);
+  border-radius: var(--raio-sm);
+  animation: chegar 0.4s var(--curva-chegada) backwards;
+  animation-delay: calc(var(--i, 0) * 35ms);
+  transition: background-color 0.15s ease-out;
+}
+
+.playlist:hover {
+  background: rgba(223, 230, 242, 0.06);
+}
+
+.playlistTexto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.playlistNome {
+  font-size: var(--tam-corpo);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.playlistDetalhe {
+  color: var(--cor-texto-sub);
+  font-size: var(--tam-pequeno);
+}
+
+.tocarPlaylist {
+  composes: secundario from '../../components/Controles.module.css';
+  flex: none;
+}
+
+@keyframes chegar {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 .aviso a {
@@ -352,5 +631,121 @@
   [data-fundo],
   [data-feixe] {
     display: none;
+  }
+}
+
+/* Celular: uma coluna. Música em linha no alto, abas ocupando o resto, controles no pé com a posição em cima. */
+@media (max-width: 719px) {
+  .palco {
+    --borracha: 6px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    column-gap: 0;
+    padding: calc(var(--borracha) + 12px) calc(var(--borracha) + 16px) calc(var(--borracha) + 16px);
+  }
+
+  .musica {
+    grid-row: 2;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--esp-md);
+    max-width: none;
+    max-height: none;
+    padding: 14px 0 6px;
+    overflow: visible;
+  }
+
+  .capa {
+    width: 88px;
+    height: 88px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+  }
+
+  .iniciais {
+    font-size: var(--tam-titulo-3);
+  }
+
+  .nomes {
+    gap: 2px;
+  }
+
+  /* Título e artista quebram a linha em quantas precisar: nunca são cortados nem abreviados. */
+  .titulo,
+  .titulo[data-longo] {
+    font-size: var(--tam-titulo-3);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .artista {
+    font-size: var(--tam-pequeno);
+    font-weight: 600;
+  }
+
+  .lado {
+    grid-column: 1;
+    grid-row: 3;
+    margin-top: 4px;
+  }
+
+  .painel {
+    margin-top: 2px;
+  }
+
+  /* Letra do esboço no celular: versos menos ampliados, para caberem cerca de cinco na altura do painel. */
+  .versoAtual {
+    --s: 1.12;
+  }
+
+  .versoAtual[data-refrao='true'] {
+    --s: 1.24;
+  }
+
+  .bloco {
+    padding: var(--esp-md) 0 var(--esp-lg);
+  }
+
+  .controles {
+    grid-row: 4;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--esp-xs) var(--esp-lg);
+    padding-top: var(--esp-sm);
+  }
+
+  /* A barra de posição sobe para a primeira linha; os botões ficam centrados embaixo. */
+  .progresso {
+    flex: 1 1 100%;
+    order: -1;
+  }
+}
+
+/* Movimento reduzido: o palco só esmaece, sem desfoque, tracking nem deslocamento; apagar e acender não faz transição. */
+@media (prefers-reduced-motion: reduce) {
+  .voltar,
+  .capa,
+  .nomes,
+  .bloco,
+  .letra,
+  .painel > .aviso,
+  .painel > .fim,
+  .progresso,
+  .controles > div:first-child > button:not(:nth-child(2)) {
+    transition: none;
+  }
+
+  .capa,
+  .titulo,
+  .artista,
+  .letra,
+  .painel,
+  .playlist {
+    animation-name: aparecer;
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
   }
 }

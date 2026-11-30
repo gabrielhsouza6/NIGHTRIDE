@@ -42,7 +42,7 @@ flowchart LR
 │       ├── api/          cliente HTTP e funções por recurso
 │       ├── auth/         contexto de sessão (token, usuário)
 │       ├── player/       contexto do player, fila, elemento <audio>, ritmo (análise do áudio)
-│       ├── cena/         o ônibus: lugares por rota, janela, paisagem em canvas, letreiro de LED
+│       ├── cena/         o ônibus: lugares por rota, janela, paisagem em canvas
 │       ├── pages/        uma pasta por tela
 │       ├── components/   componentes compartilhados (placa de LED, barra do player, cartões, controles)
 │       ├── styles/       tokens.css (DESIGN.md) e estilos globais
@@ -341,7 +341,7 @@ React 19 + TypeScript + Vite, React Router para as rotas, `fetch` nativo num cli
 | `/buscar` | busca de músicas e playlists públicas; o estado fica no endereço (`q`, `aba`, `genero`, `ordem`) | sim |
 | `/buscar/playlist/:id` | uma playlist aberta pela busca, com "Voltar à busca" (lugar: mapa da linha) | sim |
 | `/musica/:id` | página da música (pública; ações pedem login) | não |
-| `/tocando` | tocando agora: só a janela, letra e próximas paradas (sem música tocando, volta para `/`) | não |
+| `/tocando` | tocando agora: a janela na tela inteira, com letra, paradas e playlists em abas (sem música tocando, volta para `/`) | não |
 | `/favoritos` | favoritas | sim |
 | `/playlists`, `/playlist/:id` | minhas playlists e favoritas / uma playlist | sim |
 | `/perfil/:username` | perfil público | sim |
@@ -361,7 +361,7 @@ O visualizador vale para o app inteiro, não só para o `/tocando`: toda tela te
 - Com o compasso travado, as batidas são previstas e acendem em `batida + latência da saída de áudio − latência da tela − subida do envelope` (`atrasoVisual`): o pico da luz coincide com o som no ouvido, inclusive com fone Bluetooth. Sem trava, cada ataque detectado acende.
 - Medido numa bancada que roda esse código sobre músicas reais decodificadas (o `AnalyserNode` do navegador avançado quadro a quadro): em 4 de 7 faixas do acervo o compasso trava a maior parte do tempo, com as batidas regulares (desvio de 3 a 53 ms entre intervalos, antes 87 a 247 ms); em músicas muito sincopadas ou com bumbo duplo rápido ele fica solto e a luz segue os ataques.
 - Música nova, salto na posição e pausa reiniciam o rastreamento (`reiniciarRitmo`).
-- Quem assina o laço: a paisagem (`cena/Paisagem.tsx` + `cena/cidade.ts`, desenhada num `<canvas>`), o letreiro de destino (`components/Placa.tsx` + `cena/matriz.ts`, outro `<canvas>`) e os elementos que pulsam (`usePulso`, que escreve `--pulso` no elemento: letreiro interno, ponto "você" do corredor, botão de tocar, parada atual da busca).
+- Quem assina o laço: a paisagem (`cena/Paisagem.tsx` + `cena/cidade.ts`, desenhada num `<canvas>`), o letreiro de destino (`components/Placa.tsx` + `cena/matriz.ts`, outro `<canvas>`) e os elementos que pulsam (`usePulso`, que escreve `--pulso` no elemento: ponto "você" do corredor, botão de tocar, parada atual da busca).
 - Funciona porque o áudio vem da mesma origem (`/api/musicas/{id}/audio`). Com `prefers-reduced-motion`, a paisagem é um quadro parado e nada pulsa; pausado, o ônibus desacelera até parar.
 
 Cada rota é um lugar do ônibus (`cena/lugares.ts`); o `Layout` posiciona a janela conforme o lugar. Detalhes visuais em [DESIGN.md](DESIGN.md).

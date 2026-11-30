@@ -126,19 +126,6 @@
   }
 }
 
-/* Controles do player sob o título, no tocando agora: ocupam a largura toda da legenda. */
-.controles {
-  display: flex;
-  flex-basis: 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--esp-sm) var(--esp-lg);
-}
-
-.progresso {
-  flex: 1 1 240px;
-}
-
 .parado {
   margin: 0;
   color: var(--cor-texto-sub);
@@ -160,9 +147,30 @@
   --alt-janela: clamp(240px, 36vh, 360px);
 }
 
-/* Tocando agora: só a janela, com o letreiro de LED de dentro do ônibus acima dela. */
+/* Tocando agora: a janela é a tela inteira, fixa atrás do palco, com a moldura e um véu por cima da cidade. */
 .celula[data-lugar='janela'] {
-  --alt-janela: 56vh;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  padding: 0;
+}
+
+.celula[data-lugar='janela'] .janela {
+  height: 100%;
+  border-radius: var(--raio-lg);
+  box-shadow: none;
+}
+
+/* Véu: mais escuro à direita (onde ficam as abas) e no pé (onde ficam os controles); a cidade continua à vista. */
+.celula[data-lugar='janela'] .janela::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(90deg, rgba(5, 8, 16, 0.25) 0%, rgba(5, 8, 16, 0.15) 40%, rgba(5, 8, 16, 0.65) 62%, rgba(5, 8, 16, 0.78) 100%),
+    linear-gradient(0deg, rgba(5, 8, 16, 0.82) 0%, transparent 26%);
+  pointer-events: none;
 }
 
 /* Mapa da linha: a janela é o vidro da porta, dividido ao meio pelas duas folhas. */
@@ -229,7 +237,6 @@
    na porta, o vidro é uma coluna à direita da lista. A célula tem a altura da tela; a janela ocupa o que sobra. */
 @media (min-width: 900px) {
   .celula[data-lugar='banco'],
-  .celula[data-lugar='janela'],
   .celula[data-lugar='mapa'] {
     position: sticky;
     top: 0;
@@ -239,19 +246,13 @@
   }
 
   .celula[data-lugar='banco'] .janela,
-  .celula[data-lugar='janela'] .janela,
   .celula[data-lugar='mapa'] .janela {
     flex: 1;
     height: auto;
   }
 
-  .celula[data-lugar='banco'],
-  .celula[data-lugar='janela'] {
+  .celula[data-lugar='banco'] {
     padding-right: 0;
-  }
-
-  .celula[data-lugar='janela'] .titulo {
-    font-size: var(--tam-titulo-1);
   }
 
   .celula[data-lugar='mapa'] {
@@ -261,6 +262,27 @@
   .celula[data-lugar='bagageiro'],
   .celula[data-lugar='fundao'] {
     padding-top: var(--esp-lg);
+  }
+}
+
+/* Tocando agora no celular: sem cantos arredondados, moldura mais fina e véu escuro por igual para ler a letra. */
+@media (max-width: 719px) {
+  .celula[data-lugar='janela'] .janela {
+    border-radius: 0;
+  }
+
+  .celula[data-lugar='janela'] .janela::after {
+    box-shadow: inset 0 0 0 6px #1a1d23;
+  }
+
+  .celula[data-lugar='janela'] .janela::before {
+    background: linear-gradient(
+      180deg,
+      rgba(5, 8, 16, 0.45) 0%,
+      rgba(5, 8, 16, 0.68) 30%,
+      rgba(5, 8, 16, 0.68) 75%,
+      rgba(5, 8, 16, 0.9) 100%
+    );
   }
 }
 

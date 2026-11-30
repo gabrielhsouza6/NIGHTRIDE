@@ -76,12 +76,6 @@
     grid-template-columns: minmax(0, 7fr) minmax(360px, 5fr);
   }
 
-  /* Tocando agora: a janela toma a tela; letra e próximas paradas numa coluna à direita (esboço aprovado). */
-  .casca[data-lugar='janela'] .lugar {
-    grid-template-areas: 'janela conteudo';
-    grid-template-columns: minmax(0, 1fr) minmax(340px, 428px);
-  }
-
   /* Em pé na porta, olhando o mapa da linha: a lista ocupa a frente, o vidro da porta fica à direita. */
   .casca[data-lugar='mapa'] .lugar {
     grid-template-areas: 'conteudo janela';
@@ -100,7 +94,13 @@
   }
 }
 
-/* Tocando agora: sem faixa do player (os controles ficam na janela), nada a reservar embaixo. */
+/* Tocando agora: sem faixa do player (os controles ficam no palco), nada a reservar embaixo. A janela é fixa, atrás;
+   a tela ocupa a altura toda e o palco dela fica por cima. */
 .casca[data-lugar='janela'] {
   --reserva-player: 0px;
+}
+
+.casca[data-lugar='janela'] .conteudo {
+  height: 100dvh;
+  padding-bottom: 0;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { minhasPlaylists, obterPlaylist, playlistsFavoritas } from '../../api/playlists'
 import type { PlaylistResumo } from '../../api/tipos'
@@ -8,7 +8,7 @@ import estilos from './Tocando.module.css'
 type Lista =
   | { situacao: 'carregando' }
   | { situacao: 'erro' }
-  | { situacao: 'ok'; playlists: PlaylistResumo[] }
+  | { situacao: 'ok'; minhas: PlaylistResumo[]; favoritas: PlaylistResumo[] }
 
 function plural(n: number): string {
   return n === 1 ? '1 música' : `${n} músicas`
@@ -16,41 +16,75 @@ function plural(n: number): string {
 
 /**
  * Escolher outra playlist sem sair da janela: a fila passa a ser a playlist escolhida, do começo.
- * Oferece as suas e as favoritas (de outras pessoas) numa lista só.
+ * Duas listas: as suas e as favoritas de outras pessoas; cada playlist tem o seu "Tocar".
  * Só para quem entrou (o tocando agora também abre sem conta, pela página pública da música).
  */
 export default function TrocarPlaylist() {
   const { tocar } = usePlayer()
   const [lista, setLista] = useState<Lista>({ situacao: 'carregando' })
-  const [escolhida, setEscolhida] = useState('')
-  const [trocando, setTrocando] = useState(false)
+  const [abrindo, setAbrindo] = useState<number | null>(null)
   const [erroTroca, setErroTroca] = useState<string | null>(null)
 
   useEffect(() => {
     let ativo = true
     Promise.all([minhasPlaylists(), playlistsFavoritas()])
-      .then(([minhas, favoritas]) => ativo && setLista({ situacao: 'ok', playlists: [...minhas, ...favoritas] }))
+      .then(([minhas, favoritas]) => ativo && setLista({ situacao: 'ok', minhas, favoritas }))
       .catch(() => ativo && setLista({ situacao: 'erro' }))
     return () => {
       ativo = false
     }
   }, [])
 
-  async function aoEnviar(e: FormEvent) {
-    e.preventDefault()
-    if (!escolhida || trocando) return
-    setTrocando(true)
+  async function tocarPlaylist(id: number) {
+    if (abrindo !== null) return
+    setAbrindo(id)
     setErroTroca(null)
     try {
-      const playlist = await obterPlaylist(Number(escolhida))
+      const playlist = await obterPlaylist(id)
       const musicas = playlist.itens.map((item) => item.musica)
       if (musicas.length === 0) setErroTroca('Esta playlist está vazia.')
       else tocar(musicas[0], musicas)
     } catch {
       setErroTroca('Não foi possível abrir esta playlist agora. Tente de novo.')
     } finally {
-      setTrocando(false)
+      setAbrindo(null)
     }
+  }
+
+  function grupo(rotulo: string, playlists: PlaylistResumo[], deOutros: boolean, primeiro: number) {
+    if (playlists.length === 0) return null
+    return (
+      <>
+        <p className={estilos.grupo} id={`grupo-${primeiro}`}>
+          {rotulo}
+        </p>
+        <ul className={estilos.playlists} aria-labelledby={`grupo-${primeiro}`}>
+          {playlists.map((p, i) => {
+            const vazia = p.totalMusicas === 0
+            const detalhe = vazia ? 'Vazia' : plural(p.totalMusicas)
+            const ocupada = abrindo === p.id
+            return (
+              <li key={p.id} className={estilos.playlist} style={{ '--i': primeiro + i } as CSSProperties}>
+                <span className={estilos.playlistTexto}>
+                  <span className={estilos.playlistNome}>{p.nome}</span>
+                  <span className={estilos.playlistDetalhe}>{deOutros ? `de ${p.donoUsername} · ${detalhe}` : detalhe}</span>
+                </span>
+                <button
+                  type="button"
+                  className={estilos.tocarPlaylist}
+                  aria-label={`Tocar ${p.nome}`}
+                  aria-busy={ocupada}
+                  disabled={vazia || (abrindo !== null && !ocupada)}
+                  onClick={() => tocarPlaylist(p.id)}
+                >
+                  {ocupada ? 'Abrindo…' : 'Tocar'}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </>
+    )
   }
 
   let conteudo
@@ -66,7 +100,7 @@ export default function TrocarPlaylist() {
         Não foi possível carregar suas playlists agora.
       </p>
     )
-  } else if (lista.playlists.length === 0) {
+  } else if (lista.minhas.length + lista.favoritas.length === 0) {
     conteudo = (
       <p className={estilos.aviso}>
         Você ainda não tem playlists. <Link to="/playlists">Criar uma playlist</Link>
@@ -74,38 +108,21 @@ export default function TrocarPlaylist() {
     )
   } else {
     conteudo = (
-      <form className={estilos.trocar} onSubmit={aoEnviar}>
-        <label className={estilos.campo}>
-          <span>Playlist</span>
-          <select value={escolhida} onChange={(e) => setEscolhida(e.target.value)}>
-            <option value="" disabled>
-              Escolha uma playlist
-            </option>
-            {lista.playlists.map((p) => (
-              <option key={p.id} value={p.id} disabled={p.totalMusicas === 0}>
-                {p.nome} ({plural(p.totalMusicas)})
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="submit" className={estilos.secundario} disabled={!escolhida} aria-busy={trocando}>
-          {trocando ? 'Abrindo…' : 'Tocar playlist'}
-        </button>
+      <>
+        {grupo('Suas playlists', lista.minhas, false, 0)}
+        {grupo('Favoritas de outras pessoas', lista.favoritas, true, lista.minhas.length)}
         {erroTroca && (
           <p className={estilos.aviso} role="alert">
             {erroTroca}
           </p>
         )}
-      </form>
+      </>
     )
   }
 
   return (
-    <section className={estilos.cartao} aria-labelledby="titulo-trocar">
-      <h2 id="titulo-trocar" className={estilos.tituloSecao}>
-        Trocar de playlist
-      </h2>
+    <div className={estilos.bloco}>
       {conteudo}
-    </section>
+    </div>
   )
 }

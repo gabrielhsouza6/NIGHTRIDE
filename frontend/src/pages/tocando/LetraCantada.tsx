@@ -76,7 +76,7 @@ export default function LetraCantada({ versos, posicao, tocando }: { versos: Ver
     const verso = lista?.querySelector<HTMLElement>('[aria-current="true"]')
     if (!lista || !verso || typeof lista.scrollTo !== 'function') return
     lista.scrollTo({
-      top: verso.offsetTop - lista.clientHeight * 0.35,
+      top: verso.offsetTop - lista.clientHeight * 0.42,
       behavior: movimentoReduzido() ? 'auto' : 'smooth',
     })
   }, [atual])
