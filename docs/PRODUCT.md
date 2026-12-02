@@ -6,6 +6,7 @@ web
 
 ## Stack
 
+- Backend: Spring Boot 4 (Java 25, Maven Wrapper, Spring Web MVC, Spring Data JPA, Spring Security, Bean Validation, Lombok), PostgreSQL. Segurança com Basic Auth (só no login) e JWT (demais requisições).
 - Frontend: React + Vite + TypeScript, porque o modo "tocando agora" usa a Web Audio API para reagir ao som e uma SPA mantém o player tocando entre as telas.
 - Catálogo externo: Jamendo API (músicas completas com licença Creative Commons). Letras: LRCLIB.
 
@@ -17,6 +18,7 @@ Ouvintes, em primeiro lugar: pessoas que escutam música, montam playlists e des
 
 Plataforma de música onde se escuta, organiza e publica músicas, com letra, cifra e partitura junto do áudio. O acervo não depende só do que os usuários publicam: músicas do Jamendo entram no sistema pela busca e convivem com as publicadas.
 
+É um trabalho final de disciplina. Está "pronto" quando tiver frontend funcional, API Spring Boot e conexão com banco de dados, sem complicação desnecessária. Depois disso, cresce com as funcionalidades planejadas.
 
 ## Posicionamento
 

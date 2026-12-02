@@ -56,6 +56,7 @@ Pacote Java: `com.projeto.musica`.
 
 ### 3.1 Camadas
 
+As cinco pastas da especificação da disciplina, mais três de apoio:
 
 | Pasta | Responsabilidade | Não faz |
 |---|---|---|
@@ -368,6 +369,7 @@ Cada rota é um lugar do ônibus (`cena/lugares.ts`); o `Layout` posiciona a jan
 
 ## 5. Ciclos de entrega
 
+O sistema é construído em ciclos. A ordem está em [flow-index.md](flow-index.md#4-ciclos).
 
 ## 6. Decisões e alternativas
 

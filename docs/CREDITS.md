@@ -46,6 +46,3 @@ Conteúdo, serviços e software de terceiros usados pela plataforma. Atualize es
 | [Vite](https://vite.dev) | MIT |
 | [TypeScript](https://www.typescriptlang.org) | Apache 2.0 |
 | [Vitest](https://vitest.dev), [Testing Library](https://testing-library.com) | MIT |
-
-## Material da disciplina
-

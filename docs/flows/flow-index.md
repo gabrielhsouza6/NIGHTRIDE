@@ -48,6 +48,7 @@ Toda música, publicada ou do Jamendo, vira uma linha em `musicas` com um `id` p
 
 ## 3. Índice dos fluxos
 
+| Fluxo | Funcionalidades | Ciclo |
 |---|---|---|
 | [flow-auth.md](flow-auth.md) | cadastro, login (Basic → JWT), sessão | 1 |
 | [flow-search.md](flow-search.md) | buscar música (local + Jamendo), buscar playlists públicas | 1 |
@@ -67,7 +68,6 @@ Toda música, publicada ou do Jamendo, vira uma linha em `musicas` com um `id` p
 O upload de clipe de vídeo e imagem (capa) está em [flow-publish.md](flow-publish.md): a capa entra no ciclo 1, o clipe no ciclo 3.
 
 ## 4. Ciclos
-
 
 ```mermaid
 flowchart LR
